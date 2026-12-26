@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>바디컨디셔너 예약실</title>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="#B66A0D"/>
+  <rect x="104" y="132" width="304" height="276" rx="36" fill="#FFF"/>
+  <path d="M104 202H408" stroke="#B66A0D" stroke-width="20"/>
+  <path d="M181 109V158M331 109V158" stroke="#FFDA77" stroke-width="30" stroke-linecap="round"/>
+  <rect x="150" y="244" width="42" height="42" rx="10" fill="#B66A0D"/>
+  <rect x="233" y="244" width="42" height="42" rx="10" fill="#B66A0D"/>
+  <rect x="316" y="244" width="42" height="42" rx="10" fill="#B66A0D"/>
+  <rect x="150" y="325" width="42" height="42" rx="10" fill="#B66A0D"/>
+  <path d="M243 339L275 368L353 314" fill="none" stroke="#0D594F" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

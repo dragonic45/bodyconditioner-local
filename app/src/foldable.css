@@ -1,0 +1,714 @@
+/* Foldable Android shell: compact cover screen, unfolded portrait, and desktop. */
+/* Android already bounds the WebView inside bars/cutout/IME. Nested pages must
+   use their parent's remaining height, not subtract or reclaim those areas. */
+.staff-app {
+  min-width: 0;
+  min-height: 0;
+}
+
+.staff-sidebar {
+  min-height: 0;
+  grid-template-rows: 65px minmax(0, 1fr) auto;
+}
+
+.staff-sidebar nav {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.staff-main > .chart-workspace-v2 {
+  height: 100%;
+  min-height: 0;
+}
+
+/* This status-only toast has no actions; a save notice must not eat the next tap. */
+.staff-app > .toast {
+  pointer-events: none;
+}
+
+.staff-mobile-bar,
+.staff-nav-scrim,
+.mobile-nav-close {
+  display: none;
+}
+
+@media (min-width: 600px) and (max-width: 839px) {
+  .staff-app {
+    min-width: 0;
+    min-height: 0;
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
+  .staff-sidebar {
+    height: 100dvh;
+  }
+
+  .staff-main,
+  .workspace-page {
+    min-width: 0;
+  }
+
+  .workspace-page {
+    padding: 22px 20px max(22px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 599px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .staff-app {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .staff-mobile-bar {
+    min-width: 0;
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.98);
+    position: relative;
+    z-index: 70;
+  }
+
+  .staff-mobile-bar > div {
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+    text-align: center;
+  }
+
+  .staff-mobile-bar span {
+    color: var(--blue);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .staff-mobile-bar strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .staff-mobile-menu-button,
+  .staff-mobile-lock-button,
+  .mobile-nav-close {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #264968;
+    border: 1px solid #d4e0eb;
+    border-radius: 8px;
+    background: white;
+  }
+
+  .staff-mobile-lock-button {
+    justify-self: end;
+  }
+
+  .staff-sidebar {
+    width: min(82vw, 304px);
+    height: 100dvh;
+    padding: calc(12px + env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-rows: 50px minmax(0, 1fr) auto;
+    left: 0;
+    top: 0;
+    position: fixed;
+    transform: translateX(-104%);
+    transition: transform 180ms ease;
+    z-index: 100;
+    box-shadow: 20px 0 44px rgba(4, 28, 52, 0.2);
+  }
+
+  .staff-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .staff-nav-scrim {
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(6, 24, 42, 0.34);
+    position: fixed;
+    z-index: 90;
+  }
+
+  .mobile-nav-close {
+    justify-self: end;
+    grid-row: 1;
+  }
+
+  .brand-monogram {
+    grid-row: 1;
+    margin: 0;
+    justify-self: start;
+  }
+
+  .staff-sidebar nav,
+  .sidebar-bottom {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .staff-sidebar nav button,
+  .sidebar-bottom button {
+    min-height: 48px;
+    padding: 0 10px;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    justify-items: start;
+    text-align: left;
+    font-size: 13px;
+  }
+
+  .staff-sidebar .sidebar-sync-status {
+    min-height: 52px;
+    padding-inline: 10px;
+  }
+
+  .staff-identity-button small {
+    grid-column: 2;
+  }
+
+  .staff-main {
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+  }
+
+  .workspace-page {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 16px max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .toolbar-row,
+  .program-toolbar,
+  .sales-filter-bar,
+  .sales-filter-controls,
+  .section-heading-row,
+  .modal-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .page-actions,
+  .sales-analysis-tabs,
+  .filter-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-tabs button,
+  .sales-analysis-tabs button,
+  .sales-filter-bar select,
+  .page-actions button,
+  .customer-row-actions button,
+  .history-save-actions button,
+  .primary-button,
+  .secondary-button,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  .search-field,
+  .sales-filter-controls label,
+  .customer-sales-search {
+    width: 100%;
+  }
+
+  .customer-layout,
+  .sales-grid,
+  .sales-detail-grid,
+  .customer-sales-workspace,
+  .history-layout,
+  .history-workspace,
+  .history-workspace.has-editor,
+  .staff-management-layout,
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .metric-row,
+  .metric-row-six,
+  .customer-sales-kpis,
+  .customer-sales-detail-grid,
+  .customer-benefit-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .customer-table-wrap,
+  .sales-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .customer-list-table,
+  .sales-breakdown-table,
+  .staff-breakdown-table {
+    min-width: 600px;
+  }
+
+  .program-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .program-compact-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .program-compact-identity h2,
+  .program-compact-identity p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .program-compact-identity .category-chip { white-space: nowrap; }
+  .program-compact-facts { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; }
+  .program-compact-facts strong { white-space: normal; overflow: visible; font-size: 11px; }
+  .program-compact-actions { justify-content: flex-end; }
+  .program-compact-actions button { min-height: 44px; padding-inline: 12px; white-space: nowrap; }
+
+  .program-compact-row > .program-usage,
+  .program-compact-row > .program-price {
+    grid-column: 1 / -1;
+  }
+
+  .chart-workspace,
+  .chart-workspace-v2,
+  .chart-workspace-v2.layout-detail {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .chart-workspace-v2.layout-detail {
+    grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+  }
+
+  .chart-v2-header,
+  .customer-context-header {
+    width: 100%;
+    min-width: 0;
+    min-height: 58px;
+    padding: 8px 12px;
+  }
+
+  .chart-v2-header .customer-context {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .chart-v2-header .customer-context > div {
+    min-width: 0;
+  }
+
+  .customer-context h1 {
+    overflow: hidden;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .customer-context p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .connection-state {
+    display: none;
+  }
+
+  .chart-header-actions {
+    display: flex;
+    flex: 0 0 auto;
+  }
+
+  .chart-header-actions > :not(.primary-button) {
+    display: none !important;
+  }
+
+  .chart-header-actions > .chart-measurement-action {
+    display: inline-flex !important;
+    min-height: 44px;
+    gap: 4px;
+    padding-inline: 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .chart-header-actions .primary-button.compact,
+  .chart-workspace-v2 .voice-actions button {
+    min-height: 44px;
+  }
+
+  .domain-view-nav {
+    min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .domain-tabs,
+  .chart-tabs,
+  .view-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .domain-tabs {
+    display: flex;
+    padding-inline: 8px;
+  }
+
+  .domain-tabs button,
+  .chart-tabs button {
+    min-width: 92px;
+    min-height: 44px;
+    flex: 0 0 auto;
+  }
+
+  .advanced-chart-panel.immersive {
+    height: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+  }
+
+  .immersive .chart-toolbar,
+  .immersive .chart-visual-area,
+  .immersive .layer-strip {
+    grid-column: 1 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+
+  .immersive .chart-toolbar {
+    max-height: 154px !important;
+    padding: 8px !important;
+    grid-row: 1 !important;
+    border-bottom: 1px solid var(--line) !important;
+    overflow: auto !important;
+  }
+
+  .chart-tool-intro {
+    display: none;
+  }
+
+  .immersive .tool-row,
+  .immersive .symptom-palette {
+    display: flex !important;
+    gap: 6px;
+    overflow-x: auto !important;
+  }
+
+  .immersive .tool-row button,
+  .immersive .symptom-palette button {
+    min-width: 82px;
+    min-height: 44px;
+    flex: 0 0 auto;
+  }
+
+  .immersive .annotation-options {
+    margin-top: 8px;
+  }
+
+  .immersive .severity-control {
+    grid-template-columns: repeat(5, minmax(38px, 1fr));
+  }
+
+  .chart-text-draft textarea {
+    min-height: 58px;
+    font-size: 11px;
+  }
+
+  .immersive .chart-visual-area {
+    min-height: 0 !important;
+    padding: 8px !important;
+    grid-row: 2 !important;
+    overflow: hidden !important;
+  }
+
+  .immersive .chart-visual-heading {
+    min-height: 38px;
+    padding-bottom: 5px;
+  }
+
+  .immersive .chart-visual-heading h2 {
+    font-size: 14px;
+  }
+
+  .chart-layer-badges,
+  .immersive .chart-visual-heading p {
+    display: none;
+  }
+
+  .chart-drawing-stage {
+    min-height: 360px !important;
+    height: calc(100% - 44px) !important;
+  }
+
+  .immersive .layer-strip {
+    max-height: 128px !important;
+    padding: 8px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    grid-row: 3 !important;
+    border-top: 1px solid var(--line) !important;
+    overflow: auto !important;
+  }
+
+  .immersive .layer-strip-heading {
+    width: 92px;
+    flex: 0 0 92px;
+  }
+
+  .immersive .layer-buttons {
+    min-width: 260px;
+    grid-template-columns: repeat(2, minmax(120px, 1fr));
+  }
+
+  .immersive .chart-note-inspector {
+    min-width: 220px;
+    margin: 0;
+    padding: 0 0 0 8px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .detail-utility-actions {
+    right: 8px;
+    top: 8px;
+  }
+
+  .detail-utility-actions button {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+
+  .detail-utility-actions button span {
+    display: none;
+  }
+
+  .editor-modal,
+  .program-editor,
+  .customer-proposal-sheet,
+  .customer-explanation-modal {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .detail-utility-drawer {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .modal-backdrop {
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+  }
+
+  .toast {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+  }
+}
+
+@media (max-width: 380px) {
+  .chart-header-actions .primary-button.compact {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .chart-workspace-v2 .chart-edit-coordination > .voice-dock {
+    width: auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chart-workspace-v2 .voice-actions {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .chart-workspace-v2 .voice-actions button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 840px) {
+  .staff-app:not(.touch-navigation) .staff-sidebar {
+    transform: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Keep late-loaded intake styles from restoring a third footer column. */
+  .assisted-intake-footer > .consultation-continuity {
+    display: none;
+  }
+
+  .assisted-intake-footer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+
+  .assisted-intake-footer > button {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+
+@media (max-height: 600px) {
+  /* A keyboard/landscape window must remain scrollable even when the fixed
+     heading rows alone would consume its height. Do not shrink the chart. */
+  .staff-main > .chart-workspace-v2.layout-detail {
+    grid-template-rows: max-content max-content max-content minmax(320px, 1fr) !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+  }
+
+  .staff-sidebar {
+    grid-template-rows: 50px auto auto;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .staff-sidebar nav,
+  .staff-sidebar .sidebar-bottom {
+    overflow: visible;
+  }
+
+  .assisted-intake-shell {
+    display: block;
+    overflow-y: auto;
+    scroll-padding-block: 12px 96px;
+    overscroll-behavior-y: contain;
+  }
+
+  .assisted-intake-body {
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .assisted-intake-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    padding: 10px 18px;
+  }
+
+  .assisted-intake-footer > .consultation-continuity {
+    display: none;
+  }
+
+  .assisted-intake-header {
+    padding-top: 10px;
+  }
+
+  .assisted-intake-header .intake-progress {
+    margin-top: 8px;
+  }
+
+  .assisted-intake-header .intake-progress button {
+    min-height: 48px;
+  }
+
+  .staff-login-screen {
+    padding-block: 12px;
+    scroll-padding-block: 12px;
+  }
+}
+
+@media (max-width: 1120px) and (max-height: 600px) {
+  .advanced-chart-panel.immersive.is-expanded {
+    grid-template-rows: minmax(420px, 1fr) 138px !important;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 599px) and (max-height: 700px) {
+  .advanced-chart-panel.immersive.is-expanded {
+    grid-template-rows: auto minmax(420px, 1fr) auto !important;
+    overflow-y: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .staff-app button,
+  .staff-app select,
+  .assisted-intake-shell button,
+  .staff-login-reconnect button {
+    min-height: 44px;
+  }
+
+  .icon-button,
+  .chart-zoom-controls button,
+  .chart-note-inspector label button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .chart-note-inspector label {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+
+  .chart-zoom-controls {
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+  }
+}

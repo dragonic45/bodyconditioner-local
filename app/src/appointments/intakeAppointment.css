@@ -1,0 +1,15 @@
+.intake-appointment-picker { padding:28px; max-width:900px; }
+.intake-appointment-picker h1 { font-size:26px; }
+.intake-appointment-picker fieldset { padding:0; border:0; margin:22px 0; min-width:0; }
+.intake-appointment-picker legend { margin-bottom:12px; font-weight:700; }
+.intake-appointment-option { border:1px solid #cbd8e7; background:white; border-radius:10px; margin:10px 0; padding:16px; overflow-wrap:anywhere; }
+.intake-appointment-option label { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; }
+.intake-appointment-option input { width:20px; height:20px; flex:0 0 20px; accent-color:#0b55d4; }
+.intake-appointment-option small { display:block; margin-top:6px; color:#516176; }
+.intake-appointment-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+.intake-appointment-picker button,.intake-appointment-notice button { min-height:44px; white-space:normal; }
+.intake-appointment-picker :is(button,input):focus-visible { outline:3px solid #0b55d4; outline-offset:3px; }
+.intake-appointment-notice { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:16px 20px; margin:16px 0; background:#eaf3ff; border:1px solid #b8d0ed; border-radius:10px; overflow-wrap:anywhere; }
+.intake-appointment-notice p { margin:6px 0; }
+.intake-appointment-notice small { color:#516176; }
+@media (max-width:600px) { .intake-appointment-picker { padding:20px; } .intake-appointment-actions > button { width:100%; } }

@@ -1,0 +1,42 @@
+.mobile-install-assistant { border: 1px solid #c9dcef; border-radius: 12px; background: white; color: #153d68; }
+.mobile-install-assistant > summary { cursor: pointer; padding: 17px; font-weight: 700; }
+.paired-android-notice { flex: 0 0 auto; display: grid; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #d6e3f1; background: #f4f8fc; color: #153d68; font-size: 14px; }
+.paired-android-notice-row, .paired-android-update-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.paired-android-notice-row p { flex: 1 1 180px; margin: 0; }
+.paired-android-update-controls p { width: 100%; margin: 0; }
+.paired-android-notice button, .paired-android-update-controls button { min-height: 44px; padding: 6px 12px; border: 1px solid #adcaf0; border-radius: 8px; color: #153d68; background: #fff; }
+.mobile-install-body { padding: 0 17px 17px; display: grid; gap: 14px; font-size: 13px; }
+.mobile-install-body p, .mobile-install-body ol { margin: 0; line-height: 1.7; }
+.mobile-install-body ol { padding-left: 20px; }
+.mobile-install-body details { background: #f1f7fc; padding: 12px; border-radius: 8px; }
+.mobile-install-body summary { cursor: pointer; min-height: 32px; }
+.mobile-install-body label { display: grid; gap: 8px; }
+.mobile-install-body select, .mobile-install-body button { min-height: 44px; padding: 10px 13px; border: 1px solid #adcaf0; border-radius: 8px; color: #124473; background: #fff; cursor: pointer; }
+.mobile-install-body button:disabled { opacity: .5; cursor: default; }
+.mobile-install-body .primary-button { background: #0653d6; color: white; }
+.mobile-install-body .quiet-button { background: #f5f9fd; }
+.mobile-install-body > button { width: 100%; max-width: 510px; }
+.mobile-install-body [role="alert"] { padding: 12px; background: #fff2f3; color: #8a3440; border-radius: 8px; }
+.lan-install-section { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px; border: 1px solid #b8d5f4; border-radius: 12px; background: #f7fbff; }
+.lan-install-section > div:first-child { display: grid; gap: 5px; }
+.lan-install-section > div:first-child > strong { font-size: 15px; }
+.install-qr-card { grid-column: 1 / -1; display: grid; justify-items: center; gap: 10px; padding: 16px; border: 1px solid #c7dcef; border-radius: 12px; background: white; text-align: center; }
+.install-qr-card > img { width: min(250px, 72vw); aspect-ratio: 1; object-fit: contain; border: 10px solid white; }
+.install-qr-card > strong { font-size: 16px; }
+.install-qr-card > small { color: #647c95; }
+.install-target-tabs { display: flex; gap: 8px; }
+.install-target-tabs button { min-height: 38px; padding: 8px 14px; }
+.install-target-tabs button[aria-pressed="true"] { border-color: #075bd8; background: #eaf3ff; color: #0751bd; font-weight: 800; }
+.usb-recovery { border: 1px solid #d6e3ef; }
+.usb-recovery-body { display: grid; gap: 12px; padding-top: 10px; }
+.usb-recovery-body > button, .usb-recovery-body select { width: 100%; max-width: 510px; }
+.android-trial-install-result { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid #c9dcef; border-radius: 10px; background: #f1f7fc; overflow-wrap: anywhere; }
+.android-trial-install-result small { line-height: 1.6; color: #4d6580; }
+.android-trial-install-result button { justify-self: start; }
+
+@media (max-width: 640px) {
+  .lan-install-section { grid-template-columns: 1fr; }
+  .lan-install-section > button { width: 100%; }
+  .install-target-tabs { width: 100%; }
+  .install-target-tabs button { flex: 1; }
+}

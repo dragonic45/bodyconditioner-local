@@ -1,0 +1,31 @@
+.pc-daily-work { padding: 12px; color: #202a36; background: #fff; }
+.pc-daily-work > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #aeb8c5; padding-bottom: 8px; }
+.pc-daily-work h1 { margin: 0 12px 0 0; font-size: 18px; }
+.pc-daily-work header label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.pc-daily-work button, .pc-daily-work input[type=date] { padding: 6px 9px; border: 1px solid #98a4b3; border-radius: 3px; background: #fff; color: #202a36; }
+.pc-daily-work button { white-space: nowrap; cursor: pointer; }
+.pc-daily-work button:hover:not(:disabled) { background: #eaf0f7; }
+.pc-daily-work button:disabled { opacity: .55; cursor: default; }
+.pc-work-options { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; font-size: 12px; }
+.pc-work-options p { margin: 8px 0; color: #526071; }
+.pc-work-options label { white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+.pc-work-table { min-width: 0; overflow: auto; container: pc-work / inline-size; }
+.pc-work-table table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 13px; }
+.pc-work-table th { background: #edf0f4; }
+.pc-work-table th, .pc-work-table td { padding: 8px; text-align: left; border-bottom: 1px solid #c5ced9; vertical-align: top; overflow-wrap: anywhere; }
+.pc-work-table td > span { display: block; margin-top: 4px; }
+.pc-work-settlement { font-weight:600; }
+.pc-work-actions { display: flex; flex-wrap: wrap; gap: 5px; max-width: 380px; }
+.pc-daily-work [role=alert] { border: 1px solid #b54242; padding: 8px; color: #962b2b; }
+.pc-daily-work [role=status] { padding: 6px; font-size: 13px; }
+@container pc-work (max-width: 800px) {
+  .pc-work-table table, .pc-work-table tbody { display: block; }
+  .pc-work-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pc-work-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 10px 4px; border-bottom: 1px solid #aeb8c5; }
+  .pc-work-table tbody td { min-width: 0; padding: 0; border: 0; }
+  .pc-work-table tbody td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #526071; font-size: 11px; }
+  .pc-work-table .pc-work-person { font-size: 14px; }
+  .pc-work-table .pc-work-action-cell { grid-column: 1 / -1; }
+  .pc-work-table .pc-work-actions { max-width: none; }
+  .pc-work-table .pc-work-actions button { min-height: 34px; }
+}

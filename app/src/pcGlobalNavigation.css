@@ -1,0 +1,63 @@
+.staff-app.pc-navigation .pc-global-navigation {
+  border-bottom: 1px solid #a7bbd4;
+  box-shadow: 0 1px 3px #173a6315;
+}
+.staff-app.pc-navigation .pc-global-navigation nav { display: flex; align-items: center; gap: 4px; }
+.staff-app.pc-navigation .pc-global-navigation nav button,
+.staff-app.pc-navigation .pc-global-utilities .user-manual-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  color: #183e67;
+  border: 1px solid #a6bad3;
+  border-radius: 7px;
+  background: #fff;
+  font-weight: 650;
+}
+.staff-app.pc-navigation .pc-global-navigation nav button[aria-current="page"] { border-color: #2863a9; color: #064d9b; background: #e6f1ff; }
+.staff-app.pc-navigation .pc-global-navigation :is(nav button, .user-manual-trigger):focus-visible { outline: 2px solid #1160bc; outline-offset: 2px; }
+.staff-app.pc-navigation .pc-global-identity { display: inline-flex; align-items: center; gap: 5px; color: #25496f; }
+.pc-navigation .pc-store-plan {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  box-sizing: border-box;
+  min-height: 23px;
+  padding: 2px 8px;
+  border: 1px solid #cedae8;
+  border-radius: 6px;
+  color: #3b536e;
+  background: #f1f5fa;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.pc-navigation .pc-store-plan[data-plan="paid"] {
+  background: #e3f6f0;
+  color: #075f4c;
+  border-color: #a5d9c9;
+}
+.pc-navigation .pc-store-plan[data-plan="development"] {
+  color: #254c9f;
+  background: #eaf1ff;
+  border-color: #c6d8fa;
+}
+.pc-navigation .pc-store-plan:is([data-plan="unknown"],[data-plan="restricted"],[data-plan="renewal"]) {
+  background: #fff4dd;
+  border-color: #eace96;
+  color: #834600;
+}
+.pc-navigation .staff-main > .pc-store-plan {
+  align-self: flex-start;
+  justify-self: start;
+  margin: 6px 12px 2px;
+}
+.pc-navigation .pc-customer-workbar:has(.pc-store-plan) { flex-wrap: wrap; }
+.pc-navigation .pc-customer-context:has(.pc-store-plan) { flex-wrap: wrap; gap: 4px 10px; }
+@media print {
+  .pc-navigation .pc-store-plan { display: none; }
+}

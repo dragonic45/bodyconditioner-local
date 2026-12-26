@@ -1,0 +1,151 @@
+.store-trial-guide { max-width: 1260px; margin: 0 auto; color: #14233c; line-height: 1.65; }
+.store-trial-guide h1,.store-trial-guide h2,.store-trial-guide h3,.store-trial-guide h4 { line-height: 1.4; }
+.store-trial-heading h1 { font-size: 30px; letter-spacing: -.035em; margin: 6px 0 10px; }
+.store-trial-heading > p:last-child,.store-trial-guide .trial-note { color: #516176; }
+.store-trial-guide .eyebrow { color: #0b55d4; font-size: 12px; font-weight: 700; }
+.store-trial-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:20px 0; font-size:13px; }
+.store-trial-toolbar p { margin:0; }
+.store-trial-guide button { min-height:44px; white-space:normal; }
+.store-trial-guide button:disabled { cursor:not-allowed; }
+.store-trial-guide :is(button,summary,input):focus-visible { outline:3px solid #0b55d4; outline-offset:3px; }
+.store-trial-message { border:1px solid #a8bdd5; background:#f4f8fe; padding:14px 18px; border-radius:10px; }
+.store-trial-card { display:grid; grid-template-columns:.8fr 1.5fr; border:1px solid #b8d0ed; border-radius:14px; overflow:hidden; background:white; margin:26px 0 20px; }
+.store-trial-intro { padding:30px; background:#eaf3ff; border-right:1px solid #d6e5f6; }
+.store-trial-intro h2 { font-size:22px; margin:8px 0 14px; }
+.store-trial-intro h2 strong { display:inline-block; font-size:32px; color:#062d55; margin-top:6px; }
+.store-trial-intro p { font-size:14px; color:#3b526f; }
+.store-trial-intro .trial-no-charge { font-size:12px; font-weight:700; color:#062d55; margin:18px 0; }
+.store-subscription-note { margin:16px 0; padding:12px 14px; border:1px solid #b8d0ed; border-radius:10px; background:#f7faff; color:#1f3b5d; }
+.store-subscription-note p { margin:0; font-size:13px; color:#1f3b5d; }
+.store-subscription-note small { display:block; margin-top:6px; color:#516176; font-size:12px; font-variant-numeric:tabular-nums; }
+.store-trial-body { padding:28px 30px; min-width:0; }
+.store-trial-body h3 { font-size:19px; margin:0 0 20px; }
+.store-trial-facts { list-style:none; padding:0; counter-reset:step; }
+.store-trial-facts li { position:relative; padding-left:40px; margin:0 0 16px; }
+.store-trial-facts li::before { counter-increment:step; content:counter(step); position:absolute; left:0; top:0; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#eaf3ff; color:#0b55d4; font-weight:700; }
+.store-trial-facts strong { display:block; font-size:14px; }
+.store-trial-facts span { display:block; color:#516176; font-size:13px; }
+.store-trial-guide details { border-top:1px solid #dce6f1; padding-top:8px; margin-top:18px; font-size:13px; }
+.store-trial-guide summary { min-height:44px; cursor:pointer; color:#0b55d4; padding:10px 0; font-weight:700; }
+.store-trial-period { margin:0; }
+.trial-period > div { display:grid; grid-template-columns:85px minmax(0,1fr); gap:12px; padding:11px 0; border-bottom:1px solid #e0e8f2; }
+.trial-period dt { color:#516176; font-size:13px; }
+.trial-period dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.store-trial-actions { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 30px; }
+.store-trial-confirm { max-width:780px; border:1px solid #b8d0ed; border-radius:14px; padding:30px; background:white; }
+.store-trial-wide,.store-trial-compact { margin-top:30px; }
+.store-trial-plans { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; align-items:start; }
+.store-trial-plan { min-width:0; background:white; border:1px solid #cbd8e7; border-radius:12px; overflow:hidden; }
+.store-trial-plan > div { padding:18px 16px; }
+.store-trial-plan > div:first-child { background:#f7faff; border-bottom:1px solid #dce6f1; }
+.store-trial-plan h3 { font-size:21px; margin:7px 0 4px; }
+.trial-plan-lead { font-size:13px; color:#516176; min-height:44px; margin-bottom:16px; }
+.trial-price { display:inline-flex; align-items:center; max-width:100%; box-sizing:border-box; padding:5px 10px; border-radius:6px; background:#eaf0f7; color:#405774; font-size:13px; font-weight:700; margin-bottom:0; }
+.trial-included-label { color:#516176; font-size:13px; min-height:44px; }
+.trial-feature-list { margin:0; padding-left:18px; font-size:14px; }
+.trial-feature-list li { margin-bottom:8px; }
+.store-trial-plan > div > .trial-feature-list { min-height:105px; }
+.trial-included-groups > div + div { border-top:1px solid #dce6f1; padding-top:14px; margin-top:12px; }
+.trial-included-groups h4 { font-size:14px; margin:0 0 8px; }
+.store-trial-compact { display:none; }
+.store-trial-common { display:grid; grid-template-columns:1fr 1.15fr; gap:24px; background:white; padding:26px 30px; border:1px solid #dce6f1; border-radius:12px; margin-top:30px; font-size:14px; }
+.store-trial-common h2 { font-size:19px; }
+.store-trial-common ul { margin:4px 0 0; padding-left:19px; }
+@media (max-width:700px) {
+ .store-trial-heading h1 { font-size:25px; }
+ .store-trial-card { grid-template-columns:1fr; }
+ .store-trial-intro { border-right:0; border-bottom:1px solid #d6e5f6; padding:24px; }
+ .store-trial-body,.store-trial-confirm { padding:24px; }
+ .store-trial-intro h2 strong { font-size:30px; }
+ .store-trial-wide { display:none; }
+ .store-trial-compact { display:block; }
+ .trial-plan-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; border:1px solid #cbd8e7; border-radius:12px; padding:16px; margin:0 0 18px; background:#f8fbfe; min-width:0; }
+ .trial-plan-picker legend { font-size:14px; font-weight:700; padding:0 6px; }
+ .trial-plan-picker label { display:flex; align-items:center; gap:8px; min-height:68px; background:white; padding:12px 10px; border:1px solid #dce6f1; border-radius:8px; cursor:pointer; }
+ .trial-plan-picker label:last-child:nth-of-type(odd) { grid-column:1 / -1; }
+ .trial-plan-picker label:has(input:checked) { border-color:#0b55d4; background:#edf4ff; box-shadow:inset 3px 0 0 #0b55d4; }
+ .trial-plan-picker input { width:18px; height:18px; flex:0 0 18px; margin:0; accent-color:#0b55d4; }
+ .trial-plan-picker strong { display:block; font-size:15px; }
+ .trial-plan-picker small { display:block; font-size:11px; color:#516176; }
+ .trial-selected-plan { border:1px solid #cbd8e7; border-radius:12px; background:white; padding:24px; }
+ .trial-selected-plan header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; border-bottom:1px solid #dce6f1; padding-bottom:18px; margin-bottom:20px; }
+ .trial-selected-plan h3 { margin:0; font-size:24px; }
+ .trial-selected-plan h3 small { display:block; font-size:15px; color:#516176; font-weight:400; margin-top:8px; }
+ .trial-selected-plan .trial-price { align-self:start; }
+ .store-trial-common { grid-template-columns:1fr; padding:24px; gap:16px; }
+ .trial-period > div { grid-template-columns:1fr; gap:3px; }
+}
+
+.store-device-status { margin: -6px 0 20px; padding:24px 26px; border:1px solid #cbd8e7; border-radius:14px; background:#fff; box-shadow:0 1px 0 rgba(20,35,60,.03); }
+.store-device-status-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; }
+.store-device-status-heading h2 { margin:4px 0 0; font-size:19px; }
+.store-device-status-heading > span { flex:0 0 auto; border:1px solid #b8d0ed; border-radius:999px; padding:6px 10px; color:#0b55d4; background:#f4f8fe; font-size:12px; font-weight:700; }
+.store-device-status-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0; }
+.store-device-status-grid article { min-width:0; border:1px solid #dce6f1; border-radius:12px; padding:16px; background:#f7faff; }
+.store-device-status-grid p,.store-device-status-grid small { margin:0; color:#516176; font-size:13px; }
+.store-device-status-grid strong { display:block; margin:6px 0 4px; color:#062d55; font-size:24px; font-variant-numeric:tabular-nums; }
+.store-device-status-times { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0; }
+.store-device-status-times > div { min-width:0; border-top:1px solid #e0e8f2; padding-top:10px; }
+.store-device-status-times dt { color:#516176; font-size:12px; }
+.store-device-status-times dd { margin:3px 0 0; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.store-device-status-note { margin:12px 0 0; color:#516176; font-size:13px; }
+@media (max-width:700px) {
+ .store-device-status { margin-top:-4px; padding:22px; }
+ .store-device-status-heading { display:block; }
+ .store-device-status-heading > span { display:inline-flex; margin-top:10px; }
+ .store-device-status-grid,.store-device-status-times { grid-template-columns:1fr; }
+}
+
+.store-renewal-management { margin: -4px 0 20px; padding:24px 26px; border:1px solid #cbd8e7; border-radius:14px; background:#fff; display:flex; align-items:flex-start; justify-content:space-between; gap:18px; box-shadow:0 1px 0 rgba(20,35,60,.03); }
+.store-renewal-management h2 { margin:4px 0 8px; font-size:19px; }
+.store-renewal-management p { margin:0; color:#516176; font-size:14px; }
+.store-renewal-status-pill { flex:0 0 auto; border:1px solid #dce6f1; border-radius:999px; padding:8px 12px; color:#516176; background:#f7faff; font-size:12px; font-weight:700; }
+.store-renewal-dialog { width:min(620px, calc(100vw - 32px)); max-height:calc(100vh - 40px); border:0; border-radius:16px; padding:0; background:transparent; color:#14233c; }
+.store-renewal-dialog::backdrop { background:rgba(12,28,52,.45); }
+.store-renewal-dialog-card { position:relative; max-height:calc(100vh - 40px); overflow:auto; padding:28px; border:1px solid #b8d0ed; border-radius:16px; background:#fff; box-shadow:0 22px 70px rgba(12,28,52,.22); }
+.store-renewal-dialog-card h2 { margin:4px 40px 12px 0; font-size:23px; }
+.store-renewal-dialog-card > p { color:#3b526f; }
+.store-renewal-dialog-close { position:absolute; top:14px; right:14px; min-width:44px; min-height:44px; border:1px solid #dce6f1; border-radius:50%; background:#fff; color:#405774; font-size:24px; line-height:1; }
+.store-renewal-guardrails { margin:16px 0 0; padding-left:20px; color:#516176; font-size:13px; }
+.store-renewal-error { margin:16px 0 0; padding:12px 14px; border:1px solid #f4b4b4; border-radius:10px; background:#fff5f5; color:#9b1c1c; font-size:13px; }
+@media (max-width:700px) {
+ .store-renewal-management { display:block; padding:22px; }
+ .store-renewal-management > button,.store-renewal-status-pill { margin-top:14px; }
+ .store-renewal-dialog { width:calc(100vw - 24px); max-height:calc(100vh - 24px); }
+ .store-renewal-dialog-card { max-height:calc(100vh - 24px); padding:24px; }
+}
+
+.store-paid-apply-button { margin-top:14px; width:100%; }
+.store-paid-application-card h2 { word-break:keep-all; overflow-wrap:anywhere; }
+.store-paid-application-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:0; margin:16px 0 20px; list-style:none; }
+.store-paid-application-steps li { min-width:0; display:flex; align-items:center; gap:7px; border:1px solid #dce6f1; border-radius:999px; padding:7px 10px; color:#516176; font-size:12px; font-weight:700; background:#f7faff; }
+.store-paid-application-steps li[aria-current="step"] { color:#0b55d4; border-color:#8ab7f0; background:#edf4ff; }
+.store-paid-application-steps span { display:inline-grid; place-items:center; flex:0 0 22px; width:22px; height:22px; border-radius:50%; background:#eaf0f7; color:inherit; }
+.store-paid-application-facts { margin:14px 0; }
+.store-paid-upgrade-summary { margin:16px 0; padding:16px; border:1px solid #b8d0ed; border-radius:12px; background:#f7faff; }
+.store-paid-upgrade-summary h3 { margin:0 0 10px; font-size:17px; }
+.store-paid-upgrade-summary .trial-period { margin:0; }
+.store-paid-upgrade-summary .trial-note { margin:12px 0 0; }
+.store-paid-notice-preview pre { max-height:180px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; border:1px solid #dce6f1; border-radius:10px; background:#f7faff; color:#14233c; font-family:inherit; font-size:13px; }
+.store-paid-card-status { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; border:1px solid #dce6f1; border-radius:12px; padding:16px; background:#f7faff; }
+.store-paid-card-status h3 { margin:0 0 6px; font-size:17px; }
+.store-paid-card-status p { margin:0; color:#516176; font-size:13px; }
+.store-paid-card-status span { flex:0 0 auto; border:1px solid #b8d0ed; border-radius:999px; padding:6px 10px; color:#0b55d4; background:#fff; font-size:12px; font-weight:700; }
+.store-paid-consents { display:grid; gap:10px; margin:18px 0; }
+.store-paid-consents label { display:flex; align-items:flex-start; gap:10px; border:1px solid #dce6f1; border-radius:12px; padding:14px; background:#f7faff; cursor:pointer; }
+.store-paid-consents input { flex:0 0 auto; width:20px; height:20px; margin-top:2px; accent-color:#0b55d4; }
+.store-paid-consents strong,.store-paid-consents small { display:block; }
+.store-paid-consents small { color:#516176; margin-top:4px; }
+.store-refund-amount { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px 20px; margin:18px 0; padding:18px; border:1px solid #aac8ed; border-radius:12px; background:#edf5ff; }
+.store-refund-amount strong { font-size:27px; color:#173d76; }
+.store-refund-dialog .store-trial-actions button { white-space:normal; word-break:keep-all; }
+.store-refund-help { margin-block:16px; padding:14px 16px; background:#f3f6fa; border-left:3px solid #6e8bb4; color:#27415e; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere; }
+.store-refund-dialog .store-refund-help p { margin:4px 0 0; font-size:14px; }
+.store-refund-help div { display:flex; align-items:center; flex-wrap:wrap; gap:2px 16px; font-size:14px; }
+.store-refund-help a { display:inline-flex; align-items:center; min-height:44px; color:#104da2; font-weight:700; text-underline-offset:3px; }
+.store-refund-help small { display:block; font-size:13px; }
+@media (max-width:700px) {
+ .store-paid-application-steps { grid-template-columns:1fr 1fr; }
+ .store-paid-card-status { display:block; }
+ .store-paid-card-status span { display:inline-flex; margin-top:12px; }
+}

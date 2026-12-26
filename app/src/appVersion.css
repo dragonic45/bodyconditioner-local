@@ -1,0 +1,10 @@
+.app-version-badge { display: block; color: var(--text-muted, #526b86); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.staff-sidebar .app-version-badge { color: #bed4ed; text-align: center; padding: 2px 5px 6px; }
+.staff-login-card > .app-version-badge { margin: 12px 0; }
+.app-version-details { margin-bottom: 14px; }
+.app-version-details p { display: flex; flex-wrap: wrap; gap: 12px; }
+.app-version-details small { display: block; color: var(--text-muted, #526b86); }
+.program-creation-notice { margin-block: 14px; line-height: 1.7; }
+.program-creation-notice summary { cursor: pointer; font-weight: 700; }
+.program-creation-notice summary:focus-visible { outline: 2px solid #2368ae; outline-offset: 4px; }
+.program-creation-notice p { display: block; margin-block: 10px; overflow-wrap: anywhere; }

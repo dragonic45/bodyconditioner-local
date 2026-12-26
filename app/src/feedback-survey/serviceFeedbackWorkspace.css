@@ -1,0 +1,12 @@
+.chart-utility-dialog[aria-label="관리 이용 후기"]{width:min(1080px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
+.service-feedback-workspace{font-size:14px;line-height:1.6;color:#18334f;overflow-wrap:anywhere}
+.service-feedback-workspace h3{margin:0 0 6px;font-size:20px}.service-feedback-workspace header p{margin:0 0 16px;color:#52677c}
+.service-feedback-workspace [role=alert]{padding:12px;border:1px solid #bc7676;border-radius:8px;color:#8e2525;background:#fff5f5}
+.service-feedback-workspace form{display:grid;gap:18px}.service-feedback-workspace fieldset{min-width:0;margin:0;padding:14px;border:1px solid #cad6e2;border-radius:8px}
+.service-feedback-workspace legend{padding:0 6px;font-weight:700}.service-feedback-workspace textarea,.service-feedback-workspace input[list]{box-sizing:border-box;width:100%;padding:10px;border:1px solid #96afc5;border-radius:6px;background:white;color:inherit;font:inherit;line-height:1.7}
+.service-feedback-options{display:flex;flex-wrap:wrap;gap:8px}.service-feedback-options label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid #cedae7;border-radius:6px;box-sizing:border-box}
+.service-feedback-options input{width:18px;height:18px;margin:0}.service-feedback-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0 18px}.service-feedback-actions>span{margin-right:auto}
+.service-feedback-workspace button{min-height:44px}.service-feedback-list{display:grid;gap:10px}.service-feedback-list>button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px}.service-feedback-list span{font-size:12px;color:#52677c}
+.service-feedback-status{margin:0;color:#52677c}.service-feedback-paper-preview{overflow:auto}.service-feedback-entry{display:flex;justify-content:flex-end;padding:4px 12px}
+@media(max-width:560px){.service-feedback-workspace fieldset{padding:10px}.service-feedback-options{display:grid;grid-template-columns:1fr 1fr}.service-feedback-options label{padding:6px}.service-feedback-actions{align-items:stretch}.service-feedback-actions button{flex:1 1 150px}}
+@media print{body[data-service-feedback-print-blocked="true"]>*{display:none!important}}

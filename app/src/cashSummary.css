@@ -1,0 +1,18 @@
+.cash-summary { color: #172b3a; min-width: 0; }
+.cash-summary h2 { font-size: 19px; margin: 8px 0; }
+.cash-summary p { font-size: 14px; line-height: 1.55; margin: 10px 0; }
+.cash-summary small { display: block; font-size: 12px; line-height: 1.5; color: #46576a; }
+.cash-summary-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; }
+.cash-summary-actions label { display: grid; gap: 5px; font-size: 14px; }
+.cash-summary input[type="date"] { min-height: 36px; border: 1px solid #8e9ba9; border-radius: 3px; padding: 5px 8px; background: white; color: #172b3a; }
+.cash-summary button { min-height: 36px; padding: 7px 14px; }
+.cash-summary-table { overflow-x: auto; margin: 12px 0; }
+.cash-summary table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cash-summary caption { text-align: left; padding: 6px 0; font-weight: 600; }
+.cash-summary th, .cash-summary td { border-bottom: 1px solid #c6ced6; padding: 9px 10px; text-align: right; white-space: nowrap; }
+.cash-summary th:first-child, .cash-summary td:first-child { text-align: left; }
+.cash-summary thead, .cash-summary tfoot { background: #edf0f3; }
+.cash-summary-confirm { display: flex; align-items: start; gap: 8px; line-height: 1.5; margin: 12px 0; }
+.cash-summary details { border-top: 1px solid #c6ced6; padding: 10px 0; }
+.cash-summary summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.cash-summary [role="alert"] { color: #a11616; }

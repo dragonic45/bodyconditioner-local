@@ -1,0 +1,59 @@
+.booking-sources {
+  --bs-panel: #fff; --bs-fill: #f1f6fd; --bs-line: #c7d6e7;
+  --bs-ink: #193b5c; --bs-muted: #48637e; --bs-good: #106650; --bs-bad: #aa3038;
+  display: grid; gap: 12px; color: var(--bs-ink); line-height: 1.55;
+  font-size: max(0.875rem, 1em); overflow-wrap: anywhere; word-break: keep-all;
+}
+.booking-sources, .booking-sources * { box-sizing: border-box; min-width: 0; }
+.booking-sources :is(p, h3) { margin: 0; color: inherit; font-size: inherit; }
+.booking-sources :is(.bs-card, .bs-permission, .bs-editor, .bs-fields) {
+  display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr);
+}
+.booking-sources .bs-card {
+  border: 1px solid var(--bs-line); background: var(--bs-panel); padding: clamp(12px, 2vw, 20px);
+  border-radius: 12px; color: var(--bs-ink);
+}
+.booking-sources .bs-top, .booking-sources .bs-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.booking-sources .bs-top { justify-content: space-between; }
+.booking-sources .bs-top h3 { font-size: 1.1em; }
+.booking-sources :is(.bs-state, small) { color: var(--bs-muted); font-size: .94em; }
+.booking-sources :is(.bs-state[data-connected=true], .bs-result) { color: var(--bs-good); font-weight: 650; }
+.booking-sources .bs-editor {
+  margin: 0; border: 0; border-top: 1px solid var(--bs-line); padding: 12px 0 0;
+}
+.booking-sources .bs-editor legend { font-weight: 700; padding: 0 8px 0 0; }
+.booking-sources .bs-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); align-items: start; }
+.booking-sources .bs-editor label { display: grid; gap: 5px; font-weight: 600; }
+.booking-sources .bs-editor small { font-weight: 400; }
+.booking-sources .bs-editor input:not([type=checkbox],[type=file]) {
+  display: block; width: 100%; max-width: 100%; min-height: 44px; font: inherit;
+  padding: 9px; border-radius: 7px; border: 1px solid var(--bs-line);
+  background: var(--bs-panel); color: var(--bs-ink); font-weight: 400;
+}
+.booking-sources .bs-editor .bs-file {
+  position: relative; background: var(--bs-fill); color: var(--bs-ink); border: 1px solid var(--bs-line);
+  padding: 9px 12px; border-radius: 7px; cursor: pointer; width: fit-content; max-width: 100%;
+}
+.booking-sources .bs-editor .bs-file input[type=file] { width: 1px; min-height: 1px; padding: 0; }
+.booking-sources .bs-file:focus-within { outline: 3px solid #4289e8; outline-offset: 2px; }
+.booking-sources .bs-permission { padding: 12px; border-radius: 8px; background: var(--bs-fill); gap: 7px; }
+.booking-sources label.bs-check { display: flex; gap: 9px; min-height: 40px; align-items: center; cursor: pointer; }
+.booking-sources .bs-check input { margin: 0; width: 19px; height: 19px; flex: none; accent-color: #1159c4; }
+.booking-sources button:is(.primary-button,.secondary-button) {
+  font: inherit; font-weight: 650; max-width: 100%; height: auto; min-height: 44px;
+  padding: 8px 14px; border-radius: 8px; white-space: normal; line-height: 1.4;
+  border: 1px solid var(--bs-line); color: var(--bs-ink); background: var(--bs-panel);
+}
+.booking-sources button.primary-button { color: white; background: #1056bd; border-color: #1056bd; box-shadow: none; }
+.booking-sources button.secondary-button:not(:disabled):hover { background: var(--bs-fill); }
+.booking-sources :is(.bs-error, button.bs-remove.secondary-button) { color: var(--bs-bad); font-weight: 650; }
+.booking-sources :is(input, button):focus-visible { outline: 3px solid #4289e8; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) {
+  .booking-sources {
+    --bs-panel: #14283e; --bs-fill: #213d59; --bs-line: #607c98;
+    --bs-ink: #edf5ff; --bs-muted: #c2d5e9; --bs-good: #85edce; --bs-bad: #ffabb3;
+    color-scheme: dark; background: var(--bs-panel); padding: 12px; border-radius: 12px;
+  }
+}

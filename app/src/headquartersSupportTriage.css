@@ -1,0 +1,11 @@
+.hq-support-triage { border-left: 3px solid #829bb6; background: #f6f9fc; padding: 16px; overflow-wrap: anywhere; }
+.hq-support-triage > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hq-support-triage h4 { margin: 0; }
+.hq-support-triage-private { border: 1px solid #a6b8cb; border-radius: 99px; padding: 3px 10px; color: #25476c; font-size: 12px; }
+.hq-support-triage-form { display: grid; gap: 12px; margin-top: 14px; }
+.hq-support-triage label { display: grid; gap: 7px; font-weight: 600; }
+.hq-support-triage select, .hq-support-triage textarea { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid #b5c5d6; border-radius: 8px; background: #fff; }
+.hq-support-triage button, .hq-support-triage select { min-height: 44px; }
+.hq-support-triage small { display: block; color: #52657c; }
+.hq-support-triage-delivery { display: grid; gap: 12px; padding-left: 22px; }
+@media (max-width: 560px) { .hq-support-triage { padding: 12px; } .hq-support-triage .hq-support-actions > button { flex: 1 1 100%; } }

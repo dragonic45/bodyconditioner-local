@@ -1,0 +1,48 @@
+{
+  "productName": "바디컨디셔너 로컬 차팅",
+  "identifier": "kr.co.bodyconditioner.charting.local",
+  "mainBinaryName": "bodyconditioner-charting-local",
+  "version": "0.3.163",
+  "build": {
+    "features": [
+      "pc-local-only"
+    ],
+    "frontendDist": "../dist/store-local",
+    "beforeBuildCommand": "npm run stage:paired-hub-runtime -- --local-only --require-platform-release && npm run notices:desktop -- --local-only && npm run build:client:local",
+    "beforeDevCommand": "npm run stage:paired-hub-runtime -- --local-only && npm run dev -- --mode store-local --host 127.0.0.1 --port 1420 --strictPort"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "바디컨디셔너 로컬 차팅",
+        "url": "/?mode=staff",
+        "width": 1440,
+        "height": 960,
+        "minWidth": 1024,
+        "minHeight": 720,
+        "useHttpsScheme": false,
+        "resizable": true,
+        "dragDropEnabled": false,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:43180; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'"
+    }
+  },
+  "bundle": {
+    "resources": {
+      "resources/paired-hub/": null,
+      "resources/suite-addons/": null,
+      "resources/paired-hub-local/": "paired-hub/"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/local-installer-hooks.nsh",
+        "installerIcon": "icons/charting-store-development.ico",
+        "compression": "none"
+      }
+    }
+  }
+}

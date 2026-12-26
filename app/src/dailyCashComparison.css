@@ -1,0 +1,22 @@
+.daily-cash-comparison { color:#172b40; min-width:0; }
+.daily-cash-tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.daily-cash-tools h2 { font-size:19px; margin:12px auto 12px 0; }
+.daily-cash-tools label { display:flex; align-items:center; gap:8px; }
+.daily-cash-comparison :is(button,input) { font:inherit; min-height:38px; padding:7px 10px; color:#172b40; background:#fff; border:1px solid #8796a5; border-radius:4px; }
+.daily-cash-comparison :is(button,input,summary,[tabindex]):focus-visible { outline:3px solid #bd7916; outline-offset:2px; }
+.daily-cash-comparison p { line-height:1.6; margin:8px 0; }
+.daily-cash-comparison details,.daily-cash-meta { font-size:14px; color:#405466; }
+.daily-cash-comparison summary { cursor:pointer; }
+.daily-cash-feedback { min-height:8px; }
+.daily-cash-comparison [role=alert] { color:#9a2534; }
+.daily-cash-table { overflow:auto; border:1px solid #b9c5d0; max-height:65vh; }
+.daily-cash-table table { width:100%; min-width:610px; border-collapse:collapse; }
+.daily-cash-table :is(th,td) { padding:9px 12px; text-align:left; border-bottom:1px solid #cbd3db; }
+.daily-cash-table thead th { background:#eef1f4; position:sticky; top:0; z-index:1; }
+.daily-cash-table caption { text-align:left; padding:8px 12px; font-size:14px; }
+.daily-cash-table td small { display:block; font-size:13px; color:#506477; margin-top:4px; }
+.daily-cash-table .money-field { min-width:160px; max-width:240px; }
+.daily-cash-table .money-field-control { display:flex; align-items:center; gap:5px; }
+.daily-cash-table .money-field input { width:100%; min-width:0; }
+.daily-cash-table .money-field-hint { display:block; min-height:19px; font-size:12px; color:#506477; margin-top:3px; }
+.daily-cash-result { display:flex; flex-direction:column; gap:7px; margin:12px 0; padding:12px; border:1px solid #b9c5d0; }

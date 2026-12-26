@@ -1,0 +1,153 @@
+.consultation-continuity {
+  min-height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #31536f;
+  border: 1px solid #d7e5f0;
+  border-radius: 7px;
+  background: #f6fbff;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.consultation-continuity.dirty {
+  color: #95680c;
+  border-color: #efd89e;
+  background: #fff8e7;
+}
+
+.consultation-continuity svg {
+  flex: none;
+}
+
+.async-note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #31536f;
+  border: 1px solid #d7e5f0;
+  border-radius: 9px;
+  background: #f6fbff;
+}
+
+.async-note svg {
+  flex: none;
+  color: var(--blue, #0b55d4);
+}
+
+.async-note p {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.async-note strong {
+  color: #24445f;
+}
+
+.async-note span {
+  color: #60768a;
+}
+
+.first-visit-required-card {
+  border-color: #c9dced;
+  box-shadow: 0 8px 22px rgba(17, 48, 84, 0.06);
+}
+
+.first-visit-required-card .assisted-card-heading strong {
+  padding: 4px 8px;
+  color: #8a5b16;
+  border-radius: 6px;
+  background: #fff7e6;
+  font-size: 10px;
+}
+
+.first-visit-required-card .assisted-card-heading strong.ready {
+  color: #087a5c;
+  background: #eaf9f4;
+}
+
+.assisted-disclosure-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.assisted-disclosure-card summary {
+  min-height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #283e57;
+  cursor: pointer;
+  list-style: none;
+}
+
+.assisted-disclosure-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.assisted-disclosure-card summary::after {
+  content: "+";
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blue);
+  border: 1px solid #bfd5ed;
+  border-radius: 6px;
+  background: #f5f9ff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.assisted-disclosure-card[open] summary {
+  border-bottom: 1px solid #edf2f7;
+}
+
+.assisted-disclosure-card[open] summary::after {
+  content: "-";
+}
+
+.assisted-disclosure-card summary span,
+.assisted-disclosure-card summary small {
+  display: block;
+}
+
+.assisted-disclosure-card summary span {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.assisted-disclosure-card summary small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.secondary-profile-stack {
+  padding: 16px 20px 18px;
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 520px) {
+  .assisted-disclosure-card summary {
+    padding-inline: 16px;
+  }
+
+  .secondary-profile-stack {
+    padding-inline: 16px;
+  }
+}

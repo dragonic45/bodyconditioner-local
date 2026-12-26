@@ -1,0 +1,8 @@
+.staff-app .program-compact-list > .program-compact-row[data-program-category="체형"] { --program-tint: #edf4ff; --program-category-line: #397bc7; }
+.staff-app .program-compact-list > .program-compact-row[data-program-category="피부"] { --program-tint: #e9f7f2; --program-category-line: #218777; }
+.staff-app .program-compact-list > .program-compact-row[data-program-category="얼굴"] { --program-tint: #f9eff6; --program-category-line: #a75889; }
+.staff-app .program-compact-list > .program-compact-row:is([data-program-category="악관절"], [data-program-category="턱관절"]) { --program-tint: #f2edfc; --program-category-line: #7852b0; }
+.staff-app.staff-app-v2 .workspace-page .program-compact-list > .program-compact-row:is([data-program-category="체형"], [data-program-category="피부"], [data-program-category="얼굴"], [data-program-category="악관절"], [data-program-category="턱관절"]) {
+  background: var(--program-tint);
+  box-shadow: inset 4px 0 var(--program-category-line);
+}

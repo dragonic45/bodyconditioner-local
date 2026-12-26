@@ -1,0 +1,9 @@
+{
+  "schema": "BC-RUST-STANDARD-LIBRARY-1",
+  "version": "1.98.0",
+  "commit": "88d9e12ae178fab0fb5cc050a94da85685d449ea",
+  "host": "x86_64-pc-windows-msvc",
+  "target": "aarch64-linux-android",
+  "sha256": "68129500b616d5838629e68f55ff3aed5e096dacf60ce9eb41bbe599a563afa6",
+  "sourceUrl": "https://github.com/rust-lang/rust/blob/88d9e12ae178fab0fb5cc050a94da85685d449ea/COPYRIGHT"
+}

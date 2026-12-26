@@ -1,0 +1,139 @@
+{
+  "customerId": "BC-SYNTH-30303030-3030-4030-8030-303030303030",
+  "now": "2026-09-05T03:00:00.000Z",
+  "intake": {
+    "name": "가상 차팅 동기화 / Synthetic / テスト",
+    "phone": "00000000030",
+    "birth": "19900101",
+    "gender": "female",
+    "job": "기타",
+    "referral": "합성 데이터",
+    "language": "ko",
+    "goals": ["체형 균형 / Balance / バランス"],
+    "concerns": ["neck", "other"],
+    "preferences": ["부드러운 관리 / Gentle"],
+    "dislikes": [],
+    "allergies": [],
+    "sectionNotes": { "concern": "전면·후면·측면 / front/back/sides / 前・後・側面" },
+    "specialNote": "가상 문진 / Synthetic intake / テスト問診"
+  },
+  "chartDraft": {
+    "visitId": "VISIT-CHART-NATIVE-REGRESSION",
+    "domain": "body",
+    "activeViewId": "front",
+    "assessment": "최초 평가",
+    "records": {},
+    "customFields": [],
+    "memo": "전면·후면·측면 가상 기록 / PC -> Fold / 日本語メモ\n경로 /front/back/sides",
+    "selectedPrograms": [],
+    "annotationsByView": {
+      "front": [
+        {
+          "id": "front-brush", "tool": "brush", "symptom": "tension", "severity": 3,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30, "text": "긴장·경직",
+          "points": [
+            { "x": 0.010214622525513339, "y": 0.020189271124489358 },
+            { "x": 0.41025641025641024, "y": 0.26804123711340205 },
+            { "x": 0.4358974358974359, "y": 0.29896907216494845 },
+            { "x": 0.46153846153846156, "y": 0.31958762886597936 }
+          ]
+        },
+        {
+          "id": "front-point", "tool": "point", "symptom": "pain", "severity": 5,
+          "color": "#e45d65", "label": "통증·압통", "size": 30, "text": "통증·압통",
+          "points": [{ "x": 0.5128205128205128, "y": 0.38144329896907214 }]
+        },
+        {
+          "id": "front-arrow", "tool": "line", "symptom": "tension", "severity": 2,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30, "text": "긴장·경직",
+          "points": [
+            { "x": 0.38461538461538464, "y": 0.2268041237113402 },
+            { "x": 0.5384615384615384, "y": 0.4536082474226804 }
+          ]
+        },
+        {
+          "id": "front-text", "tool": "text", "symptom": "tension", "severity": 1,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30,
+          "text": "전면 메모 / English front / 前面メモ\n추가 확인 / 再確認",
+          "points": [{ "x": 0.5641025641025641, "y": 0.3402061855670103 }]
+        }
+      ],
+      "back": [
+        {
+          "id": "back-brush", "tool": "brush", "symptom": "tension", "severity": 4,
+          "color": "#2877cc", "label": "긴장·경직", "size": 24, "text": "긴장·경직",
+          "points": [
+            { "x": 0.3974358974358974, "y": 0.25773195876288657 },
+            { "x": 0.4230769230769231, "y": 0.28865979381443296 },
+            { "x": 0.44871794871794873, "y": 0.32989690721649484 }
+          ]
+        },
+        {
+          "id": "back-point", "tool": "point", "symptom": "pain", "severity": 3,
+          "color": "#e45d65", "label": "통증·압통", "size": 30, "text": "통증·압통",
+          "points": [{ "x": 0.5256410256410257, "y": 0.4020618556701031 }]
+        },
+        {
+          "id": "back-arrow", "tool": "line", "symptom": "tension", "severity": 2,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30, "text": "긴장·경직",
+          "points": [
+            { "x": 0.3974358974358974, "y": 0.3402061855670103 },
+            { "x": 0.47435897435897434, "y": 0.5670103092783505 }
+          ]
+        },
+        {
+          "id": "back-text", "tool": "text", "symptom": "tension", "severity": 1,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30,
+          "text": "후면 메모 / English back / 後面メモ",
+          "points": [{ "x": 0.5897435897435898, "y": 0.36082474226804123 }]
+        }
+      ],
+      "sides": [
+        {
+          "id": "sides-brush", "tool": "brush", "symptom": "edema", "severity": 2,
+          "color": "#8068c7", "label": "부종·순환", "size": 18, "text": "부종·순환",
+          "points": [
+            { "x": 0.3076923076923077, "y": 0.4639175257731959 },
+            { "x": 0.32051282051282054, "y": 0.4948453608247423 },
+            { "x": 0.3333333333333333, "y": 0.5257731958762887 }
+          ]
+        },
+        {
+          "id": "sides-point", "tool": "point", "symptom": "pain", "severity": 4,
+          "color": "#e45d65", "label": "통증·압통", "size": 30, "text": "통증·압통",
+          "points": [{ "x": 0.7051282051282052, "y": 0.29896907216494845 }]
+        },
+        {
+          "id": "sides-arrow", "tool": "line", "symptom": "tension", "severity": 3,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30, "text": "긴장·경직",
+          "points": [
+            { "x": 0.2948717948717949, "y": 0.23711340206185566 },
+            { "x": 0.3717948717948718, "y": 0.4536082474226804 }
+          ]
+        },
+        {
+          "id": "sides-text", "tool": "text", "symptom": "tension", "severity": 1,
+          "color": "#2877cc", "label": "긴장·경직", "size": 30,
+          "text": "좌/우 측면 / English sides / 左/右側面",
+          "points": [{ "x": 0.7307692307692307, "y": 0.35051546391752575 }]
+        }
+      ]
+    }
+  },
+  "foldChanges": {
+    "memo": "Fold 추가 기록 / returned to PC / 折りたたみ端末の追記",
+    "pointViewId": "front",
+    "pointId": "front-point",
+    "pointDestination": { "x": 0.010214622525513339, "y": 0.020189271124489358 },
+    "brushViewId": "sides",
+    "brush": {
+      "id": "fold-sides-brush", "tool": "brush", "symptom": "tension", "severity": 5,
+      "color": "#2877cc", "label": "긴장·경직", "size": 30, "text": "긴장·경직",
+      "points": [
+        { "x": 0.010214622525513339, "y": 0.020189271124489358 },
+        { "x": 0.717948717948718, "y": 0.3917525773195876 },
+        { "x": 0.7307692307692307, "y": 0.41237113402061853 }
+      ]
+    }
+  }
+}

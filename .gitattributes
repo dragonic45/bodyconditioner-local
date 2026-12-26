@@ -1,0 +1,10 @@
+# The build verifies hashes of source files, notices and Android input records.
+* -text
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.svg diff
+*.md diff

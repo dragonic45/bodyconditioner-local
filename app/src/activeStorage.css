@@ -1,0 +1,20 @@
+.active-storage-panel details > summary { cursor: pointer; font-weight: 600; padding: .35rem 0; }
+.active-storage-panel details > label { display: grid; gap: .4rem; margin: 1rem 0 .65rem; max-width: 42rem; font-weight: 600; }
+.active-storage-panel input[type="text"] { width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid var(--line, #cbdaf0); border-radius: 8px; padding: .65rem .8rem; color: inherit; background: #fff; font: inherit; }
+.active-storage-panel .archive-review { margin-top: 1rem; }
+.active-storage-panel .archive-review > label { display: flex; gap: .5rem; align-items: flex-start; margin: 1rem 0; }
+.active-storage-panel .archive-review input[type="checkbox"] { width: 18px; height: 18px; flex: 0 0 auto; }
+.active-storage-panel .archive-path { overflow-wrap: anywhere; }
+.active-storage-notice { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #fff5df; color: #664917; font-size: 13px; }
+.active-storage-notice button { min-height: 40px; flex-shrink: 0; border: 1px solid #c8a865; border-radius: 8px; background: white; padding: 6px 12px; color: inherit; }
+@media (max-width: 600px) { .active-storage-notice { flex-wrap: wrap; } }
+.storage-edit-review { margin: 12px 0; padding: 12px; border: 1px solid var(--line, #cbdaf0); border-radius: 10px; background: #fff; color: #173d64; }
+.storage-edit-review > summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.storage-edit-review h3 { font-size: 15px; margin: 16px 0 8px; }
+.storage-edit-item { padding: 12px 0; border-top: 1px solid var(--line, #cbdaf0); }
+.storage-edit-item header { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+.storage-edit-item time, .storage-edit-item p { font-size: 13px; }
+.storage-edit-item pre { font: inherit; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; background: #f5f8fc; }
+.storage-edit-item button { margin: 4px 8px 4px 0; }
+.active-storage-notice { flex-wrap: wrap; }
+.active-storage-notice > .storage-edit-review { flex: 1 0 100%; box-sizing: border-box; max-height: 55vh; overflow-y: auto; }

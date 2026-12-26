@@ -1,0 +1,90 @@
+{
+  "expectedHash": "sha256:OniygA6oP29-7cSgL24jGIx4N6hitWasm-KCsK0kluc",
+  "payload": {
+    "id": "CHART-DOC-12345678-1234-4234-8234-123456789012",
+    "customerId": "SYNTHETIC-ONLY",
+    "storeId": "STORE-DEFAULT",
+    "visitId": null,
+    "createdAt": "2026-09-24T01:00:00.000Z",
+    "updatedAt": "2026-09-24T02:00:00.000Z",
+    "deviceId": "fold",
+    "revision": 2,
+    "deletedAt": null,
+    "createdByStaffId": "STAFF-TEST",
+    "lastEditedByStaffId": "STAFF-TEST",
+    "activeDomain": "body",
+    "activeViewId": "front",
+    "assessment": "",
+    "payload": {
+      "records": {},
+      "customFields": [],
+      "selectedPrograms": [],
+      "memo": "어깨 / shoulder / 肩\n가상 차트\n수정 후 🧭",
+      "annotationsByView": {
+        "side": [
+          {
+            "id": "a",
+            "tool": "point",
+            "symptom": "tension",
+            "severity": 2,
+            "points": [
+              {
+                "x": 0.010214622525513339,
+                "y": 0.41025641025641024
+              }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "version": 1,
+        "date": "2026-09-24",
+        "origin": "mobile",
+        "authorId": "STAFF-TEST",
+        "authorName": "가상 관리사",
+        "at": "2026-09-24T01:00:00.000Z",
+        "blocks": [
+          {
+            "id": "p/😀",
+            "text": "어깨 / shoulder / 肩\n가상 차트\n수정 후 🧭",
+            "bold": true,
+            "color": "blue",
+            "size": 19
+          }
+        ],
+        "originals": [
+          {
+            "revision": 1,
+            "at": "2026-09-24T01:00:00.000Z",
+            "editorId": "STAFF-TEST",
+            "blocks": [
+              {
+                "id": "p/😀",
+                "text": "어깨 / shoulder / 肩\n가상 차트",
+                "bold": true,
+                "color": "blue",
+                "size": 19
+              }
+            ],
+            "annotationsByView": {
+              "side": [
+                {
+                  "id": "a",
+                  "tool": "point",
+                  "symptom": "tension",
+                  "severity": 2,
+                  "points": [
+                    {
+                      "x": 0.010214622525513339,
+                      "y": 0.41025641025641024
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

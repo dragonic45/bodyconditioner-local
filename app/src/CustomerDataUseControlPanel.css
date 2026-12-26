@@ -1,0 +1,16 @@
+.customer-use-control { display: grid; gap: 12px; min-width: 0; }
+.customer-use-control .customer-request-person { display: grid; gap: 10px; }
+.customer-use-control label { display: grid; gap: 6px; font-size: 14px; min-width: 0; }
+.customer-use-control input:not([type=checkbox]), .customer-use-control select { width: 100%; min-width: 0; height: 44px; box-sizing: border-box; padding: 8px 10px; border: 1px solid #a9bfce; border-radius: 6px; background: #fff; color: #203f54; font: inherit; }
+.customer-use-control fieldset.customer-request-scope { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.customer-use-control fieldset.customer-request-scope > label { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 6px; min-width: 0; cursor: default; word-break: keep-all; }
+.customer-use-control fieldset.customer-request-scope > label > input,
+.customer-use-control fieldset.customer-request-scope > label > select { width: 100%; max-width: 100%; min-width: 0; }
+.customer-use-control dl { display: block; }
+.customer-use-control dl div { display: block; margin: 10px 0; }
+.customer-use-control dd { white-space: normal; font-weight: 400; margin-top: 4px; overflow-wrap: anywhere; }
+.customer-use-control ul { padding-left: 20px; font-size: 13px; line-height: 1.7; }
+.customer-use-control button { white-space: normal; overflow-wrap: anywhere; }
+.customer-use-drawing { height: 460px; position: relative; overflow: hidden; border: 1px solid #c9dff0; border-radius: 8px; }
+.customer-use-drawing .dc-drawing-viewport { height: 100%; }
+@media (max-width: 540px) { .customer-use-control .customer-request-secondary-actions { display: grid; } }

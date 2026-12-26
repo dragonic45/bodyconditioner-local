@@ -1,0 +1,63 @@
+.pay-statement-dialog { box-sizing: border-box; width: min(1160px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 36px); overflow-y: auto; padding: 28px; border: 1px solid #b5cbe2; border-radius: 16px; color: #183b58; background: #fff; }
+.pay-statement-dialog::backdrop { background: rgb(19 45 71 / 44%); }
+.pay-statement-dialog *, .pay-statement-dialog *::before, .pay-statement-dialog *::after { box-sizing: border-box; }
+.pay-statement-dialog h2 { margin: 0; font-size: 1.45rem; }
+.pay-statement-dialog h3 { margin: 0 0 12px; }
+.pay-statement-dialog p, .pay-statement-dialog small { line-height: 1.65; overflow-wrap: anywhere; }
+.pay-statement-dialog label { display: grid; gap: 8px; min-width: 0; }
+.pay-statement-dialog input, .pay-statement-dialog select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #b8ccdf; border-radius: 8px; background: #fff; color: #183b58; font: inherit; }
+.pay-statement-dialog input:focus-visible, .pay-statement-dialog select:focus-visible { outline: 2px solid #2c6dac; outline-offset: 2px; }
+.pay-statement-dialog button { min-height: 44px; white-space: normal; }
+.pay-statement-dialog fieldset { min-width: 0; border: 0; margin: 0 0 26px; padding: 0; }
+.pay-statement-dialog legend { padding: 0 0 12px; font-weight: 700; font-size: 1.05rem; }
+.pay-statement-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.pay-statement-heading p { margin: 0 0 5px; color: #536f87; }
+.pay-statement-progress { position: sticky; top: 0; z-index: 2; }
+.pay-statement-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
+.pay-statement-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pay-statement-wide { grid-column: 1 / -1; }
+.pay-statement-candidates { margin: 16px 0; padding: 14px 16px; border: 1px solid #cddfec; border-radius: 10px; background: #f0f6fc; }
+.pay-statement-dialog summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 700; }
+.pay-statement-dialog .pay-statement-check { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; min-height: 44px; }
+.pay-statement-dialog .pay-statement-check input { flex: none; width: 20px; height: 20px; min-height: 20px; margin: 4px 0 0; }
+.pay-statement-check span { min-width: 0; line-height: 1.65; overflow-wrap: anywhere; }
+.pay-statement-check small { display: block; color: #526b83; }
+.pay-statement-line { padding: 18px 0; border-bottom: 1px solid #dce7f2; }
+.pay-statement-line > button { margin-top: 14px; }
+.pay-statement-calculation { display: grid; gap: 14px; margin-top: 14px; }
+.pay-statement-review { padding: 14px 16px; background: #f6f8fa; border-left: 3px solid #8ea5b9; color: #39566e; }
+.pay-statement-review.ready { border-color: #267b66; background: #eff8f4; color: #205d4c; }
+.pay-statement-paper { min-width: 0; padding: 24px; background: #fff; border: 1px solid #bfd3e5; box-shadow: 0 8px 24px rgb(25 59 86 / 7%); }
+.pay-statement-paper h3 { color: #163e68; padding-bottom: 15px; border-bottom: 3px solid #1d486d; font-size: 1.55rem; }
+.pay-statement-eyebrow { margin: 0 0 8px; color: #687e91; font-size: .82rem; }
+.pay-statement-names { margin: 18px 0 26px; }
+.pay-statement-names > div, .pay-statement-totals > div { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; }
+.pay-statement-names dt, .pay-statement-totals dt { color: #536e84; }
+.pay-statement-names dd, .pay-statement-totals dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.pay-statement-paper table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; }
+.pay-statement-paper th, .pay-statement-paper td { padding: 10px 8px; border-bottom: 1px solid #dce7f2; text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; vertical-align: top; }
+.pay-statement-paper thead th { background: #edf4fb; color: #244b6f; }
+.pay-statement-paper tbody th { font-weight: 500; }
+.pay-statement-paper td:nth-child(2) { text-align: right; }
+.pay-statement-paper td small, .pay-statement-paper th small { display: block; color: #526b83; }
+.pay-statement-totals { padding: 12px 14px; margin-top: 24px; background: #eff5fc; }
+.pay-statement-totals > div:last-child { border-top: 1px solid #bfd3e5; margin-top: 8px; padding-top: 14px; font-weight: 700; font-size: 1.15rem; }
+.pay-statement-save { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .8fr) auto; align-items: end; gap: 18px; margin-top: 28px; padding: 22px; border: 1px solid #cddfec; border-radius: 12px; background: #f0f6fc; }
+.pay-statement-save h3, .pay-statement-save p { margin: 0; }
+.pay-statement-save p { margin-top: 7px; }
+.pay-statement-files { margin-top: 24px; border-top: 1px solid #d5e2ef; padding-top: 12px; }
+.pay-statement-files ul { list-style: none; padding: 0; }
+.pay-statement-files li { margin: 12px 0; padding: 16px; border: 1px solid #d5e2ef; border-radius: 10px; }
+.pay-statement-files fieldset { background: #f6f9fc; border: 1px solid #d5e2ef; padding: 16px; border-radius: 10px; margin: 20px 0; }
+.pay-statement-path { overflow-wrap: anywhere; word-break: break-all; font-size: .88rem; }
+.pay-statement-footer { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid #dce7f2; }
+@media (max-width: 900px) { .pay-statement-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .pay-statement-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+  .pay-statement-heading { align-items: flex-start; flex-direction: column; }
+  .pay-statement-heading > button, .pay-statement-footer > button { width: 100%; }
+  .pay-statement-fields, .pay-statement-save { grid-template-columns: minmax(0, 1fr); }
+  .pay-statement-paper { padding: 16px; }
+  .pay-statement-paper th, .pay-statement-paper td { padding: 9px 5px; }
+  .pay-statement-save { padding: 16px; }
+}

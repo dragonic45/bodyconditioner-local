@@ -1,0 +1,24 @@
+.workspace-chart-comparison { min-width: 0; margin: 14px 0; padding: 12px; border: 1px solid #d6e4f3; border-radius: 10px; background: #f5f9fe; }
+.workspace-chart-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.workspace-chart-controls button { min-height: 44px; border: 1px solid #c8daed; border-radius: 7px; padding: 8px 12px; background: white; color: #174b81; }
+.workspace-chart-controls button[aria-pressed="true"] { background: #e6f0ff; border-color: #1263d3; color: #064aab; font-weight: 700; }
+.workspace-chart-switch, .workspace-chart-zoom { display: flex; align-items: center; gap: 4px; }
+.workspace-chart-controls label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
+.workspace-chart-controls select { min-height: 44px; min-width: 90px; border: 1px solid #c8daed; border-radius: 7px; background: white; padding: 8px; }
+.workspace-chart-zoom span { min-width: 40px; text-align: center; font-size: 12px; }
+.workspace-chart-explanation { color: #526982; font-size: 12px; line-height: 1.6; margin: 10px 0; }
+.workspace-chart-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.workspace-chart-pair.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace-chart-side { min-width: 0; border: 1px solid #d6e4f3; border-radius: 8px; overflow: hidden; background: white; }
+.workspace-chart-side h4 { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 12px; font-size: 13px; }
+.workspace-chart-side h4 small { color: #526982; font-size: 11px; font-weight: 400; }
+.workspace-chart-scroll { overflow: auto; max-height: 65dvh; min-height: 150px; background: #edf3fa; overscroll-behavior: contain; }
+.workspace-chart-plane { position: relative; margin-inline: auto; line-height: 0; }
+.workspace-chart-plane img { display: block; width: 100%; height: auto; }
+.workspace-chart-annotation-list { padding: 0 12px 8px; font-size: 12px; }
+.workspace-chart-annotation-list summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.workspace-chart-annotation-list li { margin-bottom: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.workspace-chart-side > p { padding: 12px; font-size: 12px; }
+@media (max-width: 599px) { .workspace-chart-comparison { padding: 8px; } .workspace-chart-controls { gap: 6px; } .workspace-chart-controls button { padding-inline: 9px; } }
+.workspace-chart-loading { position: absolute; inset: 0; display: grid; place-items: center; background: #f7fbffe8; color: #18436d; font-size: 13px; }
+.workspace-chart-record-title { font-size: 13px; margin: 0 0 12px; }

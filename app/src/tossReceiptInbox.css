@@ -1,0 +1,25 @@
+.toss-receipts { color: #172b40; }
+.toss-receipts-tools { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:12px 0; }
+.toss-receipts label { display:flex; flex-direction:column; gap:6px; }
+.toss-receipts button,.toss-receipts input,.toss-receipts select { min-height:38px; font:inherit; padding:7px 10px; border:1px solid #8796a5; border-radius:4px; }
+.toss-receipts button { background:#fff; color:#172b40; cursor:pointer; }
+.toss-receipts .primary-button { background:#174b80; color:white; }
+.toss-receipts button:disabled { opacity:.5; cursor:default; }
+.toss-receipts :is(button,input,select):focus-visible { outline:3px solid #bd7916; outline-offset:2px; }
+.toss-receipts-help,.toss-receipts-meta { font-size:14px; line-height:1.6; margin:6px 0; color:#405466; }
+.toss-receipts-feedback { min-height:40px; }
+.toss-receipts-feedback p { margin:6px 0; line-height:1.6; }
+.toss-receipts [role=alert] { color:#9a2534; }
+.toss-receipts-layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+.toss-receipts-table { overflow:auto; max-height:65vh; border:1px solid #bdc7d0; }
+.toss-receipts table { width:100%; border-collapse:collapse; font-size:15px; }
+.toss-receipts :is(td,th) { text-align:left; padding:10px; border-bottom:1px solid #cbd3db; }
+.toss-receipts th { background:#eef1f4; }
+.toss-receipts tr[aria-selected=true] { background:#edf4fb; }
+.toss-receipts td small { display:block; max-width:240px; overflow-wrap:anywhere; color:#506477; margin-top:5px; }
+.toss-receipts form { padding:14px; border:1px solid #bdc7d0; background:#f8f9fa; }
+.toss-receipts h2 { font-size:18px; margin:0 0 12px; }
+.toss-receipts fieldset { border:0; padding:0; margin:0 0 14px; display:grid; gap:12px; min-width:0; }
+.toss-receipts select { width:100%; }
+.toss-receipts-pages { display:flex; gap:12px; align-items:center; padding-top:10px; }
+@media(max-width:1000px) { .toss-receipts-layout { grid-template-columns:minmax(0,1fr); } .toss-receipts form { max-width:500px; } }

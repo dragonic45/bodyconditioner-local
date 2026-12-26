@@ -1,0 +1,11 @@
+.pc-notice-center{box-sizing:border-box;width:min(1040px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #737b86;border-radius:3px;background:#fff;color:#20252b;box-shadow:0 8px 28px #0003;overflow:auto}
+.pc-notice-center::backdrop{background:#14202d55}
+.pc-notice-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;background:#f0f2f4;border-bottom:1px solid #aeb5bd}
+.pc-notice-heading h1{font-size:20px;line-height:1.4;margin:0}.pc-notice-heading h1:focus{outline:none}
+.pc-notice-content{padding:20px}.pc-notice-content p{line-height:1.6}
+.pc-notice-center button,.pc-notice-center input,.pc-notice-center textarea,.pc-notice-center select{border-radius:3px;box-shadow:none}
+.pc-notice-center .store-notice-status{margin:0;padding:0;border:0;background:#fff;border-radius:0;gap:20px;color:#20252b}
+.pc-notice-center .store-notice-status strong{font-size:16px}.pc-notice-center .store-notice-status small{color:#4b515a}
+.pc-notice-center .store-notice-scheduled:not(:first-child){padding-top:20px;border-color:#bdc3ca}
+.pc-notice-center button:focus-visible{outline:2px solid #145c9e;outline-offset:2px}
+@media(max-width:600px){.pc-notice-content{padding:16px}.pc-notice-heading{padding:10px 16px}}

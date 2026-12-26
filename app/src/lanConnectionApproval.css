@@ -1,0 +1,23 @@
+.lan-approval-card { border: 1px solid #b5cef2; border-radius: 16px; padding: 22px; background: linear-gradient(145deg,#f5faff,#fff); color: #17395b; min-width: 0; display: grid; gap: 16px; }
+.lan-approval-heading { display: flex; align-items: flex-start; gap: 12px; }
+.lan-approval-heading > svg { color: #0758d9; flex-shrink: 0; margin-top: 2px; }
+.lan-approval-card h2 { margin: 0; font-size: 18px; line-height: 1.5; }
+.lan-approval-card p { margin: 0; line-height: 1.65; font-size: 13px; overflow-wrap: anywhere; }
+.lan-approval-heading p, .lan-footnote { color: #536d8b; }
+.lan-approval-card button { min-height: 44px; white-space: normal; line-height: 1.5; justify-content: center; }
+.lan-candidates, .lan-comparison { display: grid; gap: 14px; }
+.lan-candidates button { display: flex; gap: 12px; text-align: left; justify-content: flex-start; }
+.lan-candidates small { display: block; font-size: 12px; color: #5a7390; }
+.lan-comparison-number { display: block; text-align: center; font-size: clamp(32px, 7vw, 44px); letter-spacing: .08em; font-weight: 750; font-variant-numeric: tabular-nums; background: #fff; border: 1px solid #c2d5f4; border-radius: 12px; padding: 14px 8px; color: #0755cf; }
+.lan-comparison-number span { margin-left: .2em; }
+.lan-approval-card .lan-confirm { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.65; cursor: pointer; }
+.lan-confirm input[type="checkbox"] { appearance: auto; width: 20px; height: 20px; min-height: 20px; flex-shrink: 0; padding: 0; margin: 2px 0 0; accent-color: #0758d9; }
+.lan-approval-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lan-approval-actions > button { flex: 1 1 180px; }
+.lan-error { padding: 12px; border: 1px solid #efbdc4; border-radius: 10px; background: #fff7f8; color: #962b41; }
+.lan-success { display: flex; align-items: flex-start; gap: 8px; color: #09746b; }
+.lan-qr-fallback { padding: 12px 0; }
+.lan-qr-fallback > summary { min-height: 44px; display: list-item; cursor: pointer; font-size: 13px; font-weight: 650; padding-top: 10px; }
+.lan-qr-fallback > p { margin: 8px 0 12px; font-size: 13px; line-height: 1.65; }
+.paired-account-recovery > .lan-approval-card { margin-top: 12px; }
+@media (max-width: 480px) { .lan-approval-card { padding: 16px; gap: 12px; } .lan-approval-actions { flex-direction: column; } .lan-approval-actions > button { flex-basis: auto; width: 100%; } }

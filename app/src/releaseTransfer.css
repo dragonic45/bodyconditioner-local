@@ -1,0 +1,42 @@
+.release-transfer-panel { border-top: 1px solid #cbdde9; padding-top: 24px; margin-top: 8px; min-width: 0; color: #19394f; }
+.release-transfer-panel *, .release-transfer-modal * { box-sizing: border-box; }
+.release-transfer-panel :is(h4,h5,p), .release-transfer-modal :is(h4,h5,p) { margin: 0; }
+.release-transfer-panel p, .release-transfer-modal p { line-height: 1.65; }
+.release-transfer-panel h5 { font-size: .93rem; line-height: 1.5; }
+.release-transfer-header, .release-transfer-modal > header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 15px; }
+.release-transfer-header h4:focus { outline: 2px solid #9fc2db; outline-offset: 4px; }
+.release-transfer-header > button, .release-transfer-modal > header > button { flex-shrink: 0; }
+.release-transfer-eyebrow, .release-transfer-help { font-size: .8rem; color: #526b7e; }
+.release-transfer-note { background: #edf5fb; padding: 13px; border: 1px solid #c6dce9; border-radius: 9px; font-size: .86rem; margin-bottom: 16px !important; }
+.release-transfer-stack { display: grid; gap: 16px; min-width: 0; }
+.release-transfer-panel button, .release-transfer-modal button { font: inherit; min-height: 44px; border: 1px solid #b7cddb; color: #19394f; background: #fff; border-radius: 8px; padding: 9px 12px; cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; }
+.release-transfer-panel button.is-primary, .release-transfer-modal button.is-primary { color: #fff; background: #244d6a; border-color: #244d6a; }
+.release-transfer-panel button:disabled, .release-transfer-modal button:disabled { cursor: default; opacity: .55; }
+.release-transfer-panel :is(button,summary):focus-visible, .release-transfer-modal button:focus-visible { outline: 3px solid #649fc7; outline-offset: 3px; }
+.release-transfer-list { display: grid; gap: 9px; min-width: 0; }
+.release-transfer-list button { display: flex; flex-direction: column; align-items: start; gap: 5px; width: 100%; text-align: left; min-width: 0; }
+.release-transfer-list button[aria-pressed="true"] { background: #eaf4fb; border-color: #759cb7; box-shadow: inset 3px 0 #2e5b79; }
+.release-transfer-list strong { font-size: .87rem; }.release-transfer-list :is(span,small) { color: #536c7e; font-size: .79rem; }
+.release-transfer-box { border: 1px solid #d3e2ec; background: #f5f9fc; border-radius: 10px; padding: 15px; display: grid; gap: 15px; min-width: 0; }
+.release-transfer-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 17px; margin: 0; }
+.release-transfer-facts > div { min-width: 0; }.release-transfer-facts .is-full { grid-column: 1/-1; }
+.release-transfer-facts dt { color: #536c7e; font-size: .77rem; margin-bottom: 5px; }.release-transfer-facts dd { margin: 0; font-size: .88rem; line-height: 1.6; overflow-wrap: anywhere; }
+.release-transfer-facts code { font-size: .77rem; overflow-wrap: anywhere; white-space: normal; }
+.release-transfer-disclosure { border: 1px solid #d3e2ec; padding: 13px; border-radius: 9px; }
+.release-transfer-disclosure summary { cursor: pointer; font-size: .88rem; font-weight: 700; line-height: 1.6; }
+.release-transfer-disclosure[open] > summary { margin-bottom: 15px; }
+.release-transfer-history { display: grid; gap: 12px; padding-left: 20px; font-size: .82rem; line-height: 1.6; }
+.release-transfer-history span { display: block; color: #536c7e; }
+.release-transfer-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.release-transfer-message { border: 1px solid #c0d9e9; padding: 13px; background: #eef6fc; border-radius: 9px; margin: 13px 0 !important; overflow-wrap: anywhere; }
+.release-transfer-message.is-warning { color: #765626; border-color: #e4d1a8; background: #fff7e7; }.release-transfer-message.is-error { color: #803c30; background: #fff2ed; border-color: #e5bdae; }
+.release-transfer-panel progress { width: 100%; accent-color: #2d6084; height: 14px; }
+.release-transfer-recheck { display: grid; gap: 13px; border-top: 2px solid #bfd5e5; padding-top: 18px; min-width: 0; }
+.release-transfer-recheck p { overflow-wrap: anywhere; }
+.release-transfer-modal { width: min(700px,calc(100vw - 28px)); max-width: calc(100vw - 28px); max-height: calc(100dvh - 28px); overflow: auto; border: 1px solid #aac9db; border-radius: 14px; background: #fff; padding: 23px; color: #19394f; box-shadow: 0 20px 80px #19394f33; }
+.release-transfer-modal::backdrop { background: #19394f66; }
+@media(max-width:670px) { .release-transfer-header { flex-wrap: wrap; }.release-transfer-box { padding: 12px; }.release-transfer-facts { grid-template-columns: minmax(0,1fr); }.release-transfer-actions button { flex: 1 1 160px; }.release-transfer-modal { padding: 17px; } }
+.android-trial-target { display: flex; align-items: center; gap: 10px; padding: 12px; margin: 8px 0; border: 1px solid #d8e2ef; border-radius: 10px; background: #fff; }
+.android-trial-target input { width: 20px; height: 20px; flex: 0 0 auto; }
+.android-trial-target span { min-width: 0; overflow-wrap: anywhere; }
+.android-trial-target small { display: block; color: #596c82; margin-top: 3px; }

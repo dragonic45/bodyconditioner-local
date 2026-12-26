@@ -1,0 +1,25 @@
+.store-self-registration { min-width: 0; }
+.store-self-registration h3 { margin: 20px 0 12px; font-size: 20px; color: #173e70; }
+.store-self-registration h3:focus-visible { outline: 2px solid #1b63bc; outline-offset: 4px; }
+.store-registration-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 4px 0 20px; }
+.store-registration-steps li { display: flex; align-items: center; gap: 8px; border: 1px solid #c5d7eb; border-radius: 10px; padding: 10px; background: #fff; color: #50647b; line-height: 1.5; }
+.store-registration-steps li span { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: #edf3fb; font-weight: 700; }
+.store-registration-steps li[aria-current=step] { color: #174679; background: #e7f1ff; border-color: #6293d8; font-weight: 700; }
+.store-registration-steps .is-done { color: #275e4c; border-color: #a6c8bb; }
+.first-run-setup .registration-full { grid-column: 1 / -1; }
+.first-run-setup .store-self-registration form p { margin: 0; font-size: 13px; }
+.registration-summary, .registration-progress { display: grid; gap: 0; margin: 16px 0; padding: 4px 16px; background: #fff; border: 1px solid #c5d7eb; border-radius: 10px; }
+.registration-summary > div, .registration-progress > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; padding: 11px 0; }
+.registration-summary > div + div, .registration-progress > div + div { border-top: 1px solid #e2eaf3; }
+.registration-summary dt, .registration-progress dt { color: #52667f; }
+.registration-summary dd, .registration-progress dd { margin: 0; color: #193f70; font-weight: 600; overflow-wrap: anywhere; }
+.registration-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.registration-secondary-actions { border-top: 1px solid #ccdcee; padding-top: 16px; }
+.store-self-registration button { min-height: 44px; white-space: normal; }
+.store-self-registration .registration-error { padding: 12px; color: #98233b; background: #fff1f4; border-radius: 8px; }
+.store-self-registration .registration-notice { padding: 12px; color: #685022; background: #fff8e8; border-radius: 8px; }
+@media (max-width: 650px) {
+  .store-registration-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .registration-summary > div, .registration-progress > div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .registration-actions > button { flex: 1 1 100%; }
+}

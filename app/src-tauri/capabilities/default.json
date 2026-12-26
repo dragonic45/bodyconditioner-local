@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "enables the default permissions",
+  "windows": [
+    "main", "work-customers", "work-chart", "work-records", "work-appointments", "work-benefits", "work-programs", "work-sales", "work-surveys"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

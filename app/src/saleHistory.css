@@ -1,0 +1,24 @@
+.sale-history{margin-top:9px;border:1px solid #d9e5f1;border-radius:8px;background:#f8fbfe;min-width:0}
+.customer-sales-list article>.sale-history{grid-column:1/-1;width:100%}
+.customer-sales-list .sale-history small,.customer-sales-list .sale-history strong,.customer-sales-list .sale-history span{white-space:normal;overflow:visible;text-overflow:clip}
+.sale-history>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px;min-height:44px;font-size:12px;color:#255b89}
+.sale-history>summary::before{content:'›';font-size:18px}.sale-history[open]>summary::before{transform:rotate(90deg)}
+.sale-history>summary small{color:#647c96;font-size:11px}
+.sale-history-scroll{max-height:360px;overflow:auto;overscroll-behavior:contain;padding:0 14px 14px;scrollbar-gutter:stable}
+.sale-history-scroll:focus-visible,.sale-history>summary:focus-visible{outline:2px solid #1670d4;outline-offset:-2px}
+.sale-history-scroll p{margin:7px 0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.sale-history-scroll ol{list-style:none;margin:0;padding:0}
+.sale-history-scroll li{border-top:1px solid #d9e5f1;padding:12px 0}
+.sale-history-scroll li:last-child{padding-bottom:0}
+.sale-history-scroll header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.customer-sales-panel .sale-history-scroll header strong{font-size:14px;margin:0}
+.sale-history-scroll header b{color:#1f6a5c;background:#e5f4ef;border-radius:4px;padding:3px 7px;font-size:10px}
+.customer-sales-panel .sale-history-scroll .sale-history-meta{display:flex;gap:8px;flex-wrap:wrap;color:#698095}
+.customer-sales-panel .sale-history-meta time,.customer-sales-panel .sale-history-meta span{font-size:11px;margin:0;color:inherit}
+.sale-history-scroll dl{display:grid;gap:5px;margin:9px 0;font-size:12px}
+.sale-history-scroll dl>div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);gap:10px}
+.sale-history-scroll dt{color:#56718e}.sale-history-scroll dd{margin:0;overflow-wrap:anywhere}
+.customer-sales-panel .sale-history-scroll dd span,.customer-sales-panel .sale-history-scroll dd strong{display:inline;font-size:12px;margin:0}
+.customer-sales-panel .sale-history-scroll .sale-history-before{color:#74859b}
+.sale-history-id{display:block;overflow-wrap:anywhere;color:#71869c;font-size:10px}
+@media(max-width:599px){.sale-history-scroll{max-height:42dvh;padding-inline:10px}.sale-history-scroll dl>div{grid-template-columns:minmax(90px,1fr) minmax(0,1.5fr)}}

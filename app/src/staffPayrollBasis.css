@@ -1,0 +1,24 @@
+.staff-payroll-section { margin-block: 22px; padding-bottom: 20px; border-bottom: 1px solid #dce7f2; }
+.staff-payroll-section > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.staff-payroll-section h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+.staff-payroll-section h3 > span { display: inline-flex; align-items: center; justify-content: center; min-width: 25px; height: 25px; border-radius: 6px; background: #e6f0fd; color: #315d8a; font-size: .8rem; }
+.staff-payroll-section > label { max-width: 580px; margin-block: 12px; }
+.staff-payroll-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-block: 16px; }
+.staff-payroll-fields-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.staff-payroll-fields > label, .staff-payroll-fields > .money-field { min-width: 0; }
+.staff-payroll-basis .staff-payroll-net-scope { min-width: 0; margin: 16px 0; padding: 16px; border: 1px solid #cbdceb; border-radius: 12px; background: #f5f9fe; }
+.staff-payroll-net-scope > legend { padding-inline: 5px; font-weight: 700; }
+.staff-payroll-net-scope-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.staff-payroll-basis .staff-payroll-net-scope-options > label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 0; padding: 12px; border: 1px solid #d8e4ef; border-radius: 9px; background: white; cursor: pointer; }
+.staff-payroll-net-scope-options > label:has(input:checked) { border-color: #507caa; background: #ebf3fd; }
+.staff-payroll-basis .staff-payroll-net-scope-options input[type="radio"] { flex: 0 0 18px; width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px; margin: 3px 0 0; padding: 0; accent-color: #315d8a; }
+.staff-payroll-net-scope-options strong, .staff-payroll-net-scope-options small { display: block; }
+.staff-payroll-net-scope-options small { margin-top: 5px; line-height: 1.6; color: #526b80; }
+.staff-payroll-basis .staff-payroll-net-scope-options > .staff-payroll-net-scope-unknown { grid-column: 1 / -1; align-items: center; }
+.staff-payroll-net-scope > .settlement-note { margin-bottom: 0; }
+.staff-payroll-insurance > details > label { max-width: 580px; margin-block: 12px; }
+.staff-payroll-insurance > details > summary { font-weight: 700; }
+@media (max-width: 700px) {
+  .staff-payroll-fields, .staff-payroll-fields-three, .staff-payroll-net-scope-options { grid-template-columns: minmax(0, 1fr); }
+  .staff-payroll-section > header > button { width: 100%; }
+}

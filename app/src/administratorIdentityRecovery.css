@@ -1,0 +1,47 @@
+.administrator-identity-entry { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.administrator-identity-entry > button { min-height: 44px; white-space: normal; }
+.administrator-identity-dialog { width: min(660px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #cddded; border-radius: 18px; color: #193b59; background: #fff; box-shadow: 0 24px 80px #15385d33; }
+.administrator-identity-dialog::backdrop { background: #102b4966; }
+.administrator-identity-content { padding: 26px; overflow-wrap: anywhere; }
+.administrator-identity-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+.administrator-identity-header h2 { margin: 4px 0 0; font-size: 23px; line-height: 1.4; color: #123758; }
+.administrator-identity-header .eyebrow { font-size: 12px; color: #526f8c; }
+.administrator-identity-content p { line-height: 1.7; }
+.administrator-identity-content button { min-height: 44px; white-space: normal; }
+.administrator-identity-content button:focus-visible, .administrator-identity-content input:focus-visible { outline: 3px solid #316be4; outline-offset: 3px; }
+.administrator-identity-target { padding: 16px 18px; border: 1px solid #d2e1ef; background: #f2f7fc; border-radius: 12px; margin: 20px 0 16px; }
+.administrator-identity-target strong { display: block; font-size: 17px; color: #123758; }
+.administrator-identity-target span { display: block; margin-top: 5px; color: #5b7186; font-size: 13px; }
+.administrator-identity-progress { margin: 16px 0; padding: 0; }
+.administrator-identity-progress > div { display: flex; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid #e1e9f1; }
+.administrator-identity-progress dt { color: #557189; }
+.administrator-identity-progress dd { text-align: right; font-weight: 700; margin: 0; color: #164f73; }
+.administrator-identity-progress .is-confirmed { color: #157064; }
+.administrator-identity-notice { padding: 13px 16px; background: #f4f7fb; border-left: 3px solid #8faecb; font-size: 14px; }
+.administrator-identity-notice.is-complete { background: #eef8f4; border-color: #429981; }
+.administrator-identity-error { background: #fff2ef; color: #933b2e; padding: 12px 15px; border-radius: 9px; }
+.administrator-identity-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.administrator-identity-actions button { flex: 1 1 180px; }
+.administrator-identity-pin { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.administrator-identity-pin label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; min-width: 0; }
+.administrator-identity-pin input { min-height: 46px; width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid #adc2d7; border-radius: 8px; background: #fff; font: inherit; letter-spacing: .2em; }
+.administrator-identity-pin .administrator-identity-actions, .administrator-identity-pin > p { grid-column: 1 / -1; margin: 0; }
+.administrator-identity-match { border: 1px solid #d3e1ee; background: #f7faff; border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+.administrator-identity-match strong { display: block; margin: 6px 0; font-size: 20px; color: #173c68; }
+.administrator-identity-help { margin-top: 20px; padding-top: 16px; border-top: 1px solid #dde6ef; color: #5a6e81; font-size: 13px; }
+.administrator-identity-help summary { cursor: pointer; min-height: 28px; }
+.administrator-identity-account-card { margin: 0 0 16px; padding: 18px 20px; background: #f4f8fc; border: 1px solid #d4e2ef; border-radius: 12px; }
+.administrator-identity-account-card h2 { margin: 0 0 8px; font-size: 18px; }
+.administrator-identity-account-card p { color: #587188; line-height: 1.65; margin: 0 0 12px; }
+@media (max-width: 560px) {
+  .administrator-identity-dialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .administrator-identity-content { padding: 19px 17px; }
+  .administrator-identity-header { gap: 10px; }
+  .administrator-identity-header h2 { font-size: 20px; }
+  .administrator-identity-header > button { flex-shrink: 0; }
+  .administrator-identity-pin { grid-template-columns: 1fr; }
+  .administrator-identity-actions { flex-direction: column; }
+  .administrator-identity-actions button { flex: auto; width: 100%; }
+  .administrator-identity-progress > div { gap: 10px; font-size: 13px; }
+  .administrator-identity-account-card { padding: 16px; }
+}

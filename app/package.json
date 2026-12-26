@@ -1,0 +1,41 @@
+{
+  "name": "prototype",
+  "version": "0.3.163",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode store-local",
+    "build": "npm run build:client:local",
+    "build:client:local": "vite build --mode store-local --outDir dist/store-local",
+    "stage:paired-hub-runtime": "node scripts/stage-paired-hub-runtime.mjs",
+    "notices:desktop": "node scripts/build-desktop-notices.mjs",
+    "tauri:build:local": "tauri build --config src-tauri/tauri.local.windows.conf.json --bundles nsis",
+    "check:hub": "node scripts/stage-paired-hub-runtime.mjs --local-only --check",
+    "test": "node --test tests/local-lan-hub.test.mjs tests/local-lan-hub-v2.test.mjs tests/local-lan-speech.test.mjs tests/local-lan-android.test.mjs",
+    "build:android:web": "vite build --mode store-local --outDir dist/client",
+    "test:ui": "node --test tests/local-lan-login-browser.test.mjs tests/local-lan-recording-browser.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-kr": "^5.3.0",
+    "@peculiar/x509": "2.1.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tauri-apps/api": "2.11.1",
+    "@vitejs/plugin-react": "5.0.4",
+    "astronomy-engine": "2.1.19",
+    "imapflow": "2.15.1",
+    "korean-lunar-calendar": "0.4.0",
+    "nodemailer": "10.0.14",
+    "postal-mime": "4.2.1",
+    "qrcode-generator": "2.0.4",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "reflect-metadata": "0.2.2",
+    "vite": "6.4.5"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.11.4",
+    "esbuild": "0.25.12",
+    "playwright": "1.66.1"
+  },
+  "license": "SEE LICENSE IN ../LICENSE"
+}

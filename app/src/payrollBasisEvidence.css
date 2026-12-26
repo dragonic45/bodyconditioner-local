@@ -1,0 +1,12 @@
+.payroll-basis-evidence { padding: 16px; border: 1px solid #cfdcec; border-radius: 12px; background: #f7faff; color: #21334a; min-width: 0; }
+.payroll-basis-evidence h5 { margin: 0 0 8px; font-size: 1rem; }
+.payroll-basis-evidence p { margin: 6px 0; line-height: 1.65; }
+.payroll-basis-evidence summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.payroll-basis-evidence summary:focus-visible, .payroll-basis-evidence a:focus-visible { outline: 2px solid #235cca; outline-offset: 3px; }
+.payroll-basis-notice { color: #506278; font-size: .88rem; line-height: 1.65; }
+.payroll-basis-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; padding: 0; list-style: none; }
+.payroll-basis-list > li { padding: 12px; background: #fff; border: 1px solid #dce5ef; border-radius: 8px; min-width: 0; }
+.payroll-basis-list p, .payroll-basis-list details { font-size: .86rem; }
+.payroll-basis-evidence code { display: block; font-size: .75rem; overflow-wrap: anywhere; }
+.payroll-basis-sources { display: flex; gap: 8px 14px; flex-wrap: wrap; font-size: .86rem; }
+.payroll-basis-sources a { color: #164eaa; text-decoration: underline; }

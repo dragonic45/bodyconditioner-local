@@ -1,0 +1,20 @@
+.chart-edit-coordination { margin: 5px 18px; min-width: 0; display: grid; gap: 6px; }
+.chart-edit-coordination > .voice-dock { min-height: 42px; }
+.chart-edit-coordination .record-edit-bar { display: grid; grid-template-columns: minmax(180px, 1fr) auto; align-items: center; gap: 6px 10px; padding: 6px 10px; margin: 0; }
+.chart-edit-coordination .record-edit-message { min-width: 0; }
+.chart-edit-coordination .record-edit-actions { margin-top: 0; }
+.chart-edit-coordination .record-edit-actions button { min-height: 44px; }
+.chart-edit-coordination .record-draft-recovery { grid-column: 1 / -1; margin-top: 0; }
+.chart-readonly-hint { display: none; }
+@media (max-width: 680px) {
+  .chart-edit-coordination { margin-inline: 10px; }
+  .chart-edit-coordination .record-edit-bar { grid-template-columns: 1fr; }
+  .chart-edit-coordination .record-edit-actions button { flex: 1 1 150px; }
+  .chart-workspace-v2 .immersive.is-readonly .chart-toolbar { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; max-height: 64px !important; }
+  .chart-workspace-v2 .immersive.is-readonly .tool-row { display: flex; flex: 0 0 auto; margin: 0; }
+  .chart-workspace-v2 .immersive.is-readonly .tool-row button:disabled,
+  .chart-workspace-v2 .immersive.is-readonly .chart-tool-intro,
+  .chart-workspace-v2 .immersive.is-readonly .annotation-options,
+  .chart-workspace-v2 .immersive.is-readonly .chart-history-actions { display: none !important; }
+  .chart-workspace-v2 .immersive.is-readonly .chart-readonly-hint { display: block; color: #50667d; font-size: 11px; line-height: 1.5; }
+}

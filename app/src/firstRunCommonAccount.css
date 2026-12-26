@@ -1,0 +1,204 @@
+.first-run-common-account { min-width: 0; margin: 0 0 12px; }
+.first-run-common-account > p { font-size: .9375rem; color: #415b78; margin: 0 0 12px; }
+.first-run-common-account .social-login-panel { border: 0; box-shadow: none; padding: 0; margin: 0; }
+.first-run-common-account .social-login-panel > header,
+.first-run-common-account .social-login-steps { display: none; }
+.first-run-common-account .social-login-providers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.first-run-common-account .social-login-providers .social-login-provider {
+  min-width: 0;
+  min-height: 48px;
+  height: auto;
+  max-width: 100%;
+  justify-content: center;
+  white-space: normal;
+}
+.first-run-common-account .social-login-provider--bodyconditioner { background: #145ac3; border-color: #145ac3; color: #fff; }
+.first-run-common-account .social-login-naver-button { max-width: 100%; height: 48px; width: auto; object-fit: contain; }
+.first-run-common-account .social-login-common-account { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.first-run-common-account .social-login-common-account p { font-size: .875rem; color: #536174; line-height: 1.6; margin: 0; }
+.first-run-common-account .social-login-common-account button { min-height: 44px; padding: 8px 16px; }
+.first-run-common-account summary { padding-block: 10px; }
+/* An account has already been created. Keep the pending PC connection visible
+   without offering an unrelated signup, a PIN or another login over its receipt. */
+.first-run-store:has(.social-login-signup-result .social-login-primary)
+  :is(.first-run-back, .first-run-other-options, .first-run-check, .social-login-providers, .social-login-common-account),
+.first-run-common-account:has(.social-login-signup-result .social-login-primary) > p,
+.first-run-common-account:has(.social-login-signup-result .social-login-primary) .social-login-panel > .social-login-help {
+  display: none;
+}
+.first-run-other-options { margin-top: 20px; border-top: 1px solid #dce2e9; padding-top: 12px; }
+.first-run-other-options > summary { min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600; padding: 8px 0; }
+.first-run-other-options .first-run-choices { margin-top: 12px; }
+
+.first-run-store.first-run-access > h2,
+.first-run-access .first-run-navigation h2,
+.first-run-access .social-login-panel :is(.social-login-account-title, form.social-login-email > h3) {
+  font-size: 1.625rem;
+  line-height: 1.3;
+  color: #112946;
+  letter-spacing: -.025em;
+  margin: 0 0 8px;
+}
+.first-run-direct .first-run-common-account { margin: 0 0 16px; }
+.first-run-direct .social-login-panel:not(.is-focused-task) :is(.social-login-help, .social-login-common-account p),
+.first-run-direct .first-run-purposes p,
+.first-run-direct .account-storage-blocked p {
+  color: #516780;
+  font-size: .875rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.first-run-direct .account-storage-blocked { display: grid; gap: 8px; padding-block: 6px; }
+.first-run-direct .account-storage-blocked strong { line-height: 1.5; color: #87371d; }
+.first-run-direct .social-login-panel .social-login-providers { margin: 16px 0 0; }
+.first-run-direct .social-login-panel .social-login-provider--bodyconditioner:enabled,
+.first-run-direct .social-login-panel .account-storage-blocked button:enabled {
+  background: #1559d6;
+  border-color: #1559d6;
+  color: white;
+  font-size: 1rem;
+  min-height: 48px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.first-run-direct .social-login-panel .social-login-provider--bodyconditioner:enabled:hover,
+.first-run-direct .social-login-panel .account-storage-blocked button:enabled:hover { background: #1046ad; }
+.first-run-direct .social-login-panel .social-login-common-account button {
+  min-height: 44px;
+  border-radius: 10px;
+  color: #1559d6;
+  border: 1px solid #aac3e9;
+  background: white;
+  font-weight: 600;
+}
+.first-run-direct .social-login-common-account p { text-align: center; }
+.first-run-direct .social-login-common-account .first-run-signup-warning {
+  text-align: left;
+  border-top: 1px solid #d4e1f0;
+  padding-top: 10px;
+}
+.first-run-direct .first-run-purposes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  margin: 0 0 6px;
+  border-top: 1px solid #d4e1f0;
+}
+.first-run-direct .first-run-purposes p { flex-basis: 100%; }
+.staff-login-screen .first-run-direct .first-run-purposes button {
+  flex: 1 1 9.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid #d4e1f0;
+  border-radius: 10px;
+  background: white;
+  color: #112946;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.staff-login-screen .first-run-direct .first-run-purposes button[aria-pressed="true"] {
+  border-color: #1559d6;
+  box-shadow: inset 0 0 0 1px #1559d6;
+  background: #eff5ff;
+  color: #1046ad;
+}
+.staff-login-screen .first-run-direct > .first-run-choices .first-run-choice button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px 4px;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.staff-login-screen .first-run-direct > .first-run-choices .first-run-choice button:enabled {
+  border: 0;
+  color: #1559d6;
+}
+.first-run-direct .first-run-choice #first-run-restore-needs {
+  grid-column: 2 / -1;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: #516780;
+}
+.first-run-direct .first-run-purposes button:enabled:hover,
+.first-run-direct .first-run-common-account .social-login-common-account button:enabled:hover { background: #eff5ff; border-color: #1559d6; }
+.first-run-direct.first-run-store :is(.first-run-account-help, .first-run-other-options) { margin: 0; border-color: #d4e1f0; }
+.first-run-direct .first-run-other-options p { font-size: .875rem; line-height: 1.5; color: #516780; }
+.first-run-direct .first-run-recovery { padding: 12px 0; border-block: 1px solid #d4e1f0; }
+.first-run-direct .first-run-recovery > strong { color: #112946; font-size: .9375rem; }
+.first-run-direct.first-run-store .first-run-other-options > summary {
+  color: #365375;
+  font-size: .875rem;
+  line-height: 1.5;
+  min-height: 44px;
+}
+.first-run-direct:has(.account-storage-blocked) .first-run-purposes,
+.first-run-direct:has(.account-storage-blocked) .first-run-other-options > .first-run-choices,
+.first-run-access:has(.social-login-account-title, form.social-login-email > h3) > h2,
+.first-run-access:has(.social-login-account-title, form.social-login-email > h3) .first-run-navigation h2 { display: none; }
+
+.first-run-access .first-run-common-account .social-login-panel .social-login-progress {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #112946;
+  box-shadow: none;
+}
+.first-run-access .social-login-progress :is(.social-login-email, .first-run-owner, .social-login-signup-review) p:not([role="alert"]) {
+  font-size: .875rem;
+  line-height: 1.5;
+  color: #516780;
+}
+.first-run-access .social-login-panel .social-login-actions button,
+.first-run-access .first-run-navigation .first-run-back {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  line-height: 1.5;
+  font-size: .875rem;
+}
+.first-run-access .social-login-panel .social-login-actions button:not(.social-login-primary):enabled,
+.first-run-access .first-run-navigation .first-run-back:enabled { color: #1559d6; border-color: #d4e1f0; background: white; }
+.staff-login-screen .first-run-access .social-login-panel button.social-login-primary:enabled,
+.staff-login-screen .first-run-access .first-run-resume:enabled {
+  background: #1559d6;
+  border-color: #1559d6;
+  color: white;
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.first-run-access .social-login-panel .social-login-actions { gap: 8px; flex-wrap: wrap; }
+.first-run-access .social-login-panel .social-login-actions > button { flex: 1 1 auto; min-width: 0; }
+.first-run-access .social-login-panel.is-account-entry label.social-login-account-card {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.first-run-access .social-login-panel.is-account-entry .social-login-account-card input[type="radio"] {
+  min-height: 0;
+  padding: 0;
+  accent-color: #1559d6;
+}
+.first-run-access .social-login-panel.is-account-entry label.social-login-account-card.is-selected {
+  border-color: #1559d6;
+  box-shadow: inset 0 0 0 1px #1559d6;
+  background: #eff5ff;
+}

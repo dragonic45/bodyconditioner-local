@@ -1,0 +1,16 @@
+.offline-staff-charts { box-sizing:border-box; width:100%; max-width:960px; margin:auto; height:100%; max-height:calc(100dvh - 54px); overflow:auto; padding:12px 16px 40px; }
+.offline-staff-charts .oc-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0; }
+.offline-staff-charts h1 { font-size:20px; margin:0 auto 0 0; }
+.offline-staff-charts p { line-height:1.55; overflow-wrap:anywhere; }
+.offline-staff-charts .oc-customer { display:flex; justify-content:space-between; width:100%; margin:8px 0; min-height:58px; white-space:normal; overflow-wrap:anywhere; }
+.offline-staff-charts .oc-customer span { color:#375c87; }
+.offline-staff-charts .dn-editor-frame .tl-editor { min-height:150px; }
+.offline-staff-charts .oc-drawing { height:max(520px,68dvh); display:flex; }
+.offline-staff-charts .oc-tools input { max-width:100%; }
+.offline-staff-charts .tl-format { overflow-x:auto; }
+@media (max-width:420px) {
+  .offline-staff-charts { padding-inline:10px; }
+  .offline-staff-charts .oc-tools { gap:6px; }
+  .offline-staff-charts .oc-tools button { padding-inline:8px; font-size:13px; }
+  .offline-staff-charts .dn-editor-frame { padding:8px; }
+}

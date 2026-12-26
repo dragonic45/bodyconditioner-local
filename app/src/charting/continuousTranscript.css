@@ -1,0 +1,126 @@
+.ct-transcript {
+  --ct-line: #cedce9;
+  --ct-blue: #135797;
+  --ct-ink: #152d43;
+  --ct-muted: #49637d;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  color: var(--ct-ink);
+  background: #fff;
+  border-block: 1px solid var(--ct-line);
+  font-size: 13px;
+}
+.ct-transcript [data-voice="staff"] { --ct-color: #71dcff; }
+.ct-transcript [data-voice="other"] { --ct-color: #c6f978; }
+.ct-transcript [data-voice="unknown"] { --ct-color: #e9edf3; }
+.ct-tools, .ct-tools > span, .ct-edit-bar, .ct-edit-actions, .ct-edit-actions label, .ct-transcript button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ct-tools { gap: 10px; min-height: 38px; color: var(--ct-muted); font-size: 12px; flex-wrap: wrap; }
+.ct-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: var(--ct-color);
+  border: 1px solid #42607c99;
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+.ct-scroll {
+  min-width: 0;
+  max-height: clamp(130px, 35vh, 350px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  padding: 3px 5px 5px 3px;
+  font-size: 14px;
+  line-height: 1.95;
+  scrollbar-width: thin;
+  scrollbar-color: #97b2ce transparent;
+}
+.ct-transcript:has(.ct-edit) .ct-scroll { max-height: clamp(90px, 16vh, 160px); }
+.ct-scroll .ct-paragraph { padding-inline-start: 39px; margin: 0; overflow-wrap: anywhere; }
+.ct-scroll .ct-paragraph + .ct-paragraph { margin-top: 10px; }
+.ct-time {
+  margin-inline-start: -39px;
+  width: 39px;
+  display: inline-block;
+  font-size: 11px;
+  color: var(--ct-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ct-words {
+  color: var(--ct-ink);
+  background-color: var(--ct-color);
+  padding: 2px 1px;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: text;
+  white-space: pre-wrap;
+}
+.ct-words svg { vertical-align: -2px; margin-inline: 1px; color: #124d78; }
+.ct-words svg.ct-alert { color: #9f4100; }
+.ct-words:hover, .ct-words[aria-expanded="true"] { box-shadow: inset 0 -2px var(--ct-blue); }
+.ct-words:focus-visible, .ct-edit :is(textarea, summary):focus-visible {
+  outline: 2px solid var(--ct-blue);
+  outline-offset: 1px;
+}
+.ct-pending { color: var(--ct-muted); text-decoration: underline dotted; text-underline-offset: 4px; }
+.ct-pending small { color: var(--ct-blue); font-size: 12px; font-weight: 650; margin-inline-end: 5px; white-space: nowrap; }
+.ct-empty, .ct-help { color: var(--ct-muted); font-size: 12px; padding: 7px 0; line-height: 1.55; }
+.ct-transcript .ct-tools button, .ct-transcript .ct-edit button {
+  min-width: 0;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border-color: var(--ct-line);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ct-transcript .ct-tools button, .ct-transcript .ct-edit-bar button {
+  margin-inline-start: auto;
+  border: 0;
+  color: var(--ct-blue);
+  min-width: 36px;
+}
+.ct-transcript button:not(:disabled):hover { background: #edf6ff; }
+.ct-edit { min-width: 0; border-top: 1px solid var(--ct-line); padding-bottom: 5px; }
+.ct-roles { display: grid; grid-template-columns: 1fr 1.1fr 1.5fr; gap: 4px; }
+.ct-transcript .ct-roles button { padding-inline: 2px; gap: 4px; white-space: normal; word-break: keep-all; }
+.ct-transcript .ct-roles button[aria-pressed="true"] {
+  background: #edf6ff;
+  border-color: var(--ct-blue);
+  color: var(--ct-blue);
+  font-weight: 650;
+}
+.ct-edit textarea {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+  max-height: 180px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  border: 1px solid #88a5c1;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  line-height: 1.55;
+  resize: vertical;
+  margin-block: 7px;
+  field-sizing: content;
+}
+.ct-edit details { color: var(--ct-muted); font-size: 12px; line-height: 1.55; }
+.ct-edit summary { cursor: pointer; padding-block: 4px; }
+.ct-edit-actions { flex-wrap: wrap; margin-top: 4px; }
+.ct-edit-actions label { margin-inline-end: auto; min-height: 36px; cursor: pointer; }
+.ct-edit-actions input[type="checkbox"] { width: 16px; height: 16px; min-height: 16px; margin: 0; accent-color: var(--ct-blue); }
+.ct-edit .ct-caution { padding-top: 5px; line-height: 1.55; font-size: 12px; color: #8a3900; }
+@media (forced-colors: active) {
+  .ct-words::before { content: attr(title); display: block; }
+}

@@ -1,0 +1,60 @@
+.insurance-profile-entry { margin-block: 22px; padding: 20px; border: 1px solid #cedef0; border-radius: 12px; background: #f2f7fd; }
+.insurance-profile-entry > header, .insurance-profile-heading, .insurance-profile-shared > header, .insurance-profile-detail > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.insurance-profile-entry p, .insurance-profile-dialog p { line-height: 1.7; overflow-wrap: anywhere; }
+.insurance-profile-entry p { margin-bottom: 0; }
+.insurance-profile-entry .business-actions > p { flex: 1 1 250px; }
+.insurance-profile-dialog { width: min(1080px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); box-sizing: border-box; padding: 28px; border: 1px solid #b5cbe2; border-radius: 16px; color: #183b58; background: #fff; overflow-y: auto; }
+.insurance-profile-dialog::backdrop { background: rgb(19 45 71 / 44%); }
+.insurance-profile-dialog h2 { margin: 0; font-size: 1.4rem; }
+.insurance-profile-heading > div { min-width: 0; }
+.insurance-profile-heading p { margin: 0 0 6px; color: #526b83; }
+.insurance-profile-dialog fieldset { min-width: 0; border: 0; margin: 24px 0; padding: 0; }
+.insurance-profile-shared { padding: 22px; border: 1px solid #d5e2ef; border-radius: 12px; background: #f2f7fd; }
+.insurance-profile-fields { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 18px; margin-top: 20px; }
+.insurance-profile-shared > label { max-width: 440px; }
+.insurance-profile-dialog small { line-height: 1.6; color: #526b83; }
+.insurance-profile-list { display: grid; gap: 12px; margin-top: 22px; }
+.insurance-profile-row { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(180px, 1.5fr) minmax(140px, 1fr); gap: 22px; align-items: center; width: 100%; padding: 20px 22px; text-align: left; background: #fff; border: 1px solid #d0dfed; border-radius: 12px; color: #183b58; cursor: pointer; }
+.insurance-profile-row:hover { border-color: #8badd0; background: #f8fbff; }
+.insurance-profile-row > span { display: grid; min-width: 0; gap: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.insurance-profile-row-title > strong { font-size: 1.06rem; }
+.insurance-profile-status { width: fit-content; padding: 3px 9px; border-radius: 20px; color: #526b83; background: #edf3f8; font-size: .82rem; }
+.insurance-profile-row-info > span { color: #526b83; font-size: .9rem; }
+.insurance-profile-row-right { text-align: right; }
+.insurance-profile-row-right > span { color: #1761ba; font-size: .9rem; }
+.insurance-profile-detail { max-width: 760px; margin-inline: auto; }
+.insurance-profile-detail-card { display: grid; gap: 18px; padding: 22px; border: 1px solid #d0dfed; border-radius: 12px; margin-top: 18px; }
+.insurance-profile-source { padding: 12px 16px; margin: 0; border-radius: 8px; background: #f2f7fd; color: #526b83; }
+.insurance-profile-import { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.insurance-profile-import p { flex: 1 1 240px; margin: 0; color: #526b83; font-size: .9rem; }
+.insurance-profile-method-note { color: #526b83; margin: 0; }
+.insurance-profile-detail-status { margin: 0; padding-top: 16px; border-top: 1px solid #dce7f2; }
+.insurance-profile-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; padding-top: 18px; border-top: 1px solid #dce7f2; }
+.insurance-profile-actions > p { flex: 1 1 320px; margin: 0; color: #526b83; }
+.insurance-profile-actions > div { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.insurance-profile-review { margin-top: 28px; border-top: 1px solid #dce7f2; padding-top: 24px; }
+.insurance-profile-review > header { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; }
+.insurance-profile-review > header h3 { flex: 1 1 220px; align-self: center; }
+.insurance-profile-result { margin-top: 22px; }
+.insurance-profile-result > h3 { margin-bottom: 14px; }
+.insurance-profile-result-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(150px, 1.7fr) minmax(110px, 1fr); gap: 18px; padding: 16px 0; border-bottom: 1px solid #dce7f2; line-height: 1.7; }
+.insurance-profile-result-row > span { display: grid; gap: 5px; min-width: 0; }
+.insurance-profile-result-row > strong:last-child { text-align: right; overflow-wrap: anywhere; }
+.insurance-profile-total { display: flex; justify-content: space-between; gap: 20px; padding: 16px; background: #e6f0fd; border-radius: 8px; }
+.insurance-profile-dialog summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.insurance-profile-dialog a { color: #1761ba; text-decoration: underline; overflow-wrap: anywhere; }
+.insurance-profile-dialog li { padding-block: 5px; }
+.insurance-profile-history { margin-top: 18px; }
+@media (max-width: 700px) {
+  .insurance-profile-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+  .insurance-profile-entry, .insurance-profile-shared, .insurance-profile-detail-card { padding: 16px; }
+  .insurance-profile-fields, .insurance-profile-row { grid-template-columns: minmax(0, 1fr); }
+  .insurance-profile-row { gap: 10px; padding: 16px; }
+  .insurance-profile-row > .insurance-profile-row-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .insurance-profile-row-right { text-align: left; }
+  .insurance-profile-entry > header > button, .insurance-profile-heading > button, .insurance-profile-actions > div, .insurance-profile-actions button, .insurance-profile-review > header > button { width: 100%; }
+  .insurance-profile-entry > header > .business-actions, .insurance-profile-entry > header > .business-actions > button { width: 100%; }
+  .insurance-profile-result-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .insurance-profile-result-row > span { grid-column: 1/-1; grid-row: 2; }
+  .insurance-profile-dialog .settlement-fields { grid-template-columns: minmax(0, 1fr); }
+}

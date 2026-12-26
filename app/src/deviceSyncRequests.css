@@ -1,0 +1,9 @@
+.device-sync-requests { padding: 18px; border: 1px solid #cbdff6; border-radius: 12px; background: #fff; color: #143754; }
+.device-sync-requests-heading, .device-sync-request-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.device-sync-requests h3 { margin: 0; font-size: 17px; }
+.device-sync-requests p { margin: 7px 0; font-size: 13px; line-height: 1.6; }
+.device-sync-requests button { min-height: 44px; flex-shrink: 0; }
+.device-sync-request-row { padding: 12px 0; border-top: 1px solid #e1ebf8; }
+.device-sync-request-row small { display: block; color: #49677f; line-height: 1.6; }
+.device-sync-requests [role=alert] { color: #a7243c; }
+@media (max-width: 599px) { .device-sync-requests-heading, .device-sync-request-row { align-items: stretch; flex-direction: column; gap: 8px; } }

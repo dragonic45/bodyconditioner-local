@@ -1,0 +1,6 @@
+.advice-notebook{margin:12px 0;border:1px solid #b7c1cd;padding:10px;background:#fff;color:#172b45}
+.advice-notebook>summary{font-weight:700;cursor:pointer}.advice-notebook p,.advice-notebook small{line-height:1.5}
+.advice-notebook label{display:block;margin:10px 0}.advice-notebook textarea{display:block;box-sizing:border-box;width:100%;min-height:70px;resize:vertical;font:inherit;color:inherit;border:1px solid #929eac;padding:7px;background:#fff}
+.advice-notebook-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.advice-notebook-records{list-style:none;margin:12px 0;padding:0;max-height:340px;overflow:auto}
+.advice-notebook-records>li{padding:10px 0;border-top:1px solid #d4dae1}.advice-notebook-records pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;max-height:240px;overflow:auto;background:#f4f5f6;padding:8px}
+.advice-notebook button{margin:3px 4px 3px 0}.advice-notebook h4{margin:10px 0 4px}.advice-summary-review{border-top:2px solid #4e647c;margin-top:12px;padding-top:8px}

@@ -1,0 +1,40 @@
+.voice-dock-live { flex-wrap: wrap; }
+.voice-dock-live .voice-actions button, .voice-review-dialog button { min-height: 44px; }
+.voice-dock-live .voice-live-state small { white-space: normal; }
+.voice-scope-warning { flex: 1 0 100%; margin: 0; color: #865724; font-size: 12px; line-height: 1.5; }
+.voice-review-dialog { width: min(700px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px; border: 1px solid #ccddec; border-radius: 14px; color: var(--ink); background: #f7fbff; overflow-y: auto; overscroll-behavior: contain; }
+.voice-review-dialog::backdrop { background: rgb(4 23 43 / 45%); }
+.voice-review-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.voice-review-dialog h2 { margin: 0 0 6px; font-size: 22px; }
+.voice-review-dialog header p { margin: 0; color: var(--muted); font-size: 13px; }
+.voice-review-dialog .icon-button { flex: none; min-width: 44px; }
+.voice-review-toolbar, .voice-job-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.voice-review-dialog .voice-job-title span { overflow-wrap: anywhere; font-size: 12px; }
+.voice-review-dialog .voice-job-title strong { font-size: 15px; }
+.voice-review-dialog .voice-job-title small, .voice-review-dialog .voice-job label > span, .voice-review-dialog .voice-policy-note p { font-size: 12px; line-height: 1.6; }
+.voice-review-dialog .voice-job textarea { min-height: 100px; font-size: 14px; }
+.voice-review-dialog .voice-job-actions { flex-wrap: wrap; gap: 8px; }
+.voice-review-dialog .voice-job details p { white-space: pre-wrap; font-size: 13px; }
+.voice-review-dialog .voice-policy-note { display: block; }
+.voice-review-dialog .voice-policy-note strong { display: block; margin-bottom: 4px; font-size: 13px; line-height: 1.6; }
+.voice-feedback { padding: 10px 12px; border: 1px solid #b9dece; border-radius: 8px; background: #f0faf6; font-size: 13px; line-height: 1.6; }
+.voice-feedback.is-error, .voice-delete-confirm { border: 1px solid #efc9c9; background: #fff7f7; }
+.voice-delete-confirm { margin-top: 12px; padding: 12px; border-radius: 8px; }
+.voice-delete-confirm p { font-size: 13px; }
+.voice-delete-confirm input { width: 100%; min-height: 44px; margin-bottom: 10px; }
+.voice-delete-confirm > div { display: flex; justify-content: flex-end; gap: 8px; }
+.voice-settings { margin: 14px 0; }
+.voice-settings .settings-inline-fields { margin-top: 12px; align-items: end; }
+.voice-settings .settings-inline-fields input { min-height: 44px; width: 120px; }
+.voice-settings .voice-dock { margin-top: 12px; }
+.staff-main.has-voice-banner { display: flex; flex-direction: column; }
+.staff-main.has-voice-banner > .voice-dock { margin: 8px 12px 0; flex: none; }
+.staff-main.has-voice-banner > .workspace-page { flex: 1; min-height: 0; }
+@media (max-width: 599px) {
+  .voice-review-dialog { width: calc(100% - 12px); max-height: calc(100% - 12px); padding: 14px 10px; }
+  .voice-review-dialog .voice-job { padding: 12px; }
+  .voice-review-dialog .voice-job-actions > .primary-button { width: 100%; }
+  .voice-dock-live .voice-live-state { min-width: 100px; }
+  .voice-dock-live .voice-actions { margin-left: 0; flex-wrap: wrap; }
+  .voice-settings .settings-inline-fields { flex-wrap: wrap; }
+}

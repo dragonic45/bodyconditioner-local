@@ -1,0 +1,19 @@
+.mm-login .sf-submit, .mm-transfer .sf-submit { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; }
+.mm-login h1, .mm-transfer h1 { overflow-wrap:anywhere; outline:none; }
+.mm-transfer { overflow-wrap:anywhere; }
+.mm-transfer .mm-file { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin:20px 0 16px; font-weight:700; font-size:16px; }
+.mm-transfer .mm-file span { color:#385777; font-size:14px; font-weight:500; }
+.mm-transfer dl { border:1px solid #d7e3f2; border-radius:14px; overflow:hidden; margin:16px 0; }
+.mm-transfer dl div { display:grid; grid-template-columns:78px 1fr; gap:12px; padding:11px 14px; background:#f7faff; font-size:14px; line-height:1.55; }
+.mm-transfer dl div+div { border-top:1px solid #dde6f3; }
+.mm-transfer dt { color:#365575; }
+.mm-transfer dd { margin:0; font-weight:650; color:#0e345c; }
+.mm-transfer .mm-sample { padding:0 12px; border-left:3px solid #91b9ea; line-height:1.6; font-size:15px; white-space:pre-wrap; }
+.mm-transfer .mm-caution, .mm-hint { background:#eff6ff; border-radius:10px; color:#254a77; font-size:14px; line-height:1.6; padding:12px 14px; margin:15px 0; }
+.mm-transfer .mm-caution { color:#713e0e; background:#fff6e4; }
+.mm-transfer .mm-inline { margin:0 0 12px; min-height:44px; color:#1355ab; text-decoration:underline; text-underline-offset:4px; }
+.mm-targets { display:grid; gap:10px; }
+.mm-targets button { display:flex; justify-content:space-between; align-items:center; text-align:left; padding:14px 16px; color:#103760; background:#f3f8ff; border:1px solid #c3d5ec; border-radius:12px; }
+.mm-targets button:not(:disabled):hover { background:#e6f1ff; }
+.mm-targets button small { display:block; margin-top:3px; font-size:13px; font-weight:450; color:#456180; }
+.mm-targets button svg { flex:none; color:#1a5eaf; }

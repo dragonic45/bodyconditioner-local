@@ -1,0 +1,29 @@
+.hq-master-setup { display:grid; gap:16px; margin-block:20px; padding:22px; border:1px solid #b7d0ec; border-radius:14px; background:#f7fbff; color:#163c60; }
+.hq-master-setup > header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.hq-master-setup h3 { margin:3px 0 0; font-size:19px; }
+.hq-master-setup p { margin:0; line-height:1.7; overflow-wrap:anywhere; word-break:keep-all; }
+.hq-master-setup .eyebrow { color:#506f8c; font-size:11px; }
+.hq-master-setup-state { flex:none; padding:6px 10px; border:1px solid #ccdbeb; border-radius:999px; background:#fff; color:#456581; font-size:12px; }
+.hq-master-setup-state.is-ready { border-color:#bddcca; color:#1c6949; background:#f0f9f3; }
+.hq-master-setup-account { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; margin:0; border:1px solid #d6e3f2; border-radius:10px; background:#fff; }
+.hq-master-setup-account div { min-width:0; }
+.hq-master-setup-account dt { margin-bottom:5px; color:#57718b; font-size:12px; }
+.hq-master-setup-account dd { margin:0; font-weight:700; overflow-wrap:anywhere; }
+.hq-master-setup form { display:grid; gap:14px; }
+.hq-master-setup-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.hq-master-setup-fields label { display:grid; gap:8px; min-width:0; font-size:13px; font-weight:700; }
+.hq-master-setup-fields input { width:100%; min-width:0; min-height:48px; padding:10px 14px; border:1px solid #bbcede; border-radius:9px; background:#fff; color:#173957; font:inherit; font-size:20px; letter-spacing:.2em; box-sizing:border-box; }
+.hq-master-setup .hq-master-setup-hint { color:#526e87; font-size:13px; }
+.hq-master-setup form > button { justify-self:start; min-height:46px; }
+.hq-master-setup-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.hq-master-setup button { min-height:44px; white-space:normal; }
+.hq-master-setup-notice { display:grid; gap:7px; padding:15px; border:1px solid #d3e0ee; border-radius:10px; background:#fff; }
+.hq-master-setup-notice.is-ready { border-color:#c5dfd0; background:#f2faf5; color:#225f43; }
+.hq-master-setup-error { padding:12px 14px; border:1px solid #e9c3c8; border-radius:9px; background:#fff4f5; color:#91364a; font-size:13px; }
+.hq-master-setup :focus-visible { outline:3px solid #73a8e3; outline-offset:3px; }
+@media (max-width:620px) {
+  .hq-master-setup { padding:16px; }
+  .hq-master-setup > header { flex-direction:column; gap:10px; }
+  .hq-master-setup-account,.hq-master-setup-fields { grid-template-columns:minmax(0,1fr); }
+  .hq-master-setup form > button,.hq-master-setup-actions button { width:100%; }
+}

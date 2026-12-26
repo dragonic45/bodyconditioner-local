@@ -1,0 +1,38 @@
+.toss-connection-settings { color:#172b40; background:#fff; border:1px solid #aeb9c3; border-radius:4px; padding:18px 20px; max-width:1080px; min-width:0; font-size:1rem; line-height:1.55; }
+.toss-connection-settings *, .toss-connection-settings *::before, .toss-connection-settings *::after { box-sizing:border-box; }
+.toss-connection-settings h2 { font-size:1.25rem; margin:0; }
+.toss-connection-settings h3 { font-size:1.05rem; margin:0 0 8px; }
+.toss-connection-settings p { margin:8px 0; }
+.toss-connection-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid #c7cdd3; }
+.toss-connection-settings button { font:inherit; min-height:40px; border:1px solid #738496; border-radius:4px; padding:7px 12px; color:#172b40; background:#fff; cursor:pointer; }
+.toss-connection-settings button:hover:not(:disabled) { background:#f0f2f4; }
+.toss-connection-settings button:disabled { opacity:.55; cursor:default; }
+.toss-connection-settings button:focus-visible, .toss-connection-settings input:focus-visible, .toss-connection-settings textarea:focus-visible, .toss-connection-settings summary:focus-visible { outline:3px solid #ad711a; outline-offset:2px; }
+.toss-connection-settings .toss-connection-primary { background:#164a79; border-color:#164a79; color:#fff; font-weight:700; }
+.toss-connection-settings .toss-connection-primary:hover:not(:disabled) { background:#103a61; }
+.toss-connection-overview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 24px; margin:12px 0; }
+.toss-connection-overview > div { display:grid; grid-template-columns:105px minmax(0,1fr); gap:8px; }
+.toss-connection-overview dt { color:#4e5c69; }
+.toss-connection-overview dd { margin:0; overflow-wrap:anywhere; }
+.toss-connection-state { font-weight:700; }
+.toss-connection-service { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:8px 0; }
+.toss-connection-service code { padding:5px 10px; border:1px solid #aeb9c3; background:#f5f6f7; font-size:1.1rem; letter-spacing:.08em; overflow-wrap:anywhere; }
+.toss-connection-settings ol { padding-left:24px; margin:8px 0 12px; }
+.toss-connection-settings li + li { margin-top:5px; }
+.toss-connection-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 14px; padding-top:12px; margin-top:12px; border-top:1px solid #c7cdd3; }
+.toss-connection-form label { display:grid; gap:5px; font-weight:600; }
+.toss-connection-settings input, .toss-connection-settings textarea { font:inherit; color:inherit; background:#fff; border:1px solid #738496; border-radius:3px; min-height:40px; padding:7px 10px; max-width:100%; }
+.toss-connection-form input { width:200px; font-variant-numeric:tabular-nums; }
+.toss-connection-settings input:disabled, .toss-connection-settings textarea:disabled { color:#4e5c69; background:#f4f5f6; }
+.toss-connection-proof { border-top:1px solid #c7cdd3; margin-top:12px; padding-top:12px; }
+.toss-connection-proof label { display:grid; gap:5px; margin:10px 0; font-weight:600; }
+.toss-connection-proof textarea { width:100%; min-height:65px; resize:vertical; font-family:Consolas,'Malgun Gothic',monospace; }
+.toss-connection-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+.toss-connection-feedback { min-height:28px; }
+.toss-connection-feedback [role=alert] { color:#9c251a; font-weight:600; }
+.toss-connection-feedback [role=status] { color:#244461; }
+.toss-connection-stop { border-top:1px solid #c7cdd3; margin-top:14px; padding-top:12px; }
+.toss-connection-settings .toss-connection-danger { color:#9c251a; border-color:#9c251a; }
+.toss-connection-settings details { margin-top:12px; color:#364b5d; }
+.toss-connection-settings summary { cursor:pointer; padding:5px 0; }
+@media(max-width:720px) { .toss-connection-settings { padding:14px; } .toss-connection-overview { grid-template-columns:minmax(0,1fr); } .toss-connection-overview > div { grid-template-columns:96px minmax(0,1fr); } .toss-connection-form label { width:100%; } .toss-connection-form input { width:100%; } }

@@ -1,0 +1,182 @@
+{
+  "rust:selectors@0.36.1": {
+    "repository": "https://github.com/servo/stylo",
+    "commit": "635e1a19d02960588a00e189bd4bd5bdb150ec3d",
+    "notices": [
+      {
+        "file": "NOTICE (original source declaration)",
+        "sha256": "766674381e88a468d55e07de3596987391cf0e8beebe51baf4fddf11078785b3",
+        "sourceUrl": "https://raw.githubusercontent.com/servo/stylo/635e1a19d02960588a00e189bd4bd5bdb150ec3d/selectors/lib.rs"
+      }
+    ],
+    "licenseSteward": {
+      "license": "MPL-2.0",
+      "declaration": {
+        "file": "lib.rs",
+        "sha256": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+        "sourceUrl": "https://raw.githubusercontent.com/servo/stylo/635e1a19d02960588a00e189bd4bd5bdb150ec3d/selectors/lib.rs"
+      },
+      "notice": {
+        "file": "MPL-2.0 (Mozilla official text)",
+        "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+        "sourceUrl": "https://www.mozilla.org/media/MPL/2.0/index.txt"
+      }
+    }
+  },
+  "rust:alloc-stdlib@0.2.4": {
+    "repository": "https://github.com/dropbox/rust-alloc-no-stdlib",
+    "commit": "ae42d22078b98549e987d2f03d12df7b984fde47",
+    "notices": [
+      {
+        "file": "LICENSE (official version source)",
+        "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+        "sourceUrl": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE"
+      }
+    ]
+  },
+  "rust:defmt-parser@1.0.0": {
+    "repository": "https://github.com/knurling-rs/defmt",
+    "commit": "4a8cdb44891ed57b8ff5a023b6bec7137c48708f",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50",
+        "sourceUrl": "https://raw.githubusercontent.com/knurling-rs/defmt/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+        "sourceUrl": "https://raw.githubusercontent.com/knurling-rs/defmt/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-APACHE"
+      }
+    ]
+  },
+  "rust:unic-char-property@0.9.0": {
+    "repository": "https://github.com/open-i18n/rust-unic",
+    "commit": "5878605364af97a3358368a6eaef02104af2e016",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE"
+      }
+    ]
+  },
+  "rust:unic-char-range@0.9.0": {
+    "repository": "https://github.com/open-i18n/rust-unic",
+    "commit": "5878605364af97a3358368a6eaef02104af2e016",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE"
+      }
+    ]
+  },
+  "rust:unic-common@0.9.0": {
+    "repository": "https://github.com/open-i18n/rust-unic",
+    "commit": "5878605364af97a3358368a6eaef02104af2e016",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE"
+      }
+    ]
+  },
+  "rust:unic-ucd-ident@0.9.0": {
+    "repository": "https://github.com/open-i18n/rust-unic",
+    "commit": "8a6ce83063d90b91ae2ce59eddb803edd393fca9",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/8a6ce83063d90b91ae2ce59eddb803edd393fca9/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/8a6ce83063d90b91ae2ce59eddb803edd393fca9/LICENSE-APACHE"
+      }
+    ]
+  },
+  "rust:unic-ucd-version@0.9.0": {
+    "repository": "https://github.com/open-i18n/rust-unic",
+    "commit": "5878605364af97a3358368a6eaef02104af2e016",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "sourceUrl": "https://raw.githubusercontent.com/open-i18n/rust-unic/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE"
+      }
+    ]
+  },
+  "rust:webview2-com-macros@0.8.1": {
+    "repository": "https://github.com/wravery/webview2-rs",
+    "commit": "dffa41a8a46d3f5565eefbff2de57d38d399f158",
+    "notices": [
+      {
+        "file": "LICENSE (official version source)",
+        "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+        "sourceUrl": "https://raw.githubusercontent.com/wravery/webview2-rs/dffa41a8a46d3f5565eefbff2de57d38d399f158/LICENSE"
+      }
+    ]
+  },
+  "rust:webview2-com-sys@0.38.2": {
+    "repository": "https://github.com/wravery/webview2-rs",
+    "commit": "b74dc5e2b394044bea5191052868ce7a106c202c",
+    "notices": [
+      {
+        "file": "LICENSE (official version source)",
+        "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+        "sourceUrl": "https://raw.githubusercontent.com/wravery/webview2-rs/b74dc5e2b394044bea5191052868ce7a106c202c/LICENSE"
+      }
+    ]
+  },
+  "rust:webview2-com@0.38.2": {
+    "repository": "https://github.com/wravery/webview2-rs",
+    "commit": "b74dc5e2b394044bea5191052868ce7a106c202c",
+    "notices": [
+      {
+        "file": "LICENSE (official version source)",
+        "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+        "sourceUrl": "https://raw.githubusercontent.com/wravery/webview2-rs/b74dc5e2b394044bea5191052868ce7a106c202c/LICENSE"
+      }
+    ]
+  },
+  "rust:yasna@0.5.2": {
+    "repository": "https://github.com/qnighy/yasna.rs",
+    "commit": "b7e65f9a4c317494cce2d18ea02b3d6eaaea7985",
+    "notices": [
+      {
+        "file": "LICENSE-MIT (official version source)",
+        "sha256": "2a7df90e60fd5512b8bca35d3ce90e068f21c52d962855053fd1d9e2e7ca0f16",
+        "sourceUrl": "https://raw.githubusercontent.com/qnighy/yasna.rs/b7e65f9a4c317494cce2d18ea02b3d6eaaea7985/LICENSE-MIT"
+      },
+      {
+        "file": "LICENSE-APACHE (official version source)",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "sourceUrl": "https://raw.githubusercontent.com/qnighy/yasna.rs/b7e65f9a4c317494cce2d18ea02b3d6eaaea7985/LICENSE-APACHE"
+      }
+    ]
+  }
+}

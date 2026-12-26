@@ -1,0 +1,7 @@
+.connection-progress { padding: 12px 14px; border: 1px solid #b8c1cb; border-radius: 3px; background: #f6f7f8; color: #21364b; min-width: 0; }
+.connection-progress-track { height: 5px; overflow: hidden; background: #d9dfe5; margin-bottom: 10px; }
+.connection-progress-track span { display: block; height: 100%; width: 35%; background: #245f9e; animation: connection-progress-slide 1.7s ease-in-out infinite; }
+.connection-progress strong { display: block; font-size: 1rem; line-height: 1.5; }
+.connection-progress p { margin: 4px 0 0; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; color: #425466; }
+@keyframes connection-progress-slide { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
+@media (prefers-reduced-motion: reduce) { .connection-progress-track span { animation: none; transform: translateX(90%); } }

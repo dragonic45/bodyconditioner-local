@@ -1,0 +1,58 @@
+.saju-dialog { width:min(1080px, calc(100vw - 40px)); max-width:none; max-height:calc(100dvh - 40px); padding:0; color:#1c2833; background:#fff; border:1px solid #596774; border-radius:5px; font-size:14px; line-height:1.5; box-shadow:0 12px 48px #0003; }
+.saju-dialog::backdrop { background:#18212c66; }
+.saju-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:14px 20px; background:#f4f5f6; border-bottom:1px solid #c9cfd5; position:sticky; top:0; z-index:1; }
+.saju-heading h2 { margin:0; font-size:19px; line-height:1.4; }
+.saju-heading h2 span { margin-left:10px; font-size:15px; font-weight:500; }
+.saju-heading p { margin:5px 0 0; color:#4c5966; font-size:13px; }
+.saju-heading button { min-width:58px; min-height:36px; border:1px solid #8c98a3; background:#fff; border-radius:3px; color:inherit; cursor:pointer; }
+.saju-body { padding:18px 20px; overflow-wrap:anywhere; }
+.saju-form { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+.saju-form > label { display:flex; flex-direction:column; gap:5px; font-weight:600; font-size:14px; }
+.saju-form small { font-size:12px; color:#566370; font-weight:400; }
+.saju-form input, .saju-form select { width:100%; min-width:0; min-height:38px; padding:7px 9px; border:1px solid #96a2ae; border-radius:3px; background:#fff; color:inherit; font:inherit; font-weight:400; }
+.saju-form label.saju-check { grid-column:1 / -1; flex-direction:row; align-items:center; gap:8px; }
+.saju-check input { width:18px; min-height:18px; height:18px; }
+.saju-form-actions { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.saju-form-actions span { color:#52606d; font-size:13px; }
+.saju-form-actions button { min-height:38px; white-space:nowrap; font-size:14px; width:auto; flex:none; }
+.saju-local-note, .saju-caption { color:#52606d; font-size:13px; margin:10px 0; }
+.saju-empty { padding:22px 0; color:#52606d; border-top:1px solid #d3d8de; }
+.saju-error { padding:10px 12px; border-left:3px solid #b72b30; color:#a51d23; background:#fff4f4; }
+.saju-result { margin-top:18px; border-top:2px solid #6b7784; padding-top:12px; }
+.saju-result-meta { display:flex; gap:8px 18px; align-items:center; flex-wrap:wrap; }
+.saju-warnings { padding:8px 10px 8px 28px; border-left:3px solid #9b742d; background:#faf8f1; }
+.saju-result-grid { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(250px, .9fr); gap:22px; }
+.saju-dialog h3 { font-size:16px; margin:14px 0 10px; }
+.saju-dialog h3 small { font-size:12px; color:#52606d; margin-left:8px; font-weight:400; }
+.saju-table-scroll { overflow-x:auto; }
+.saju-pillars { width:100%; border-collapse:collapse; font-size:13px; }
+.saju-pillars th, .saju-pillars td { padding:9px 7px; border:1px solid #ced4db; text-align:center; vertical-align:middle; }
+.saju-pillars th { background:#f4f5f6; font-weight:600; white-space:nowrap; }
+.saju-pillars td { min-width:70px; }
+.saju-pillars strong { display:block; font-size:18px; }
+.saju-pillars small { display:block; font-size:12px; color:#52606d; }
+.saju-elements { display:grid; gap:5px; }
+.saju-elements > div { display:grid; grid-template-columns:25px 1fr 35px; gap:8px; align-items:center; }
+.saju-element-track { height:10px; background:#edf0f3; }
+.saju-element-track > span { display:block; height:100%; background:#637b8e; }
+.saju-reading p { margin:8px 0 12px; }
+.saju-question { border-left:3px solid #758a9b; padding:2px 12px; margin:16px 0; background:#f7f8f9; }
+.saju-question h4 { font-size:14px; margin:10px 0 6px; }
+.saju-reading dl { margin:10px 0; }
+.saju-reading dl > div { display:grid; grid-template-columns:65px 1fr; gap:10px; margin:5px 0; }
+.saju-reading dt { font-weight:600; }
+.saju-reading dd { margin:0; }
+.saju-dialog summary { cursor:pointer; padding:7px 0; font-weight:600; }
+.saju-basis { margin-top:16px; border-top:1px solid #d3d8de; padding-top:5px; font-size:13px; }
+.saju-basis ul { padding-left:20px; line-height:1.7; }
+.saju-license { white-space:pre-wrap; font-size:12px; }
+.saju-dialog :focus-visible { outline:2px solid #1765a6; outline-offset:2px; }
+@media (max-width:760px) {
+  .saju-dialog { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); }
+  .saju-heading, .saju-body { padding:12px; }
+  .saju-result-grid { grid-template-columns:1fr; gap:8px; }
+  .saju-form { grid-template-columns:1fr 1fr; }
+  .saju-form > label:nth-child(3) { grid-column:1 / -1; }
+  .saju-form input, .saju-form select, .saju-heading button, .saju-form-actions button { min-height:44px; }
+  .saju-form-actions { align-items:flex-start; flex-direction:column; }
+}

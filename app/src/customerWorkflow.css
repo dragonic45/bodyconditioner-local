@@ -1,0 +1,16 @@
+.customer-workflow-strip.is-mobile { gap: 0; }
+.customer-workflow-strip.is-mobile > :first-child { min-width: 0; flex-basis: 100%; }
+.customer-workflow-mobile { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; padding: 8px 14px; border-bottom: 1px solid #dce7f2; background: #fff; }
+.customer-workflow-mobile > span { display: flex; flex-direction: column; min-width: 0; }
+.customer-workflow-mobile strong { overflow-wrap: anywhere; font-size: 15px; color: #173b61; }
+.customer-workflow-mobile small { font-size: 13px; color: #536171; }
+.customer-workflow-mobile .workspace-menu-bar > button { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.customer-registration-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px; margin: 10px 0; border: 1px solid #b9cadd; background: #f7f9fc; }
+.customer-registration-next p { margin: 4px 0 0; color: #536171; font-size: 14px; }
+.customer-registration-next-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.customer-registration-next-actions button { min-height: 44px; font-size: 14px; }
+.staff-main:has(.dn-writing) > .customer-workflow-strip.is-mobile { display: none; }
+@media (max-width: 480px) {
+  .customer-registration-next-actions { width: 100%; }
+  .customer-registration-next-actions button { flex: 1 1 140px; }
+}

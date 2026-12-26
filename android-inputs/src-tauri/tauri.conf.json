@@ -1,0 +1,70 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "바디컨디셔너 차팅 데모",
+  "version": "0.3.100",
+  "identifier": "kr.co.bodyconditioner.charting.demo",
+  "build": {
+    "frontendDist": "../dist/client",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeDevCommand": "npm run stage:paired-hub-runtime && npm run dev -- --host 127.0.0.1 --port 1420 --strictPort",
+    "beforeBuildCommand": "npm run stage:paired-hub-runtime && npm run build:client"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "바디컨디셔너 차팅 데모",
+        "url": "/?mode=staff",
+        "width": 1440,
+        "height": 960,
+        "minWidth": 1024,
+        "minHeight": 720,
+        "useHttpsScheme": false,
+        "resizable": true,
+        "dragDropEnabled": false,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:43180 ws://127.0.0.1:1420; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "Body Conditioner",
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "resources/paired-hub/": "paired-hub/",
+      "resources/android-installer/": "android-installer/"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      },
+      "nsis": {
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/installer-hooks.nsh",
+        "installerIcon": "icons/icon.ico",
+        "installMode": "currentUser",
+        "languages": [
+          "Korean"
+        ]
+      }
+    },
+    "android": {
+      "debugApplicationIdSuffix": ".debug",
+      "versionCode": 1155,
+      "minSdkVersion": 24
+    }
+  }
+}

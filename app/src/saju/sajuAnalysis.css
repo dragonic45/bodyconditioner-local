@@ -1,0 +1,67 @@
+.saju-dialog { font-family:"Malgun Gothic", "Segoe UI", sans-serif; }
+.saju-result-tabs { display:flex; align-items:center; gap:4px; margin-top:16px; padding-bottom:0; border-bottom:1px solid #a7b1bb; }
+.saju-result-tabs button { min-height:38px; padding:7px 15px; border:1px solid transparent; border-radius:3px 3px 0 0; background:#f1f3f5; color:#344453; font:inherit; font-size:14px; }
+.saju-result-tabs button[aria-selected=true] { color:#133c60; border-color:#8f9daa; border-bottom-color:#fff; background:#fff; font-weight:700; margin-bottom:-1px; }
+.saju-result-tabs button:focus-visible { outline:2px solid #1765a6; outline-offset:-3px; }
+.saju-tab-panel[hidden] { display:none; }
+.saju-analysis { margin-top:16px; font-size:14px; color:#1c2833; }
+.saju-analysis h3 { margin:0 0 10px; font-size:17px; line-height:1.45; }
+.saju-analysis h4 { margin:12px 0 5px; font-size:14px; }
+.saju-analysis p { margin:6px 0 10px; line-height:1.65; }
+.saju-analysis section + section { margin-top:22px; }
+.saju-analysis section { scroll-margin-top:100px; }
+.saju-analysis-caption { color:#52606d; font-size:13px; }
+.saju-analysis-notice { padding:10px 12px; border-left:3px solid #7c8c9b; background:#f5f6f7; }
+.saju-analysis-overview { border-bottom:1px solid #cbd2d8; padding-bottom:12px; }
+.saju-analysis-overview strong { color:#203e58; }
+.saju-analysis-sections { display:grid; gap:8px; }
+.saju-analysis-card { border:1px solid #c0c9d1; border-radius:3px; background:#fff; }
+.saju-dialog .saju-analysis-card > summary { padding:10px 12px; font-weight:700; background:#f5f6f7; }
+.saju-analysis-card-body { padding:0 14px 12px; }
+.saju-analysis-evidence { margin:8px 0 12px; padding-left:20px; line-height:1.7; }
+.saju-analysis-question { border-left:3px solid #758a9b; background:#f7f8f9; padding:7px 12px; margin-top:12px; }
+.saju-analysis-question h4 { margin-top:0; }
+.saju-analysis-question p:last-child { margin-bottom:0; }
+.saju-analysis-caution { color:#5c4b30; font-size:13px; }
+.saju-analysis-form { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px 12px; padding:12px; border:1px solid #bec8d1; border-radius:3px; background:#f8f9fa; }
+.saju-analysis-form label { display:flex; flex-direction:column; gap:5px; min-width:130px; font-weight:600; }
+.saju-analysis-form input,.saju-analysis-form select { width:100%; min-width:0; min-height:38px; padding:6px 9px; border:1px solid #96a2ae; border-radius:3px; background:#fff; color:inherit; font:inherit; font-weight:400; }
+.saju-analysis-form input[type=number] { max-width:140px; }
+.saju-analysis-form button { min-height:38px; padding:7px 12px; border:1px solid #486c8a; border-radius:3px; background:#1c5d90; color:#fff; font:inherit; font-weight:600; }
+.saju-analysis-form button:disabled { opacity:.55; cursor:wait; }
+.saju-analysis-form-note { flex-basis:100%; margin:0!important; color:#52606d; font-size:13px; font-weight:400; }
+.saju-analysis-busy { min-height:30px; display:flex; align-items:center; gap:8px; color:#355772; }
+.saju-analysis-busy::before { content:''; width:12px; height:12px; border:2px solid #c6d1db; border-top-color:#355772; border-radius:50%; animation:saju-analysis-wait .8s linear infinite; }
+@keyframes saju-analysis-wait { to { transform:rotate(360deg); } }
+.saju-cycle-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:7px; margin:12px 0; padding:0; list-style:none; }
+.saju-cycle-list button { width:100%; height:100%; min-height:92px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; padding:10px 12px; border:1px solid #b3bec8; border-radius:3px; background:#fff; color:#273b4b; font:inherit; text-align:left; }
+.saju-cycle-list button[aria-pressed=true] { border:2px solid #2e638b; padding:9px 11px; background:#f0f5f9; }
+.saju-cycle-list button strong { font-size:17px; }
+.saju-cycle-list button span { font-size:13px; }
+.saju-cycle-list button small { color:#52606d; font-size:12px; }
+.saju-cycle-detail { border:1px solid #c2cbd3; border-radius:3px; padding:12px; background:#fafbfc; }
+.saju-cycle-detail dl { display:grid; gap:6px; margin:8px 0; }
+.saju-cycle-detail dl > div { display:grid; grid-template-columns:105px minmax(0,1fr); gap:10px; }
+.saju-cycle-detail dt { font-weight:600; }
+.saju-cycle-detail dd { margin:0; }
+.saju-period-meta { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; padding:10px 0; border-bottom:1px solid #d2d8dd; margin-bottom:12px; }
+.saju-period-meta strong { font-size:16px; }
+.saju-period-meta span { color:#52606d; font-size:13px; }
+.saju-period-pillars { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+.saju-period-pillars > div { display:grid; gap:4px; padding:10px 12px; border:1px solid #c2cbd3; background:#fafbfc; border-radius:3px; }
+.saju-period-pillars span { font-size:17px; font-weight:700; }
+.saju-period-pillars small { font-size:13px; color:#52606d; }
+.saju-analysis-limits { margin-top:20px; border-top:1px solid #cad1d8; padding-top:4px; }
+.saju-analysis-limits ul { padding-left:20px; margin:8px 0; line-height:1.7; }
+.saju-analysis button:focus-visible,.saju-analysis summary:focus-visible,.saju-analysis input:focus-visible,.saju-analysis select:focus-visible { outline:2px solid #1765a6; outline-offset:2px; }
+.saju-analysis button,.saju-analysis summary,.saju-analysis input,.saju-analysis select { scroll-margin-block:100px 24px; }
+@media(max-width:760px) {
+  .saju-result-tabs button { min-height:44px; padding-inline:11px; }
+  .saju-analysis-form label { flex:1 1 150px; min-width:0; }
+  .saju-analysis-form input,.saju-analysis-form select,.saju-analysis-form button { min-height:44px; }
+  .saju-analysis-form button { width:100%; }
+  .saju-cycle-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .saju-analysis section { scroll-margin-top:112px; }
+  .saju-analysis button,.saju-analysis summary,.saju-analysis input,.saju-analysis select { scroll-margin-top:112px; }
+}
+@media(prefers-reduced-motion:reduce) { .saju-analysis-busy::before { animation:none; } }

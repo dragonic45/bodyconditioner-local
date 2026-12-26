@@ -1,0 +1,10 @@
+.customer-delete-dialog { width:min(560px,calc(100vw - 32px)); max-height:85vh; overflow:auto; border:1px solid #a8b5c4; border-radius:8px; padding:20px; color:#17324f; background:#fff; }
+.customer-delete-dialog::backdrop { background:#152f4d55; }
+.customer-delete-dialog header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.customer-delete-dialog h2 { margin:0; font-size:21px; }
+.customer-delete-dialog p { font-size:14px; line-height:1.65; }
+.customer-delete-dialog [role=alert] { color:#a42b3e; }
+.customer-delete-counts { display:flex; flex-wrap:wrap; gap:10px 22px; margin:16px 0; }
+.customer-delete-counts > div { display:flex; gap:8px; font-size:13px; }
+.customer-delete-counts dd { margin:0; font-weight:700; }
+.customer-delete-dialog button.danger { background:#ad2541; color:white; border:1px solid #ad2541; border-radius:5px; padding:10px 16px; }

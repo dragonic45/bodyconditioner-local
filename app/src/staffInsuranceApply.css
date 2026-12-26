@@ -1,0 +1,55 @@
+.insurance-apply-dialog { width: min(1080px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); padding: 24px; box-sizing: border-box; border: 1px solid #b5cbe2; border-radius: 16px; color: #183b58; background: #fff; overflow-y: auto; }
+.insurance-apply-dialog::backdrop { background: rgb(19 45 71 / 44%); }
+.insurance-apply-dialog h2 { margin: 0; font-size: 1.3rem; }
+.insurance-apply-dialog h4 { margin: 0 0 12px; font-size: 1rem; }
+.insurance-apply-dialog p { line-height: 1.7; overflow-wrap: anywhere; }
+.insurance-apply-heading, .insurance-apply-context > header, .insurance-apply-amounts > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.insurance-apply-heading { padding-bottom: 18px; border-bottom: 1px solid #dce7f2; }
+.insurance-apply-heading p { margin: 0 0 6px; color: #526b83; }
+.insurance-apply-context { margin-top: 20px; padding: 18px; border: 1px solid #cfdeed; border-radius: 10px; background: #f5f9ff; }
+.insurance-apply-context > label { margin-top: 14px; max-width: 560px; }
+.insurance-apply-dialog summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.settlement-insurance-receipt { margin-top: 22px; padding: 18px; border: 1px solid #cfdeed; border-radius: 10px; background: #f7faff; }
+.settlement-insurance-receipt summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.settlement-insurance-receipt > details > section + section { margin-top: 20px; }
+.insurance-apply-source { margin-block: 18px; }
+.insurance-apply-source dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.insurance-apply-source dl > div { border-top: 1px solid #cfdeed; padding-top: 8px; }
+.insurance-apply-source dt { color: #526b83; font-size: .82rem; }
+.insurance-apply-source dd { margin: 5px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.insurance-apply-amounts, .insurance-apply-comparison, .insurance-apply-deductions { margin-top: 24px; }
+.insurance-apply-labels, .insurance-apply-row { display: grid; grid-template-columns: minmax(110px, 1.15fr) repeat(3, minmax(110px, 1fr)); gap: 18px; align-items: center; }
+.insurance-apply-labels { padding: 12px 0 8px; color: #526b83; font-size: .8rem; border-bottom: 1px solid #dce7f2; }
+.insurance-apply-labels > span:not(:first-child), .insurance-apply-cell { text-align: right; }
+.insurance-apply-row { padding: 14px 0; border-bottom: 1px solid #dce7f2; }
+.insurance-apply-cell > span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.insurance-apply-cell strong { font-size: 1rem; overflow-wrap: anywhere; }
+.insurance-apply-cell:last-child strong { color: #114f9c; }
+.insurance-apply-row > small { grid-column: 1/-1; color: #79541b; line-height: 1.6; }
+.insurance-apply-total { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px; background: #e6f0fd; border-radius: 8px; }
+.insurance-apply-comparison-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.insurance-apply-comparison-grid > section { padding: 16px; border: 1px solid #cfdeed; border-radius: 10px; background: #fff; }
+.insurance-apply-comparison-grid > section:last-child { background: #f2f7fd; border-color: #96b7dc; }
+.insurance-apply-comparison dl > div { display: flex; justify-content: space-between; align-items: start; gap: 10px; padding: 5px 0; }
+.insurance-apply-comparison dt { color: #526b83; font-size: .82rem; }
+.insurance-apply-comparison dd { margin: 0; text-align: right; font-weight: 700; overflow-wrap: anywhere; }
+.insurance-apply-comparison .insurance-apply-net { border-top: 1px solid #cfdeed; margin-top: 9px; padding-top: 12px; }
+.insurance-apply-net dd { font-size: 1.18rem; }
+.insurance-apply-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding-top: 18px; margin-top: 22px; border-top: 1px solid #dce7f2; }
+.insurance-apply-actions > p { flex: 1 1 100%; color: #526b83; margin: 0 0 8px; }
+.insurance-apply-deduction { padding: 18px; border: 1px solid #cfdeed; border-radius: 10px; margin-block: 12px; }
+.insurance-apply-allocation { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(140px, 1fr) minmax(150px, 1fr) auto; gap: 14px; align-items: start; margin-block: 16px; }
+.insurance-apply-allocation > button { margin-top: 29px; }
+@media (max-width: 700px) {
+  .insurance-apply-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+  .insurance-apply-heading > button, .insurance-apply-actions > button { width: 100%; }
+  .insurance-apply-context, .insurance-apply-deduction { padding: 15px; }
+  .insurance-apply-source dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insurance-apply-labels { display: none; }
+  .insurance-apply-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px; border: 1px solid #cfdeed; border-radius: 8px; margin-top: 10px; }
+  .insurance-apply-cell { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .insurance-apply-cell > span { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; font-size: .8rem; color: #526b83; text-align: left; }
+  .insurance-apply-comparison-grid, .insurance-apply-allocation { grid-template-columns: minmax(0, 1fr); }
+  .insurance-apply-allocation > button { margin-top: 0; }
+  .insurance-apply-net dd { font-size: 1.3rem; }
+}

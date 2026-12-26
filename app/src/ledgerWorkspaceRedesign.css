@@ -1,0 +1,300 @@
+@media screen {
+  .ledger-workspace-redesign {
+    --ledger-ink: #112f51;
+    --ledger-muted: #425b75;
+    --ledger-line: #b8cadd;
+    --ledger-wash: #f1f7fe;
+    --ledger-accent: #0b55d4;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--ledger-ink);
+  }
+
+  .ledger-workspace-redesign :is(button, input:not([type="checkbox"]), select, summary):focus-visible {
+    outline: 3px solid var(--ledger-accent);
+    outline-offset: 2px;
+  }
+
+  .ledger-workspace-redesign :is(.cash-ledger-topbar, .customer-ledger-picker, .ledger-workspace-search) {
+    padding: 12px;
+    border: 1px solid var(--ledger-line);
+    border-radius: 10px;
+    background: var(--ledger-wash);
+  }
+
+  .ledger-workspace-redesign > .cash-ledger-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 16px;
+  }
+
+  .ledger-workspace-redesign.cash-ledger > .cash-ledger-topbar {
+    display: flex;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline > h1 {
+    flex: none;
+    font-size: 1.35rem;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline > .cash-ledger-views {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline .cash-ledger-statement {
+    border-color: var(--ledger-line);
+    background: #fff;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topbar > .cash-ledger-actions:empty {
+    display: none;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline .cash-ledger-advanced {
+    margin-inline-start: auto;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline .cash-ledger-advanced > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--ledger-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ledger-ink);
+    font-size: .875rem;
+    font-weight: 600;
+    list-style: none;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-advanced > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline .cash-ledger-advanced > summary::after {
+    content: "";
+    inline-size: 7px;
+    block-size: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translateY(-2px);
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline .cash-ledger-advanced[open] > summary::after {
+    transform: rotate(225deg) translate(-1px, -1px);
+  }
+
+  .ledger-workspace-redesign .cash-ledger-topline .cash-ledger-advanced[data-active="true"] > summary {
+    border-color: var(--ledger-accent);
+    background: #e4f1ff;
+  }
+
+  .ledger-workspace-redesign .cash-ledger-views button[aria-pressed="true"] {
+    background: #e4f1ff;
+    border-color: var(--ledger-accent);
+    color: var(--ledger-ink);
+  }
+
+  .ledger-workspace-redesign :is(button, .cash-ledger-advanced > summary) {
+    min-block-size: 44px;
+  }
+
+  .ledger-workspace-redesign :is(.customer-ledger-picker, .ledger-workspace-search, .customer-ledger-dialog, .cash-ledger-filters) :is(input:not([type="checkbox"]), select) {
+    box-sizing: border-box;
+    min-block-size: 44px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .ledger-workspace-redesign :is(.customer-ledger-picker, .ledger-workspace-search, .customer-ledger-workspace) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .ledger-workspace-redesign :is(.customer-ledger-heading, .customer-ledger-search, .ledger-workspace-search, .ledger-workspace-results) {
+    overflow-wrap: anywhere;
+  }
+
+  .ledger-workspace-redesign :is(.customer-ledger-search, .ledger-workspace-results) button {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+
+  .ledger-workspace-redesign .ledger-workspace-connection {
+    color: var(--ledger-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-totals > div {
+    min-inline-size: 0;
+    background: #fff;
+    border-color: var(--ledger-line);
+  }
+
+  .ledger-workspace-redesign .customer-ledger-totals > div:nth-child(2) {
+    background: var(--ledger-wash);
+    border-color: #81abdf;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-totals > .customer-ledger-entry-cell {
+    padding: 0;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-entry-cell > .customer-ledger-entry-tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-block-size: 66px;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: inherit;
+    background: #f0f7ff;
+    color: var(--ledger-ink);
+    text-align: start;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-entry-tile > strong {
+    grid-column: 1 / -1;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-entry-action {
+    color: var(--ledger-accent);
+    font-size: .8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-entry-cell > .customer-ledger-entry-tile:hover:not(:disabled) {
+    background: #e4f1ff;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-entry-cell > .customer-ledger-entry-tile:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-customer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 10px;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-heading--pc .customer-ledger-customer {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-heading--pc .customer-ledger-contact {
+    color: var(--ledger-muted);
+    font-size: .9375rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ledger-workspace-redesign.cash-ledger .customer-ledger-history {
+    margin-block: 0 8px;
+  }
+
+  .ledger-workspace-redesign.cash-ledger .customer-ledger-history > summary {
+    min-block-size: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--ledger-line);
+    border-radius: 8px;
+    background: var(--ledger-wash);
+    color: var(--ledger-ink);
+    font-size: .9375rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .ledger-workspace-redesign :is(.customer-ledger-totals strong, .customer-ledger-preview dd) {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-totals small {
+    color: var(--ledger-muted);
+  }
+
+  .ledger-workspace-redesign .customer-ledger-actions > .primary-button {
+    background: var(--ledger-accent);
+    border-color: var(--ledger-accent);
+    color: #fff;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-table {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-table .data-table {
+    min-inline-size: 38rem;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-dialog {
+    box-sizing: border-box;
+    color: var(--ledger-ink);
+  }
+
+  .ledger-workspace-redesign .customer-ledger-dialog :is(form, .customer-ledger-fields, .customer-ledger-amount) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-dialog .customer-ledger-check {
+    min-block-size: 44px;
+  }
+
+  .ledger-workspace-redesign .customer-ledger-dialog footer {
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 700px) {
+    .ledger-workspace-redesign > .cash-ledger-topbar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ledger-workspace-redesign .customer-ledger-totals {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ledger-workspace-redesign .customer-ledger-totals > div:not(.customer-ledger-entry-cell) {
+      padding: 10px;
+    }
+
+    .ledger-workspace-redesign :is(.customer-ledger-picker, .customer-ledger-dialog .customer-ledger-fields) > label {
+      flex-basis: 100%;
+    }
+
+    .ledger-workspace-redesign :is(.customer-ledger-search, .ledger-workspace-results) button {
+      inline-size: 100%;
+      text-align: start;
+    }
+
+    .ledger-workspace-redesign .customer-ledger-dialog footer > button {
+      flex: 1 1 9rem;
+    }
+  }
+}

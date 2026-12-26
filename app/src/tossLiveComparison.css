@@ -1,0 +1,8 @@
+.toss-live-comparison input { font:inherit; min-height:38px; padding:7px 10px; color:#172b40; background:#fff; border:1px solid #8796a5; border-radius:4px; }
+.toss-live-comparison input:focus-visible { outline:3px solid #bd7916; outline-offset:2px; }
+.toss-live-comparison input:disabled { opacity:.55; }
+.toss-live-comparison .toss-live-end-time { width:90px; }
+.toss-work-filters { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.toss-work-filters [aria-pressed=true] { background:#e7ecf2; border-color:#41566f; font-weight:700; }
+.toss-live-comparison .toss-work-search { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0; }
+.toss-work-search input { width:min(100%,380px); min-width:0; }

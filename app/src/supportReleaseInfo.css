@@ -1,0 +1,24 @@
+.support-release-info { margin: 1.4rem 0; padding: 1.1rem; border: 1px solid #d6dfe8; border-radius: 14px; background: #f8fafc; color: #243747; }
+.support-release-info > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.support-release-info h4 { margin: 0 0 .4rem; color: #173b58; font-size: 1.05rem; }
+.support-release-info p { margin: .5rem 0; line-height: 1.65; }
+.support-release-info button { min-height: 44px; padding: .5rem .8rem; border: 1px solid #91a8bb; border-radius: 8px; background: #fff; color: #173b58; cursor: pointer; font: inherit; }
+.support-release-info button:disabled { opacity: .6; cursor: default; }
+.support-release-info button:focus-visible, .support-release-info summary:focus-visible { outline: 3px solid #4b839e; outline-offset: 3px; }
+.support-release-info-list { margin: 1rem 0; padding: 0; list-style: none; display: grid; gap: .9rem; }
+.support-release-info-list > li { padding: 1rem; border: 1px solid #dce4eb; border-radius: 10px; background: #fff; min-width: 0; }
+.support-release-info-item-heading { display: flex; justify-content: space-between; gap: .6rem; flex-wrap: wrap; overflow-wrap: anywhere; }
+.support-release-info-badge { font-size: .85rem; background: #e9f3f5; color: #215668; padding: .2rem .55rem; border-radius: 20px; }
+.support-release-info-badge.is-muted { background: #eff0f3; color: #505d6b; }
+.support-release-info small { display: block; color: #566778; font-size: .82rem; }
+.support-release-info-trust { color: #245c57; }
+.support-release-info-alert { color: #86520e; }
+.support-release-info dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1.1rem; margin: .9rem 0; }
+.support-release-info dt { color: #596b7a; font-size: .85rem; }
+.support-release-info dd { margin: .2rem 0 0; line-height: 1.45; }
+.support-release-info details { border-top: 1px solid #e2e8ee; padding-top: .8rem; }
+.support-release-info summary { cursor: pointer; min-height: 44px; color: #345771; }
+.support-release-info-hash { grid-column: 1 / -1; }
+.support-release-info code { overflow-wrap: anywhere; font-size: .82rem; }
+.support-release-info-footnote { color: #546575; font-size: .9rem; }
+@media (max-width: 620px) { .support-release-info { padding: .9rem; } .support-release-info dl { grid-template-columns: 1fr; } .support-release-info > header button { width: 100%; } }

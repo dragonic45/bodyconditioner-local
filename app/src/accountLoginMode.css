@@ -1,0 +1,25 @@
+.account-login-methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid #d7e5f3; border-radius:12px; background:#f0f5fa; }
+.account-login-methods button { min-height:44px; padding:10px 12px; border:1px solid transparent; border-radius:8px; color:#49657f; background:transparent; font:inherit; font-size:14px; font-weight:700; }
+.account-login-methods button[aria-pressed="true"] { color:#1250a0; background:#fff; border-color:#bed4ef; box-shadow:0 2px 4px rgba(23,56,91,.06); }
+.account-login-methods button:disabled { opacity:.55; }
+.account-login-form { min-width:0; }
+.account-login-explainer h2 { margin:0; font-size:20px; color:#183652; }
+.account-login-explainer p { margin:0; color:#49647e; font-size:14px; line-height:1.75; word-break:keep-all; overflow-wrap:anywhere; }
+.account-login-master-note { display:grid; gap:6px; padding:16px; border:1px solid #d2e1f2; border-radius:12px; background:#f5f9fe; }
+.account-login-master-note > strong { color:#214d7f; font-size:14px; }
+.account-login-master-note p,.account-login-recovery p { font-size:13px; }
+.account-login-recovery { display:grid; gap:8px; margin-top:4px; }
+.account-login-recovery button { justify-self:start; min-height:44px; padding:8px 0; border:0; color:#225382; background:transparent; font:inherit; font-size:13px; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+.account-login-credentials { min-width:0; }
+.account-login-name-field { display:grid; gap:7px; }
+.account-login-name-field span { color:#324963; font-size:13px; font-weight:800; }
+.account-login-name-field input { min-width:0; width:100%; min-height:54px; padding:0 14px; border:1px solid #cddceb; border-radius:10px; background:#fff; color:#183652; font:inherit; font-size:16px; }
+.account-login-credentials .account-login-field-hint { margin:-5px 0 0; color:#5c7289; font-size:12px; line-height:1.6; }
+.account-login-credentials .staff-login-error,.account-login-credentials .staff-login-countdown { margin:0; overflow-wrap:anywhere; }
+.account-login-credentials input:focus-visible { outline:3px solid #75aff4; outline-offset:2px; }
+@media (max-width:839px) {
+  .account-login-explainer { gap:10px; }
+  .account-login-explainer h2 { font-size:18px; }
+  .account-login-recovery { order:5; }
+  .account-login-explainer p { font-size:13px; }
+}

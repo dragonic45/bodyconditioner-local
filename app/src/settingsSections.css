@@ -1,0 +1,15 @@
+.settings-page [hidden] { display: none !important; }
+.settings-section-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.settings-section-nav button { min-height: 44px; border: 1px solid #bfd1e5; border-radius: 10px; padding: 10px 16px; color: #244461; background: #fff; font: inherit; font-weight: 600; }
+.settings-section-nav button[aria-pressed=true] { background: #0c54d8; color: white; border-color: #0c54d8; }
+.settings-section { display: grid; gap: 16px; }
+.settings-section:empty, .settings-grid:has(> [hidden]):not(:has(> :not([hidden]))) { display: none; }
+.settings-section + .settings-section:not([hidden]), .settings-grid + .settings-section:not([hidden]) { margin-top: 16px; }
+@media (max-width: 600px) { .settings-section-nav { gap: 6px; } .settings-section-nav button { flex: 1 1 130px; padding: 10px; } }
+.clinic-archive-panel input:not([type="checkbox"]) { display: block; max-width: 100%; margin: 8px 0; }
+.clinic-archive-panel > button { margin: 8px 8px 8px 0; }
+.clinic-archive-panel .archive-path { overflow-wrap: anywhere; font-size: 0.85rem; }
+.archive-review { margin-top: 16px; padding: 16px; border: 1px solid #d4e3f5; border-radius: 12px; }
+.archive-review dl { max-height: 240px; overflow: auto; }
+.archive-review dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.archive-review > label { display: block; margin: 16px 0; }

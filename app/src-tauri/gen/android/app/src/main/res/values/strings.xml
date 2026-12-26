@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">"바디컨디셔너 차팅 데모"</string>
+    <string name="main_activity_title">"바디컨디셔너 차팅 데모"</string>
+    <string name="field_visit_dev_name">바디컨디셔너 방문 개발판</string>
+</resources>

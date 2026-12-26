@@ -1,0 +1,28 @@
+.store-wifi-settings { grid-column: 1 / -1; min-width: 0; }
+.store-wifi-settings button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 9px 14px; border: 1px solid #b8d5f4; border-radius: 9px; background: #fff; color: #164b7e; cursor: pointer; font: inherit; }
+.store-wifi-settings button:disabled { opacity: .5; cursor: default; }
+.store-wifi-settings .store-wifi-toggle { font-weight: 700; }
+.store-wifi-content { margin-top: 12px; border: 1px solid #c9dcef; border-radius: 12px; background: #fff; padding: 18px; display: grid; gap: 16px; font-size: 13px; color: #153d68; }
+.store-wifi-intro { display: grid; gap: 5px; }
+.store-wifi-intro strong { font-size: 16px; }
+.store-wifi-intro span, .store-wifi-content small { color: #607b97; line-height: 1.6; }
+.store-wifi-values, .store-wifi-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.store-wifi-content label { display: grid; gap: 7px; min-width: 0; }
+.store-wifi-content label > span { font-weight: 600; }
+.store-wifi-content input { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; border: 1px solid #bdd3e9; border-radius: 8px; padding: 10px 12px; color: #123c68; background: white; font: inherit; }
+.store-wifi-content input[readonly] { background: #f5f9fd; }
+.store-wifi-password { display: flex; gap: 6px; min-width: 0; }
+.store-wifi-password button { flex-shrink: 0; width: 44px; padding: 8px; }
+.store-wifi-settings :is(input, button):focus-visible { outline: 3px solid #5aa9f9; outline-offset: 2px; }
+.store-wifi-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.store-wifi-qr { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 24px; border: 1px solid #d8e6f2; border-radius: 10px; padding: 16px; background: #f8fbff; }
+.store-wifi-qr img { width: 220px; max-width: 100%; aspect-ratio: 1; background: white; object-fit: contain; }
+.store-wifi-qr p { line-height: 1.7; margin: 6px 0 14px; }
+.store-wifi-editor { background: #f5f9ff; border: 1px solid #c4dcf5; border-radius: 10px; padding: 16px; }
+.store-wifi-editor > p, .store-wifi-editor > .store-wifi-actions { grid-column: 1 / -1; margin: 0; }
+.store-wifi-editor p { line-height: 1.7; }
+.store-wifi-editor .primary-button { background: #0753d7; color: white; border-color: #0753d7; }
+.store-wifi-content [role="alert"] { color: #903a46; background: #fff3f4; padding: 12px; border-radius: 8px; }
+.store-wifi-content [role="alert"] p { margin: 0 0 8px; line-height: 1.6; }
+.store-wifi-message { color: #006d64; background: #edf9f7; border-radius: 8px; padding: 12px; margin: 0; line-height: 1.7; }
+@media (max-width: 700px) { .store-wifi-values, .store-wifi-editor, .store-wifi-qr { grid-template-columns: minmax(0, 1fr); } .store-wifi-qr img { justify-self: center; } .store-wifi-content { padding: 12px; } }

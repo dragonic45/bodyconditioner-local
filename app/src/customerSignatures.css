@@ -1,0 +1,103 @@
+.customer-signature-screen { min-height: 100dvh; background: #f1f3f6; color: #15263c; padding: 24px 16px 40px; font-family: "Noto Sans KR", sans-serif; font-size: 16px; line-height: 1.75; box-sizing: border-box; }
+.customer-signature-screen *, .customer-signature-document * { box-sizing: border-box; }
+.customer-signature-form { max-width: 860px; margin: 0 auto; }
+.customer-signature-private-note { margin: 0 0 14px; font-size: 14px; color: #495769; }
+.customer-signature-document { padding: 30px; border: 1px solid #cbd2dc; border-radius: 12px; background: #fff; color: #15263c; line-height: 1.75; overflow-wrap: anywhere; }
+.customer-signature-document header { padding-bottom: 22px; border-bottom: 2px solid #243b59; }
+.customer-signature-document h1 { font-size: clamp(24px, 3.5vw, 30px); line-height: 1.5; margin: 6px 0 12px; color: #15263c; }
+.customer-signature-store { margin: 0; font-weight: 700; color: #4c5d72; }
+.customer-signature-customer { margin: 0; font-size: 18px; }
+.customer-signature-notice { border: 1px solid #c8d5e5; background: #f3f7fc; padding: 14px 16px; border-radius: 6px; }
+.customer-signature-operator { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px 0; border: 1px solid #cbd2dc; border-radius: 6px; overflow: hidden; }
+.customer-signature-operator > div { padding: 12px 14px; min-width: 0; }
+.customer-signature-operator dt { color: #5a687a; font-size: 13px; }
+.customer-signature-operator dd { margin: 4px 0 0; font-weight: 600; }
+.customer-signature-section { padding-top: 28px; margin-top: 26px; border-top: 1px solid #d6dce5; }
+.customer-signature-document h2, .customer-signature-signing h2 { margin: 0 0 16px; color: #15263c; font-size: 20px; line-height: 1.6; }
+.customer-signature-section p { margin: 12px 0; white-space: pre-wrap; }
+.customer-signature-choice { border: 1px solid #aab8ca; border-radius: 8px; padding: 16px; margin: 22px 0 0; min-width: 0; background: #f7f9fc; }
+.customer-signature-choice legend { padding: 0 7px; font-weight: 700; }
+.customer-signature-choice-options { display: flex; gap: 12px 20px; flex-wrap: wrap; }
+.customer-signature-choice-options label { min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 6px 14px; cursor: pointer; border: 1px solid #b6c1cf; border-radius: 6px; background: white; color: #15263c; flex: 1 1 180px; }
+.customer-signature-choice-options label:has(input:checked) { border-color: #243b59; box-shadow: inset 0 0 0 1px #243b59; background: #eaf0f8; }
+.customer-signature-choice input { accent-color: #243b59; width: 21px; height: 21px; flex: 0 0 21px; margin: 0; }
+.customer-signature-choice:disabled { opacity: .75; }
+.customer-signature-version { margin: 24px 0 0; color: #5d6a7b; font-size: 13px; }
+.customer-signature-benefits { margin-top: 26px; }
+.customer-signature-benefit-item { border: 1px solid #cbd2dc; border-radius: 8px; margin-top: 14px; padding: 18px; }
+.customer-signature-benefit-item h3 { margin: 0; font-size: 18px; }
+.customer-signature-benefit-item > p { margin: 6px 0 14px; color: #4c5d72; }
+.customer-signature-balances { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 10px; }
+.customer-signature-balances > div { padding: 10px 8px; background: #f3f5f8; border-radius: 6px; min-width: 0; }
+.customer-signature-balances dt { font-size: 13px; color: #4c5d72; }
+.customer-signature-balances dd { margin: 5px 0 0; font-weight: 700; font-size: 18px; }
+.customer-signature-signing { background: #fff; padding: 26px 30px; margin-top: 20px; border: 1px solid #cbd2dc; border-radius: 12px; }
+.customer-signature-signing > p { margin: 14px 0 0; }
+.customer-signature-guardian { display: grid; gap: 14px; margin-bottom: 24px; }
+.customer-signature-guardian p { margin: 0; }
+.customer-signature-guardian label { display: grid; gap: 6px; font-weight: 600; }
+.customer-signature-guardian input { min-width: 0; width: 100%; height: 48px; padding: 10px 12px; font: inherit; border: 1px solid #9daec2; border-radius: 6px; background: #fff; color: #15263c; }
+.customer-signature-pad-label { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; }
+.customer-signature-pad-label span { color: #4c5d72; font-size: 14px; }
+.customer-signature-canvas-wrap { position: relative; border: 2px solid #526a88; border-radius: 8px; overflow: hidden; background: #fff; }
+.customer-signature-canvas-wrap canvas { display: block; width: 100%; height: auto; min-height: 210px; max-height: 340px; touch-action: none; cursor: crosshair; }
+.customer-signature-canvas-wrap.is-disabled { background: #f5f6f8; }
+.customer-signature-canvas-wrap.is-disabled canvas { cursor: default; }
+.customer-signature-pad-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; color: #69768a; font-size: 19px; }
+.customer-signature-pad-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.customer-signature-pad-tools > span { font-size: 14px; color: #4c5d72; }
+.customer-signature-screen button { min-height: 46px; padding: 10px 16px; border: 1px solid #8a9bb2; border-radius: 6px; font: inherit; line-height: 1.5; font-weight: 600; background: #fff; color: #243b59; cursor: pointer; }
+.customer-signature-screen button:disabled { opacity: .55; cursor: default; }
+.customer-signature-screen button:focus-visible, .customer-signature-screen input:focus-visible { outline: 3px solid #2e6fb2; outline-offset: 3px; }
+.customer-signature-memory-note { color: #546376; font-size: 14px; }
+.customer-signature-submit-area { margin-top: 20px; }
+.customer-signature-screen .customer-signature-submit { width: 100%; min-height: 56px; background: #203c5d; color: #fff; border-color: #203c5d; font-size: 18px; }
+.customer-signature-submit-hint { display: block; text-align: center; font-size: 14px; margin-top: 10px; color: #4c5d72; }
+.customer-signature-error { padding: 14px 16px; border: 1px solid #a44535; background: #fff4f1; color: #842d21; border-radius: 6px; }
+.customer-signature-wait { max-width: 650px; margin: max(20px, 12vh) auto 0; padding: 36px 28px; text-align: center; border: 1px solid #cbd2dc; border-radius: 12px; background: #fff; }
+.customer-signature-wait h1 { font-size: 25px; line-height: 1.5; }
+.customer-signature-status-mark { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: #eaf0f8; color: #203c5d; font-size: 34px; }
+.customer-signature-disclosure { border: 1px solid #c8d3e2; border-radius: 8px; background: #fff; margin: 16px 0 0; overflow: hidden; }
+.customer-signature-disclosure > summary { min-height: 48px; padding: 12px 16px; cursor: pointer; font-weight: 700; color: #203c5d; }
+.customer-signature-disclosure > summary::marker { color: #526a88; }
+.customer-signature-disclosure > summary > span:first-child { margin-right: 14px; }
+.customer-signature-disclosure > summary:focus-visible { outline: 3px solid #2e6fb2; outline-offset: -3px; }
+.customer-signature-disclosure .signature-disclosure-more, .customer-signature-disclosure .signature-disclosure-less { color: #526a88; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.customer-signature-disclosure .signature-disclosure-less, .customer-signature-disclosure[open] .signature-disclosure-more { display: none; }
+.customer-signature-disclosure[open] .signature-disclosure-less { display: inline; }
+.customer-signature-disclosure > div { padding: 0 16px 14px; border-top: 1px solid #e0e6ef; }
+.customer-signature-disclosure .customer-signature-operator { margin: 14px 0 0; }
+.customer-signature-section:has(> .customer-signature-disclosure) { margin-top: 14px; padding-top: 0; border-top: 0; }
+.customer-signature-section > .customer-signature-disclosure + .customer-signature-choice { margin-top: 12px; }
+@media (max-width: 560px) {
+  .customer-signature-screen { padding: 16px 10px 28px; }
+  .customer-signature-document, .customer-signature-signing { padding: 22px 16px; border-radius: 8px; }
+  .customer-signature-operator { grid-template-columns: 1fr; }
+  .customer-signature-operator > div + div { border-top: 1px solid #e0e5ec; }
+  .customer-signature-choice { padding: 12px; }
+  .customer-signature-choice-options { gap: 10px; }
+  .customer-signature-choice-options label { flex-basis: 100%; }
+  .customer-signature-benefit-item { padding: 14px; }
+  .customer-signature-balances { grid-template-columns: 1fr; }
+  .customer-signature-balances > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .customer-signature-balances dd { margin: 0; }
+  .customer-signature-pad-tools { align-items: flex-start; }
+  .customer-signature-pad-tools button { flex: 0 0 auto; }
+}
+
+/* The source document summary stays beside each privacy decision, without clipping. */
+.customer-signature-consent-summary { min-width: 0; margin: 4px 0 16px; color: #243b59; line-height: 1.75; overflow-wrap: anywhere; }
+.customer-signature-consent-summary > dl { display: grid; gap: 12px; min-width: 0; margin: 0; }
+.customer-signature-consent-summary > dl > div,
+.customer-signature-consent-operator > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 4px 12px; min-width: 0; }
+.customer-signature-consent-summary dt { color: #15263c; font-weight: 600; word-break: keep-all; }
+.customer-signature-consent-summary dd { min-width: 0; margin: 0; }
+.customer-signature-consent-summary p { margin: 0; white-space: pre-wrap; }
+.customer-signature-consent-summary dd p + p { margin-top: 8px; }
+.customer-signature-consent-summary .customer-signature-consent-boundary { margin-top: 12px; padding-top: 12px; border-top: 1px solid #c8d3e2; }
+.customer-signature-consent-summary.customer-signature-consent-operator { display: grid; gap: 12px; margin: 16px 0 0; padding: 16px; border: 1px solid #c8d3e2; border-radius: 8px; background: #f7f9fc; }
+@media (max-width: 560px) {
+  .customer-signature-consent-summary > dl > div,
+  .customer-signature-consent-operator > div { grid-template-columns: minmax(0, 1fr); }
+  .customer-signature-consent-summary.customer-signature-consent-operator { padding: 12px; }
+}

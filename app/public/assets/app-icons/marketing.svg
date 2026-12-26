@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>바디컨디셔너 매출·컨설팅</title>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="#0D594F"/>
+  <path d="M110 130V370H402" fill="none" stroke="#FFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="162" y="273" width="44" height="55" rx="10" fill="#6ED6C2"/>
+  <rect x="244" y="230" width="44" height="98" rx="10" fill="#6ED6C2"/>
+  <rect x="326" y="174" width="44" height="154" rx="10" fill="#FFF"/>
+  <path d="M169 222L246 174L335 118" fill="none" stroke="#FFCC43" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M299 118H335V154" fill="none" stroke="#FFCC43" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

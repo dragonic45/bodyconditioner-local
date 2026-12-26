@@ -1,0 +1,55 @@
+.chart-utility-dialog { box-sizing: border-box; width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 0; margin: auto; border: 1px solid var(--border, #cbdbed); border-radius: 16px; background: var(--surface, #fff); color: var(--ink, #16334e); box-shadow: 0 24px 70px #0e2d4a40; }
+.chart-utility-dialog::backdrop { background: #102d4c66; }
+.chart-utility-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #dce5ee; }
+.chart-utility-dialog > header h2 { margin: 0; font-size: 18px; }
+.chart-utility-dialog > header .icon-button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.chart-utility-content { padding: 20px; }
+.chart-utility-content .recommendation-rail { width: auto; max-width: none; }
+.chart-measurements > p { color: #55718a; font-size: 13px; margin: 0 0 16px; }
+.chart-measurements > fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.measurement-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(160px, 1.4fr) 95px 75px; gap: 10px; padding: 14px 0; border-bottom: 1px solid #dce5ee; margin-bottom: 12px; }
+.measurement-row label { display: grid; gap: 6px; min-width: 0; font-size: 12px; }
+.measurement-row input, .measurement-row select { box-sizing: border-box; min-width: 0; width: 100%; height: 44px; padding: 8px; border: 1px solid #bccfe3; border-radius: 8px; background: #fff; color: inherit; }
+.measurement-row > button { grid-column: 4; min-width: 44px; min-height: 44px; }
+.measurement-empty { padding: 24px 8px; text-align: center; color: #60778d; }
+.chart-measurements footer { position: sticky; bottom: -20px; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 16px 0 4px; margin-top: 12px; background: #fff; }
+.chart-measurements [role=alert] { color: #a5253a; margin: 12px 0; }
+@media (max-width: 620px) { .chart-utility-content { padding: 14px; } .measurement-row { grid-template-columns: 1fr 1fr; } .measurement-row > button { grid-column: 2; } .chart-measurements footer { bottom: -14px; } }
+
+@media screen {
+  .chart-utility-dialog > header {
+    padding: 8px 16px 8px 20px;
+    border-bottom-color: #c4d9ef;
+    background: #eff6fd;
+    color: #112f51;
+  }
+  .chart-utility-dialog > header h2 { min-width: 0; overflow-wrap: anywhere; }
+  .chart-utility-dialog > header .icon-button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid #b6cce2;
+    border-radius: 8px;
+    background: #fff;
+    color: #153d63;
+  }
+  .chart-utility-dialog > header .icon-button:hover { background: #e3f0ff; }
+  .chart-utility-dialog :is(button, a, input, select, textarea, summary):focus-visible {
+    outline: 3px solid #0b55d4;
+    outline-offset: 2px;
+  }
+  .chart-utility-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chart-utility-actions > :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+}

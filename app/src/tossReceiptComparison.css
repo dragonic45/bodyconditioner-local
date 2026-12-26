@@ -1,0 +1,29 @@
+.toss-comparison { color:#172b40; min-width:0; }
+.toss-comparison-tools { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.toss-comparison-tools h2 { font-size:19px; margin:10px auto 10px 0; }
+.toss-comparison-tools h2 small { font-size:14px; font-weight:normal; margin-left:8px; }
+.toss-comparison button,.toss-comparison select { font:inherit; min-height:38px; padding:7px 10px; color:#172b40; background:#fff; border:1px solid #8796a5; border-radius:4px; }
+.toss-comparison button:disabled { opacity:.55; }
+.toss-comparison :is(button,select,summary,[tabindex]):focus-visible { outline:3px solid #bd7916; outline-offset:2px; }
+.toss-comparison-tools label { display:flex; align-items:center; gap:7px; }
+.toss-comparison p { line-height:1.6; margin:8px 0; }
+.toss-comparison-note { font-size:14px; color:#405466; }
+.toss-comparison-feedback { min-height:10px; }
+.toss-comparison summary { cursor:pointer; }
+.toss-comparison [role=alert] { color:#9a2534; }
+.toss-comparison-totals { display:flex; flex-wrap:wrap; gap:0; border:1px solid #b9c5d0; margin:12px 0; }
+.toss-comparison-totals div { padding:10px 18px; border-right:1px solid #b9c5d0; }
+.toss-comparison-totals dt { font-size:14px; }
+.toss-comparison-totals dd { font-size:20px; font-weight:bold; margin:5px 0 0; }
+.toss-comparison-table { overflow:auto; max-height:60vh; border:1px solid #b9c5d0; }
+.toss-comparison table { width:100%; min-width:850px; border-collapse:collapse; font-size:15px; }
+.toss-comparison caption { text-align:left; padding:9px; }
+.toss-comparison :is(th,td) { text-align:left; padding:10px; border-bottom:1px solid #cbd3db; vertical-align:top; }
+.toss-comparison th { background:#eef1f4; position:sticky; top:0; }
+.toss-comparison td small { display:block; max-width:330px; overflow-wrap:anywhere; color:#506477; margin-top:5px; line-height:1.5; }
+.toss-comparison td:first-child { max-width:250px; overflow-wrap:anywhere; }
+.toss-comparison-pages { display:flex; align-items:center; gap:12px; margin-top:10px; }
+.toss-live-receipt-review { border:1px solid #7b8b9b; padding:14px; margin:12px 0; }
+.toss-live-receipt-review h3 { margin:0 0 10px; font-size:18px; }
+.toss-live-receipt-review label { display:flex; align-items:center; gap:8px; margin:10px 0; line-height:1.5; }
+.toss-live-receipt-review input[type=checkbox] { flex-shrink:0; width:18px; height:18px; }

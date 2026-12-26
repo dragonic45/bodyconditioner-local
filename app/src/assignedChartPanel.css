@@ -1,0 +1,20 @@
+.assigned-charts { color:#102b4c; background:#f5f9fe; overflow-wrap:anywhere; overscroll-behavior:contain; }
+.assigned-charts h2 { margin:0 auto 0 0; font-size:17px; }
+.assigned-charts .ac-link { color:#154f96; font-size:14px; }
+.assigned-charts button,.assigned-charts select,.assigned-charts input { min-height:44px; max-width:100%; box-sizing:border-box; }
+.assigned-charts button { color:#153965; background:white; border:1px solid #b6cbe3; border-radius:9px; padding:8px 12px; font:inherit; white-space:normal; }
+.assigned-charts button:is(.dc-primary,[aria-pressed=true]) { background:#1254bc; color:white; border-color:#1254bc; }
+.assigned-charts button:disabled { color:#50627a; background:#e9eff6; border-color:#c4d1e1; }
+.assigned-charts :focus-visible { outline:3px solid #1254bc; outline-offset:2px; }
+.assigned-charts .oc-customer { display:flex; align-items:center; gap:8px; }
+.assigned-charts .oc-customer span { flex:none; }
+.assigned-charts .oc-tools > * { min-width:0; }
+.assigned-charts .ac-hint,.assigned-charts [role=status] { color:#355b80; font-size:14px; margin:6px 0; }
+.assigned-charts .dn-editor-frame { background:white; border:1px solid #c4d1e1; border-radius:10px; }
+.assigned-charts .oc-drawing > * { max-width:100%; min-width:0; }
+.assigned-charts { --dc-line:#dce6f1; --dc-blue:#0b55d4; }
+.assigned-charts .dn-quick-tools .dn-writing-save { display:none; }
+.assigned-charts .dc-drawing-tools button { display:flex; align-items:center; justify-content:center; padding:4px 2px; font-size:11px; min-height:54px; }
+.assigned-charts .oc-drawing canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.assigned-charts .tl-editor { background:white; padding:8px; overflow-wrap:anywhere; white-space:pre-wrap; }
+

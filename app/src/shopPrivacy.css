@@ -1,0 +1,23 @@
+/* Applied by native code before its opaque cover can be removed. Keep mounted
+   editors/drafts intact but remove private DOM from visual/keyboard/AT access. */
+html[data-shop-protected="true"] .shop-private-surface,
+html[data-shop-protected="true"] .shop-private-surface *,
+html[data-shop-protected="true"] body > :not(#root):not(script):not(style),
+html[data-shop-protected="true"] body > :not(#root):not(script):not(style) * { visibility: hidden !important; pointer-events: none !important; }
+.shop-privacy-screen { position: fixed; inset: 0; z-index: 25000; overflow: auto; background: #f4f8fc; color: #143653; padding: clamp(16px,4vw,48px); }
+.shop-privacy-card { width: min(100%,680px); margin: auto; padding: clamp(20px,4vw,36px); background: #fff; border: 1px solid #d5e3ef; border-radius: 18px; }
+.shop-privacy-card header { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
+.shop-privacy-brand { display: grid; place-items: center; flex: 0 0 52px; height: 52px; background: #123a62; color: white; font: bold 25px Georgia,serif; border-radius: 13px; }
+.shop-privacy-card h1 { font-size: 23px; margin: 0; }.shop-privacy-card h2 { font-size: 18px; }
+.shop-privacy-card p { line-height: 1.65; }.shop-privacy-card header p { margin-bottom: 0; }
+.shop-privacy-card label { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.shop-privacy-card input { min-height: 44px; max-width: 100%; border: 1px solid #ccdeed; border-radius: 8px; padding: 8px 12px; font: inherit; }
+.shop-privacy-card button,.shop-privacy-card summary { min-height: 44px; }.shop-privacy-card summary { cursor: pointer; padding-block: 12px; }
+.shop-privacy-card form { display: grid; gap: 14px; }.shop-privacy-card [role="alert"] { color: #894318; }
+.shop-busy-calendar { margin-block: 28px; padding-block: 12px; border-block: 1px solid #d5e3ef; }
+.shop-busy-calendar ol { padding: 0; list-style: none; }.shop-busy-calendar li { display: flex; gap: 20px; padding: 12px; margin-block: 8px; border-left: 4px solid #48718f; border-radius: 5px; background: #edf3f8; }
+.shop-busy-calendar time { font-weight: 700; font-variant-numeric: tabular-nums; }.shop-preserved-note { color: #647d93; font-size: 13px; margin-bottom: 0; }
+.shop-emergency-banner { position: fixed; z-index: 24000; bottom: 4px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 96vw; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff3d8; color: #5c420e; border: 1px solid #e7be6a; border-radius: 10px; font-size: 13px; }
+.shop-emergency-banner button { min-height: 44px; }
+.shop-offline-work-banner { position: sticky; top: 0; z-index: 1100; padding: 8px 12px; background: #fff3d8; color: #5c420e; border-bottom: 1px solid #e7be6a; font-size: 13px; line-height: 1.5; }
+@media (max-width: 480px) { .shop-privacy-screen { padding: 12px; }.shop-privacy-card { padding: 20px 16px; }.shop-privacy-card header { align-items: flex-start; }.shop-privacy-card h1 { font-size: 21px; } }

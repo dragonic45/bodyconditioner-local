@@ -1,0 +1,38 @@
+.sf-shell, .sf-shell * { box-sizing:border-box; }
+.sf-shell {
+  position:fixed; inset:0; overflow:auto; overscroll-behavior:contain;
+  padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  display:flex; flex-direction:column; align-items:center;
+  color:#132f50; background:linear-gradient(165deg,#edf5fe,#f7fafc 62%); text-align:left; word-break:keep-all;
+}
+.sf-shell .sf-card {
+  flex:none; margin:auto; padding:clamp(18px,4vw,34px); padding-top:12px; width:min(100%,452px);
+  border:1px solid #d3e2f2; background:#fff; border-radius:23px; box-shadow:0 14px 40px #18416e0c;
+}
+.sf-card :is(button,input) { font:inherit; min-height:46px; border:0; border-radius:11px; background:none; color:inherit; }
+.sf-card :is(button,input):focus-visible { outline:3px solid #1a61c6; outline-offset:2px; }
+.sf-card button { display:flex; align-items:center; justify-content:center; gap:7px; font-size:15px; font-weight:650; cursor:pointer; }
+.sf-shell .sf-back { color:#405e80; padding:0; font-size:14px; }
+.sf-heading { display:flex; align-items:center; gap:14px; margin:15px 0 23px; }
+.sf-heading span { width:53px; height:53px; border-radius:16px; color:#1459b8; background:#e7f2ff; display:grid; place-items:center; }
+.sf-heading p { font-size:10px; letter-spacing:1.6px; color:#426898; font-weight:750; margin:0; }
+.sf-heading h1 { font-size:24px; font-weight:750; letter-spacing:-.8px; line-height:1.35; margin:2px 0 0; }
+.sf-options { display:grid; grid-template-columns:1fr 1fr; gap:3px; background:#edf3fa; border-radius:13px; padding:4px; color:#405b79; }
+.sf-options button { padding:5px; overflow-wrap:anywhere; }
+.sf-options button[aria-pressed=true] { background:#fff; box-shadow:0 1px 4px #27466a21; color:#124ead; }
+.sf-help, .sf-caption { font-size:14px; color:#465f7e; line-height:1.55; margin:14px 0 22px; }
+.sf-card form { display:grid; gap:16px; }
+.sf-card label { display:grid; gap:7px; font-size:14px; font-weight:650; }
+.sf-card input { padding:10px 14px; width:100%; min-width:0; height:50px; border:1px solid #afc4db; font-size:16px; font-weight:450; }
+.sf-card input::placeholder { color:#657994; letter-spacing:0; }
+.sf-card input[type=password] { letter-spacing:6px; }
+.sf-card .sf-submit { background:#1558bb; color:white; min-height:52px; margin-top:4px; font-size:16px; font-weight:700; }
+.sf-card .sf-submit:disabled { background:#dfe9f4; color:#456080; cursor:default; }
+.sf-caption { display:flex; gap:7px; justify-content:center; align-items:center; margin:17px 0 3px; font-size:13px; }
+.sf-caption svg { flex:none; }
+.sf-card .sf-error { color:#932827; background:#fff1ed; padding:11px; border-radius:9px; font-size:14px; margin:0; line-height:1.5; }
+@media(max-height:650px) {
+  .sf-heading { margin:4px 0 14px; }
+  .sf-card form { gap:10px; }
+  .sf-help { margin:10px 0 14px; }
+}

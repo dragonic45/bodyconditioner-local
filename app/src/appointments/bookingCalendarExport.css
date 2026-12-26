@@ -1,0 +1,87 @@
+.booking-calendar-export, .bce-preview {
+  --bce-paper: var(--bs-panel, #fff);
+  --bce-fill: var(--bs-fill, #f1f6fd);
+  --bce-ink: var(--bs-ink, #193b5c);
+  --bce-line: var(--bs-line, #c7d6e7);
+  --bce-note: var(--bs-muted, #48637e);
+  --bce-alert: var(--bs-bad, #aa3038);
+  color: var(--bce-ink); background: var(--bce-paper); line-height: 1.5;
+  border: 1px solid var(--bce-line); border-radius: 12px;
+  overflow-wrap: anywhere; word-break: keep-all;
+}
+:is(.booking-calendar-export, .bce-preview), :is(.booking-calendar-export, .bce-preview) * { min-width: 0; box-sizing: border-box; }
+:is(.booking-calendar-export, .bce-preview) [hidden] { display: none; }
+:is(.booking-calendar-export, .bce-preview) :is(h3, p, dl, dd) { margin: 0; font-size: inherit; }
+:is(.booking-calendar-export, .bce-preview) :is(button, input) {
+  font: inherit; min-height: 44px; border-radius: 8px; padding: 8px 12px;
+  border: 1px solid var(--bce-line); background: var(--bce-paper); color: inherit;
+}
+:is(.booking-calendar-export, .bce-preview) button { font-weight: 650; line-height: 1.45; white-space: normal; }
+:is(.booking-calendar-export, .bce-preview) button:not(:disabled):hover { background: var(--bce-fill); }
+:is(.booking-calendar-export, .bce-preview) :is(button, input):focus-visible { outline: 3px solid #2274dc; outline-offset: 2px; }
+.booking-calendar-export button.bce-summary, .bce-preview button.bce-preview-toggle {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto; text-align: left;
+  gap: 12px; align-items: center; border: 0; padding: 14px; border-radius: 12px;
+}
+.booking-calendar-export .bce-summary small, .bce-preview-toggle small { display: block; font-weight: 500; color: var(--bce-note); font-size: .9em; }
+.booking-calendar-export .bce-summary[aria-expanded=true] svg:last-child, .bce-preview-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.booking-calendar-export .bce-body, .booking-calendar-export > p { padding: clamp(12px,2vw,18px); border-top: 1px solid var(--bce-line); }
+.booking-calendar-export :is(.bce-body, .bce-editor, .bce-callout, .bce-fields) {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+}
+.booking-calendar-export :is(.bce-warning, [role=alert], button.bce-danger) { color: var(--bce-alert); font-weight: 600; }
+.booking-calendar-export .bce-callout, .booking-calendar-export dl {
+  background: var(--bce-fill); padding: 12px; border-radius: 9px;
+}
+.booking-calendar-export dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.booking-calendar-export :is(dt, .bce-time) { font-size: .9em; color: var(--bce-note); }
+.booking-calendar-export dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.booking-calendar-export .bce-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.booking-calendar-export .bce-actions button { max-width: 100%; }
+.booking-calendar-export .bce-actions button.bce-primary { background: #1056bd; border-color: #1056bd; color: #fff; }
+.booking-calendar-export .bce-actions button.bce-primary:not(:disabled):hover { background: #0c4395; }
+.booking-calendar-export .bce-editor { margin: 0; border: 0; padding: 0; }
+.booking-calendar-export legend { font-weight: 700; padding: 2px 0 6px; }
+.booking-calendar-export .bce-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); }
+.booking-calendar-export .bce-fields input { width: 100%; display: block; margin-top: 4px; }
+.booking-calendar-export .bce-consent { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.booking-calendar-export .bce-consent input {
+  flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: #1056bd;
+}
+@media (max-width: 560px) {
+  .booking-calendar-export .bce-actions button { flex: 1 1 100%; }
+  .booking-calendar-export button.bce-summary, .bce-preview button.bce-preview-toggle { gap: 8px; padding: 12px; }
+}
+@media (prefers-color-scheme: dark) {
+  .booking-calendar-export, .bce-preview {
+    --bce-paper: #14283e; --bce-fill: #213d59; --bce-line: #607c98;
+    --bce-ink: #edf5ff; --bce-note: #c2d5e9; --bce-alert: #ffabb3; color-scheme: dark;
+  }
+  :is(.booking-calendar-export, .bce-preview) :is(button, input):focus-visible { outline-color: #8bbdff; }
+}
+
+.bce-preview .bce-preview-toggle { background: var(--bce-fill); }
+.bce-preview .bce-preview-body { padding: 12px 14px 4px; font-size: .94em; }
+.bce-preview ol { list-style: none; padding: 0; margin: 8px 0 0; }
+.bce-preview li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px;
+  border-top: 1px solid var(--bce-line); padding: 10px 0;
+}
+.bce-preview .bce-order {
+  display: grid; place-content: center; width: 1.6em; height: 1.6em;
+  background: var(--bce-fill); color: var(--bce-ink); font-weight: 700; border-radius: 50%;
+}
+.bce-preview :is(.bce-preview-title, .bce-slot, [role=alert]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+}
+.bce-preview .bce-preview-title { justify-content: space-between; }
+.bce-preview .bce-preview-title span, .bce-preview .bce-slot span {
+  white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600;
+}
+.bce-preview .bce-preview-title span { font-size: .94em; }
+.bce-preview li p { color: var(--bce-note); }
+.bce-preview [role=alert] { color: var(--bce-alert); margin-block: 8px; }
+@media (max-width: 390px) {
+  .bce-preview .bce-preview-body { padding-inline: 10px; }
+  .bce-preview li { gap: 6px; }
+}

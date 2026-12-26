@@ -1,0 +1,27 @@
+.customer-cash-dialog { width: min(860px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border: 1px solid #8391a2; border-radius: 4px; color: #202a36; padding: 16px; }
+.customer-cash-dialog::backdrop { background: #10203066; }
+.customer-cash-dialog > header, .customer-cash-dialog > footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.customer-cash-dialog h2 { margin: 0; font-size: 18px; }
+.customer-cash-dialog > p { font-size: 13px; }
+.customer-cash-dialog > footer { justify-content: flex-end; margin-top: 12px; }
+.customer-cash-dialog button { padding: 7px 12px; white-space: nowrap; }
+.customer-cash-dialog [role=alert] { color: #962b2b; }
+.customer-cash-document { background: #fff; padding: 20px; border: 1px solid #bdc5d0; color: #17212e; font-size: 13px; }
+.customer-cash-document h1 { font-size: 22px; text-align: center; margin: 0 0 18px; }
+.customer-cash-document table { width: 100%; border-collapse: collapse; }
+.customer-cash-document caption { text-align: left; margin: 12px 0 5px; }
+.customer-cash-document th, .customer-cash-document td { text-align: left; border: 1px solid #b8c0cb; padding: 7px; }
+.customer-cash-document th { background: #eef0f3; }
+.customer-cash-document dl { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 6px 28px; }
+.customer-cash-document dd { text-align: right; margin: 0; }
+.customer-cash-footnote { border-top: 1px solid #bdc5d0; padding-top: 10px; font-size: 11px; line-height: 1.7; }
+.customer-cash-print-root { display: none; }
+@media print {
+  body:has(> .customer-cash-print-root) { background: white; margin: 0; }
+  body:has(> .customer-cash-print-root) > :not(.customer-cash-print-root) { display: none !important; }
+  .customer-cash-print-root { display: block; }
+  .customer-cash-document { border: 0; margin: 0; padding: 0; width: 100%; }
+  .customer-cash-document tr { break-inside: avoid; }
+  .customer-cash-document thead { display: table-header-group; }
+  .customer-cash-document .customer-cash-footnote { break-inside: avoid; }
+}

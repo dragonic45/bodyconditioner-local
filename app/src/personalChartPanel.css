@@ -1,0 +1,121 @@
+.personal-charts {
+  --dc-line: #cfdeee;
+  --dc-blue: #0b55d4;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scroll-padding-top: 80px;
+  color: #142b47;
+  background: #fff;
+  font: 400 15px/1.55 "Noto Sans KR", "Malgun Gothic", sans-serif;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.personal-charts *, .personal-charts *::before, .personal-charts *::after { box-sizing: border-box; }
+.personal-charts [hidden] { display: none !important; }
+.personal-charts .personal-inner {
+  width: min(100%, 900px);
+  margin-inline: auto;
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.personal-charts :is(button, select, input:not([type=checkbox])) {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  color: inherit;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #b8cce2;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.personal-charts button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 600;
+  white-space: normal;
+  cursor: pointer;
+}
+.personal-charts button svg { flex: none; }
+.personal-charts button:disabled { opacity: .55; cursor: default; }
+.personal-charts button.personal-primary { color: white; background: var(--dc-blue); border-color: var(--dc-blue); font-weight: 600; }
+.personal-charts button[aria-pressed=true] { color: #084ab7; background: #eaf3ff; border-color: #5087d2; font-weight: 600; }
+.personal-charts :is(button,input,select):focus-visible { outline: 3px solid #185fc4; outline-offset: 2px; }
+.personal-charts .personal-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--dc-line);
+}
+.personal-charts .personal-bar h1 { flex: 1 1 104px; margin: 0; font-size: clamp(17px, 4.4vw, 22px); line-height: 1.35; font-weight: 600; }
+.personal-charts .personal-bar h1:focus { outline: none; }
+.personal-charts .personal-bar button:first-child { border-color: transparent; padding-inline: 4px; }
+.personal-charts .personal-notice { margin-block: 12px 4px; }
+.personal-charts .personal-notice p { margin: 0; font-size: 14px; font-weight: 600; color: #1555ac; }
+.personal-charts:has(.personal-save-status) { scroll-padding-top: 108px; }
+.personal-charts .personal-save-status { flex: 0 0 100%; margin: 0; font-size: 14px; color: #1555ac; }
+.personal-charts .personal-notice .personal-lock-note { margin-top: 4px; font-size: 13px; font-weight: 400; color: #465f79; }
+.personal-charts .personal-notice [role=alert], .personal-charts .personal-leave p { margin-block: 4px 8px; color: #a12c26; }
+.personal-charts .personal-leave button { margin: 0 8px 4px 0; }
+.personal-charts .personal-guide, .personal-charts .personal-review > p { color: #465f79; font-size: 14px; margin: 0 0 16px; }
+.personal-charts .personal-empty { margin: 0; padding: 32px 0; text-align: center; color: #465f79; border-top: 1px solid var(--dc-line); }
+.personal-charts .personal-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--dc-line); }
+.personal-charts .personal-list button {
+  width: 100%; justify-content: space-between; gap: 16px; text-align: left;
+  border: none; border-bottom: 1px solid var(--dc-line); border-radius: 0; padding: 16px 4px;
+}
+.personal-charts .personal-list strong { display: block; font-size: 17px; font-weight: 600; }
+.personal-charts time { color: #456381; font-size: 14px; font-variant-numeric: tabular-nums; }
+.personal-charts .personal-list button:is(:hover,:focus-visible) { background: #f3f8ff; }
+.personal-charts .personal-fields { display: grid; grid-template-columns: minmax(0, 1fr) 164px; gap: 12px; margin: 16px 0; }
+.personal-charts .personal-fields label { min-width: 0; font-size: 14px; font-weight: 600; }
+.personal-charts .personal-fields span { color: #506781; font-weight: 400; }
+.personal-charts .personal-fields input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+.personal-charts .personal-fields input[aria-invalid=true] { border-color: #a12c26; }
+.personal-charts .personal-tabs, .personal-charts .personal-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.personal-charts .personal-tabs button { flex: 1; }
+.personal-charts .personal-tools input { width: 100%; }
+.personal-charts .dn-editor-frame { padding: 0; }
+.personal-charts .dn-editor-frame .tl-editor { min-height: max(180px, 35dvh); padding: 16px; }
+.personal-charts .dn-quick-tools button { padding: 4px; }
+.personal-charts .tl-format { gap: 6px; }
+.personal-charts .tl-format button { padding: 4px; min-width: 44px; }
+.personal-charts .tl-format .tl-font-size input { padding: 4px; }
+.personal-charts .tl-format .tl-font-size { padding-inline: 2px; }
+.personal-charts .personal-canvas { display: flex; height: max(600px, 74dvh); min-width: 0; }
+.personal-charts .dc-image-options { padding: 0 0 8px; }
+.personal-charts .dc-views { flex-wrap: wrap; gap: 4px; }
+.personal-charts .dc-drawing-tools { width: 76px; }
+.personal-charts .dc-drawing-tools button { padding: 6px 2px; min-height: 58px; font-size: 12px; }
+.personal-charts .dn-brush-width { font-size: 12px; text-align: center; }
+.personal-charts .dn-brush-width select { width: 100%; padding: 4px; }
+.personal-charts .personal-review h2 { margin: 16px 0 0; font-size: 20px; }
+.personal-charts .personal-copy { margin: 12px 0; padding: 16px 0; border-block: 1px solid var(--dc-line); }
+.personal-charts .personal-copy p, .personal-charts .personal-pending { margin: 0; white-space: pre-wrap; min-height: 1.5em; }
+.personal-charts .personal-confirm { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; }
+.personal-charts .personal-confirm input { width: 20px; height: 20px; accent-color: var(--dc-blue); }
+.personal-charts .personal-review button { width: 100%; }
+@media (max-width: 480px) {
+  .personal-charts .personal-fields { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-block: 12px; }
+  .personal-charts .personal-inner { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .personal-charts .personal-bar button { padding-inline: 8px; }
+  .personal-charts .tl-format { padding-inline: 4px; gap: 4px; }
+  .personal-charts .tl-format select { width: 72px; padding-inline: 4px; }
+  .personal-charts .tl-format .tl-font-size input { width: 44px; }
+}
+@media (max-height: 360px) {
+  .personal-charts .personal-bar { position: static; }
+}

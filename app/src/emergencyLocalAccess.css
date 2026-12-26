@@ -1,0 +1,20 @@
+.emergency-local-access { min-width: 0; border: 1px solid #d5e3f1; border-radius: 12px; color: #244463; background: #fbfdff; }
+.emergency-local-access > summary, .emergency-prerequisite > summary { padding: 14px; min-height: 48px; cursor: pointer; font-size: 13px; font-weight: 750; }
+.emergency-local-content { display: grid; gap: 12px; min-width: 0; padding: 0 14px 16px; font-size: 13px; }
+.emergency-local-content p { margin: 0; line-height: 1.6; color: #587089; overflow-wrap: anywhere; }
+.emergency-local-content h3 { margin: 0; font-size: 14px; }
+.emergency-local-content label { display: grid; gap: 6px; min-width: 0; }
+.emergency-local-content input, .emergency-local-content select { min-width: 0; width: 100%; min-height: 46px; border: 1px solid #cdddec; border-radius: 8px; padding: 10px; background: white; color: #183e62; font: inherit; }
+.emergency-local-content input[type=password] { letter-spacing: .25em; font-size: 20px; }
+.emergency-local-content button { min-height: 46px; border: 1px solid #c5d9ef; border-radius: 8px; padding: 10px 14px; background: #fff; color: #165aa0; font: inherit; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.emergency-local-content button.primary { background: #075adb; border-color: #075adb; color: white; }
+.emergency-local-content button:disabled { opacity: .5; cursor: default; }
+.emergency-local-content button:focus-visible, .emergency-local-content input:focus-visible, .emergency-local-content select:focus-visible, .emergency-local-access summary:focus-visible { outline: 3px solid #80b5fb; outline-offset: 2px; }
+.emergency-step, .emergency-prerequisite { display: grid; gap: 10px; border: 1px solid #dbe7f3; background: #fff; border-radius: 10px; padding: 12px; min-width: 0; }
+.emergency-prerequisite > summary { padding: 4px 0; min-height: 40px; }
+.emergency-prerequisite > :not(summary) { margin-top: 10px; }
+.emergency-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.emergency-actions button { flex: 1 1 160px; }
+.emergency-message { padding: 12px; background: #edf8f5; border-radius: 8px; color: #16584a; overflow-wrap: anywhere; }
+.emergency-message.error { background: #fff2f3; color: #9a3545; }
+.settings-page > .emergency-local-access { margin: 12px 0 18px; }

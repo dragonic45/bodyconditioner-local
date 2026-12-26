@@ -1,0 +1,98 @@
+/* Auth tasks share the existing BC wordmark and type. Keep the current
+   decision and its explanation together at small desktop window sizes. */
+.social-login-panel .account-mail,
+.social-login-panel .account-storage-blocked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  color: #172e48;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.social-login-panel .account-mail :is(p,h3),
+.social-login-panel .account-storage-blocked p { margin: 0; line-height: 1.5; }
+.social-login-panel .account-mail h3,
+.social-login-panel .account-storage-blocked strong { font-size: 1.125rem; font-weight: 600; }
+.social-login-panel .account-mail .account-mail-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: .9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.social-login-panel .account-mail-address :is(span,time) { color: #405774; }
+.social-login-panel .account-mail [autocomplete="one-time-code"] {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .18em;
+  min-height: 48px;
+}
+.social-login-panel .account-mail[data-mail-state="failed"] [role="status"],
+.social-login-panel .account-mail[data-mail-state="exhausted"] [role="status"] { color: #992a25; }
+.social-login-panel .account-mail-help { font-size: .9375rem; color: #354c68; }
+.social-login-panel .account-mail-help summary {
+  color: #154b83;
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 10px 0;
+}
+.social-login-panel .account-mail-help p + p { margin-top: 8px; }
+.social-login-panel .account-support-progress { overflow-wrap: anywhere; min-width: 0; }
+.social-login-panel .account-mail .account-mail-resend { font-variant-numeric: tabular-nums; }
+.social-login-panel .account-mail .account-mail-resend:disabled { opacity: 1; color: #465b74; background: #f0f3f7; }
+.social-login-panel .account-mail :is(button,input,summary):focus-visible,
+.social-login-panel .account-support-progress summary:focus-visible,
+.social-login-panel .account-storage-blocked button:focus-visible { outline: 3px solid #1863bb; outline-offset: 3px; }
+.social-login-panel .account-storage-blocked button {
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid #1355bc;
+  color: #fff;
+  background: #1355bc;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+}
+.first-run-common-account .social-login-panel[data-step] .social-login-progress {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-top: 0;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.first-run-common-account .social-login-panel .social-login-progress .account-journey-done {
+  font-size: .875rem;
+  font-weight: 600;
+  color: #17528c;
+}
+.first-run-common-account .social-login-panel .social-login-progress .social-login-step-status {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.5;
+  min-height: 0;
+}
+.first-run-common-account .social-login-panel .social-login-progress .social-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  border-top: 1px solid #d2dce8;
+  padding: 12px 0 0;
+}
+.first-run-common-account .social-login-actions:empty { display: none; }
+.first-run-common-account .social-login-panel .social-login-progress .social-login-actions button {
+  flex: 1 1 auto;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+  min-width: 0;
+}
+.first-run-common-account .social-login-panel .social-login-error { margin: 0; }
+.first-run-common-account .social-login-panel .social-login-error[role="alert"] { line-height: 1.55; }
+.first-run-common-account .social-login-panel .social-login-email input[aria-invalid=true] { border-color: #ad3730; }

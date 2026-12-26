@@ -1,0 +1,31 @@
+.central-email-entry { box-sizing: border-box; width: 100%; max-width: 760px; padding: 18px; border: 1px solid #c6d4e4; border-radius: 10px; background: #fff; color: #1d2a39; overflow-wrap: anywhere; container-type: inline-size; }
+.central-email-entry h3 { margin: 0 0 14px; color: #173e70; }
+.central-email-entry p { line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.central-email-entry > form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); align-items: end; gap: 14px; margin: 16px 0; }
+.central-email-entry form > :is(p, fieldset) { grid-column: 1 / -1; }
+.central-email-entry form > label { display: grid; gap: 7px; font-weight: 600; min-width: 0; }
+.central-email-entry input:not([type=radio], [type=checkbox]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 9px 10px; border: 1px solid #8c9aab; border-radius: 6px; color: #172b44; background: #fff; font: inherit; }
+.central-email-entry button, .central-email-recovery > button { box-sizing: border-box; max-width: 100%; padding: 10px 14px; min-height: 44px; border: 1px solid #8795a6; border-radius: 6px; color: #173a61; background: #f4f5f7; font: inherit; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
+.central-email-entry > button, .central-email-notice > button, .central-email-recovery > button { margin: 8px 8px 0 0; }
+.central-email-entry button.primary-button { background: #1757a8; border-color: #1757a8; color: #fff; transition: none; }
+.central-email-entry button:disabled { background: #edf0f3; color: #536379; border-color: #c4cbd3; cursor: default; opacity: 1; box-shadow: none; }
+.central-email-entry :is(button, input):focus-visible { outline: 3px solid #2869b6; outline-offset: 2px; }
+.central-email-entry [role=alert] { padding: 10px 12px; border-left: 3px solid #b02a34; color: #8b1d27; background: #fff5f5; }
+.central-email-entry progress { max-width: 130px; vertical-align: middle; margin-right: 8px; }
+.central-email-notice { padding: 10px 12px; margin: 12px 0; background: #eff5fc; border-radius: 6px; color: #173e70; }
+.central-email-notice p, .central-email-resend p, .central-email-back-hint { margin: 4px 0; }
+.central-email-resend, .central-email-back-hint { color: #435973; font-size: .94em; }
+.central-email-resend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 12px 0; }
+.central-email-resend p { flex: 1 1 16em; }
+.central-email-entry .central-email-hint { color: #8b1d27; }
+.central-email-accounts { margin: 16px 0; border: 1px solid #b6c0cc; padding: 12px; }
+.central-email-accounts label { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 10px 0; font-weight: 400; }
+.central-email-entry .central-email-accounts input[type=radio] { width: 18px; height: 18px; min-height: 0; flex: 0 0 18px; }
+@container (max-width: 34em) {
+  .store-self-registration.central-email-entry > form { grid-template-columns: minmax(0, 1fr); }
+  .central-email-entry button { width: 100%; margin-right: 0; }
+}
+@media (max-width: 600px) {
+  .central-email-entry { padding: 12px; }
+  .central-email-recovery > button { width: 100%; margin-right: 0; }
+}

@@ -1,0 +1,40 @@
+.staff-private-connection {
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #c2d5e9;
+  border-radius: 12px;
+  background: #f5f9fd;
+  color: #17344f;
+  overflow-wrap: anywhere;
+}
+
+.staff-private-connection > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.staff-private-connection > header svg { flex: none; color: #0b55d4; }
+.staff-private-connection h2 { margin: 0; font-size: 1.05rem; }
+.staff-private-connection p { margin: 0; line-height: 1.5; }
+.staff-private-connection .staff-private-state { font-weight: 700; }
+
+.staff-private-connection button:focus-visible {
+  outline: 3px solid #0b55d4;
+  outline-offset: 2px;
+}
+
+.staff-private-connection button { min-height: 44px; }
+
+.staff-private-help > summary {
+  box-sizing: border-box;
+  padding: 12px 4px;
+  min-height: 44px;
+  cursor: pointer;
+  color: #124c9e;
+}
+
+.staff-private-help > p { margin: 0 4px 8px; }

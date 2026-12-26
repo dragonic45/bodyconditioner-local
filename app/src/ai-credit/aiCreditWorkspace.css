@@ -1,0 +1,58 @@
+.ai-credit-workspace { color: #172d43; background: #fff; padding: 16px; min-width: 0; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 14px; }
+.ai-credit-workspace * { box-sizing: border-box; }
+.ai-credit-hq-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border-block: 1px solid #c8d0d8; padding: 16px 0; }
+.ai-credit-workspace h1 { font-size: 20px; margin: 0 auto 0 0; }
+.ai-credit-workspace h2 { font-size: 17px; margin: 0 0 12px; }
+.ai-credit-workspace h3 { font-size: 15px; margin: 0 0 8px; }
+.ai-credit-workspace button, .ai-credit-workspace select { font: inherit; color: #172d43; background: #fff; border: 1px solid #8494a3; border-radius: 3px; min-height: 36px; padding: 6px 11px; cursor: pointer; }
+.ai-credit-workspace button:hover:not(:disabled) { background: #edf2f7; }
+.ai-credit-workspace button:disabled { color: #687583; background: #f1f3f5; cursor: default; }
+.ai-credit-workspace :focus-visible { outline: 3px solid #245dbc; outline-offset: 2px; }
+.ai-credit-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #aeb8c2; padding-bottom: 10px; }
+.ai-credit-badge { font-size: 12px; color: #4b5968; }
+.ai-credit-intro { color: #526170; margin: 12px 0; line-height: 1.7; }
+.ai-credit-balances { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #b6c0ca; margin: 0 0 18px; }
+.ai-credit-balances > div { padding: 12px 16px; border-right: 1px solid #c8d0d8; min-width: 0; }
+.ai-credit-balances > div:last-child { border: 0; }
+.ai-credit-balances dt { color: #526170; font-size: 13px; }
+.ai-credit-balances dd { margin: 7px 0 0; font-size: 25px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ai-credit-balances small { font-size: 12px; }
+.ai-credit-body { display: grid; grid-template-columns: minmax(320px, .8fr) minmax(0, 1.2fr); gap: 24px; min-height: 410px; }
+.ai-credit-request { min-width: 0; }
+.ai-credit-history { min-width: 0; }
+.ai-credit-sales { padding: 14px 0; border-block: 1px solid #d1d7de; line-height: 1.8; }
+.ai-credit-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.ai-credit-actions label { display: grid; gap: 6px; }
+.ai-credit-workspace .ai-credit-primary { background: #174f87; border-color: #174f87; color: #fff; }
+.ai-credit-workspace .ai-credit-primary:hover:not(:disabled) { background: #0d3c6b; }
+.ai-credit-workspace .ai-credit-primary:disabled { background: #eef1f4; border-color: #bac4ce; color: #687583; }
+.ai-credit-tabs { display: flex; gap: 4px; border-bottom: 1px solid #aab5c0; }
+.ai-credit-tabs button { border-bottom: 0; border-radius: 3px 3px 0 0; }
+.ai-credit-tabs button[aria-pressed="true"] { background: #e9edf2; font-weight: 700; }
+.ai-credit-table-scroll { max-height: 410px; overflow: auto; margin-top: 8px; }
+.ai-credit-workspace table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ai-credit-workspace caption { text-align: left; padding: 8px 0; font-weight: 600; }
+.ai-credit-workspace td, .ai-credit-workspace th { text-align: left; padding: 9px 8px; border-bottom: 1px solid #d3dae1; }
+.ai-credit-workspace th { position: sticky; top: 0; background: #f1f3f5; color: #243b50; }
+.ai-credit-workspace td button { white-space: nowrap; }
+.ai-credit-empty { padding: 24px 8px; color: #536170; }
+.ai-credit-result { margin-top: 22px; border-left: 3px solid #365d84; padding: 12px 15px; background: #f7f8fa; line-height: 1.85; }
+.ai-credit-result p { margin: 0 0 8px; white-space: pre-line; }
+.ai-credit-result small { color: #536170; }
+.ai-credit-notes { border-top: 1px solid #bcc6cf; margin-top: 16px; padding-top: 12px; color: #526170; line-height: 1.75; }
+.ai-credit-notes summary { cursor: pointer; color: #243b50; }
+.ai-credit-error { border: 1px solid #b66464; padding: 12px; color: #8b2222; }
+.ai-credit-progress { display: flex; gap: 12px; align-items: center; padding: 12px 0; color: #28496c; }
+.ai-credit-progress progress { max-width: 130px; accent-color: #174f87; }
+@media (max-width: 1100px) {
+  .ai-credit-hq-prices { grid-template-columns: 1fr; }
+  .ai-credit-body { grid-template-columns: 1fr; min-height: 0; }
+  .ai-credit-table-scroll { max-height: 360px; }
+}
+@media (max-width: 680px) {
+  .ai-credit-workspace { padding: 12px; }
+  .ai-credit-balances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-credit-balances > div { border-bottom: 1px solid #c8d0d8; padding: 10px; }
+  .ai-credit-workspace button, .ai-credit-workspace select { min-height: 44px; }
+  .ai-credit-workspace table { min-width: 530px; }
+}

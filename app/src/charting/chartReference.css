@@ -1,0 +1,57 @@
+.dn-reading-layout { display: contents; }
+.chart-document:not(.dn-mobile) .dn-reading-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; flex: 1; }
+.chart-document:not(.dn-mobile) .dn-reading-layout.has-reference { grid-template-columns: minmax(0, 1fr) minmax(280px, 35%); }
+.dn-reading-layout > .dn-main { min-width: 0; }
+.chart-document.dn-pc-compact .dc-workspace > .dn-error { position: static; flex: none; margin: 0; max-height: 25vh; overflow: auto; }
+.dn-reference { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid #aeb8c5; background: #fafafa; color: #202a36; }
+.dn-reference > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; background: #f0f1f3; border-bottom: 1px solid #c5ced9; font-size: 13px; }
+.dn-reference > header button { min-height: 32px; min-width: 32px; padding: 4px; }
+.dn-reference > label { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px 10px; font-size: 12px; }
+.dn-reference select { min-width: 0; width: 100%; min-height: 32px; padding: 3px; color: #202a36; background: #fff; border: 1px solid #98a4b3; }
+.dn-reference-body { min-height: 0; overflow: auto; padding: 0 12px 16px; overscroll-behavior: contain; }
+.dn-reference-meta { font-size: 12px; line-height: 1.6; color: #526071; margin: 4px 0 12px; }
+.dn-reference .dn-originals > section { padding: 4px 0; border-left: 0; }
+.dn-reference .dc-saved-drawing { height: 340px; min-height: 220px; }
+
+.chart-document.dn-pc-compact .dn-reading-layout.has-workbench-rail {
+  --chart-dock-width: 0px;
+  grid-template-columns: minmax(0, 1fr) 28px var(--chart-dock-width);
+  transition: grid-template-columns 230ms ease;
+}
+.chart-document.dn-pc-compact .dn-reading-layout.has-workbench-rail[data-panel="open"] { --chart-dock-width: clamp(284px, 35%, 410px); }
+.dn-workbench-dock {
+  min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid #cbdbea; border-radius: 10px 0 0 10px;
+  opacity: 0; visibility: hidden;
+  transition: opacity 180ms ease, visibility 0s linear 230ms;
+}
+.has-workbench-rail[data-panel="open"] > .dn-workbench-dock {
+  opacity: 1; visibility: visible; transition-delay: 0s;
+}
+.dn-workbench-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid #d5e3f0; }
+.dn-workbench-tabs button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  padding: 5px 6px; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  background: #fff; color: #345775; font: inherit; font-size: 13px; font-weight: 650;
+}
+.dn-workbench-tabs button[aria-selected="true"] { color: #0d4c8e; border-bottom-color: #2068ae; background: #eaf3fd; }
+.dn-workbench-tabs button:focus-visible { outline: 2px solid #1767aa; outline-offset: -3px; }
+.dn-workbench-dock > [role="tabpanel"]:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.dn-workbench-dock > [hidden] { display: none; }
+.dn-workbench-dock .dn-reference { border: 0; flex: 1; }
+.dn-workbench-caption { overflow: auto; padding: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .chart-document.dn-pc-compact .dn-reading-layout.has-workbench-rail, .dn-workbench-dock { transition: none; }
+}
+.chart-document .dn-pin-reference { font-size: 12px; padding: 4px 8px; min-height: 30px; margin: 2px 0 6px; border-color: #b4becb; }
+.tl-writing-templates { padding: 8px 0; border-block: 1px solid #c5ced9; }
+.tl-writing-templates summary { cursor: pointer; min-height: 32px; font-weight: 600; }
+@media (max-width: 999px) {
+  .chart-document:not(.dn-mobile) .dn-reading-layout.has-reference { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(150px, 38%); }
+  .dn-reference { border-left: 0; border-top: 1px solid #aeb8c5; }
+  .dn-reference > label { flex-wrap: nowrap; padding-block: 4px; white-space: nowrap; }
+  .dn-reference select { flex: 1; }
+}
+@media (pointer: coarse) {
+  .chart-document .dn-pin-reference, .dn-reference > header button, .dn-reference select { min-height: 44px; }
+}

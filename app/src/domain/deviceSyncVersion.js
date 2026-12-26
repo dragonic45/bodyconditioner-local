@@ -1,0 +1,1 @@
+export const DEVICE_SYNC_CONTRACT_VERSION = 1;

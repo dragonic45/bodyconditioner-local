@@ -1,0 +1,97 @@
+.customer-survey-calendar {
+  align-self: start;
+  min-inline-size: 0;
+  padding: 12px;
+  border: 1px solid #c4d5e7;
+  border-radius: 12px;
+  background: #fff;
+  color: #173454;
+}
+.customer-survey-calendar > header,
+.survey-calendar-period,
+.survey-calendar-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.customer-survey-calendar h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 1rem;
+}
+.customer-survey-calendar button:focus-visible {
+  outline: 2px solid #1261bd;
+  outline-offset: 1px;
+}
+.staff-app .customer-survey-calendar :is(.survey-calendar-today, .icon-button) {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 3px 7px;
+  font-size: .79rem;
+  line-height: 1.15;
+}
+.survey-calendar-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 8px 0; padding: 2px; background: #edf3fa; border-radius: 8px; }
+.staff-app .customer-survey-calendar .survey-calendar-modes button { min-height: 30px; padding: 4px; border: 1px solid transparent; background: transparent; box-shadow: none; color: #425976; font-size: .83rem; }
+.staff-app .customer-survey-calendar .survey-calendar-modes button[aria-pressed="true"] { background: #fff; border-color: #acc3e2; color: #0758ad; }
+.survey-calendar-period { padding: 3px 0 8px; }
+.survey-calendar-period > div { display: grid; justify-items: center; gap: 1px; }
+.survey-calendar-period strong { color: #163b63; font-size: .91rem; }
+.survey-calendar-period small { color: #48637e; font-size: .75rem; }
+.survey-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px 3px;
+}
+.survey-calendar-weekday { padding-block-end: 2px; text-align: center; font-size: .75rem; color: #496079; }
+.staff-app .customer-survey-calendar .survey-calendar-day {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 35px;
+  padding: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #f6f8fb;
+  box-shadow: none;
+  color: #173454;
+  font-size: .81rem;
+  line-height: 1.1;
+}
+.staff-app .customer-survey-calendar .survey-calendar-day.has-intakes { background: #e0eeff; color: #124e95; font-weight: 700; }
+.staff-app .customer-survey-calendar .survey-calendar-day.is-today { border-color: #6a99d4; font-weight: 750; }
+.staff-app .customer-survey-calendar .survey-calendar-day[aria-pressed="true"] { background: #eaf3ff; border-color: #1665b7; color: #124e95; }
+.staff-app .customer-survey-calendar .survey-calendar-day:hover:not(:disabled) { background: #dcecff; border-color: #7ba6d7; }
+.survey-calendar-weekday.is-sunday,
+.staff-app .customer-survey-calendar .survey-calendar-day.is-sunday > span { color: #9e2d3a; }
+.survey-calendar-count { color: #0d4d99; font-size: .68rem; font-weight: 750; white-space: nowrap; }
+.survey-calendar-week { display: grid; gap: 3px; }
+.staff-app .customer-survey-calendar .survey-calendar-week .survey-calendar-day { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 33px; padding: 5px 8px; }
+.survey-calendar-week .survey-calendar-count { background: #fff; border-radius: 5px; padding: 3px 6px; }
+.survey-calendar-no-count { color: #53647a; font-weight: 500; }
+.survey-calendar-selection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #e0e9f3; }
+.survey-calendar-selection p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; margin: 0; font-size: .78rem; color: #425b74; }
+.survey-calendar-selection strong { color: #173d68; }
+.staff-app .customer-survey-calendar .survey-calendar-open { min-height: 31px; padding: 3px 8px; color: #0b559b; border-color: #a9c4e3; background: #edf5ff; font-size: .78rem; }
+.customer-survey-calendar .survey-calendar-error { margin: 8px 0 0; overflow-wrap: anywhere; font-size: .8rem; color: #982d39; }
+.customer-directory-page.customers-page .customer-layout.has-survey-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(225px, 270px);
+  gap: 12px;
+}
+.customer-visit-shortcuts { display: grid; gap: 7px; margin: 0 0 12px; padding: 0; list-style: none; }
+.customer-visit-shortcuts > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border: 1px solid #cbd9e9; border-radius: 9px; padding: 8px 12px; }
+.customer-visit-shortcuts small { display: block; font-weight: 500; }
+.customer-visit-shortcuts .chart-utility-actions { display: flex; gap: 6px; }
+.customer-directory-page .chart-utility-dialog .customer-directory-summary { margin: 0; width: 100%; }
+.customer-directory-page .chart-utility-dialog .customer-summary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.customer-directory-page .chart-utility-dialog .customer-summary-actions > button { grid-column: auto; width: 100%; }
+.customer-directory-page .chart-utility-dialog .customer-summary-actions > button:only-child { grid-column: 1 / -1; }
+.customer-survey-refresh { display: flex; align-items: center; gap: 9px; }
+@media (max-width: 750px) {
+  .customer-directory-page.customers-page .customer-layout.has-survey-calendar { grid-template-columns: minmax(0, 1fr); }
+  .customer-survey-calendar { max-inline-size: 27rem; }
+}

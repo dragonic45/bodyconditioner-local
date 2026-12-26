@@ -1,0 +1,41 @@
+.mobile-practice-start, .mobile-mode-settings, .mobile-mode-info button, .mobile-practice button {
+  min-height: 44px; border: 1px solid #a9bfd7; border-radius: 9px;
+  padding: 8px 12px; font: inherit; color: #173b61; background: white;
+}
+.mobile-practice-start, .mobile-mode-info .mobile-practice-start {
+  color: #124f9a; background: #eef6ff; border-color: #8eb5de; font-weight: 700;
+}
+.mobile-mode-info, .mobile-practice { display: grid; gap: 12px; color: #1a3959; line-height: 1.55; }
+.mobile-mode-info p, .mobile-practice p { margin: 0; overflow-wrap: anywhere; }
+.mobile-practice p, .mobile-practice small { font-size: .9rem; color: #445e79; }
+.mobile-handoff-actions { display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 16px); }
+.mobile-handoff-actions button { flex: 1 1 auto; }
+.mobile-practice { grid-template-columns: minmax(0, 1fr); }
+.mobile-practice .practice-options, .mobile-practice .tl-format {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; height: auto; overflow: visible;
+}
+.mobile-practice .practice-options button { flex: 1; min-width: max-content; }
+.mobile-practice .tl-format button { display: inline-grid; place-items: center; min-width: 40px; padding: 6px; }
+.mobile-practice .tl-format select, .mobile-practice .tl-format input { min-height: 40px; font-size: 16px; }
+.mobile-practice .tl-format input { width: 52px; }
+.mobile-practice .dn-editor-tools, .mobile-practice .tl-editor-frame { display: grid; gap: 10px; min-width: 0; height: auto; }
+.mobile-practice .tl-editor {
+  padding: 12px; border: 1px solid #a9bfd7; border-radius: 8px; min-height: 24dvh;
+  max-height: 42dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.mobile-practice button[aria-pressed=true], .mobile-mode-info .primary-button {
+  background: #1659aa; color: white; border-color: #1659aa;
+}
+.mobile-practice button:disabled { opacity: .55; }
+.mobile-practice .dc-drawing-viewport { height: clamp(260px, 43dvh, 520px); overflow: auto; border: 1px solid #d3dfec; border-radius: 8px; }
+.mobile-practice .dc-image-scroll { display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+.mobile-practice .dc-image-plane { position: relative; }
+.mobile-practice .dc-image-plane > img { display: block; width: 100%; height: 100%; pointer-events: none; filter: grayscale(1); }
+.mobile-practice .chart-drawing-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+@media (max-width: 600px) {
+  .mobile-handoff-actions { max-width: 100%; }
+  .mobile-handoff-actions button { width: auto; }
+}
+@media print {
+  .mobile-practice, .mobile-mode-info { display: none !important; }
+}

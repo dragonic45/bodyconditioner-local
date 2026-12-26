@@ -1,0 +1,183 @@
+/* A: stable light shell. B: customer context. C: room for the authored chart.
+   PC presentation only; storage, grants, sync and mobile screens keep their contracts. */
+@media (min-width:840px) {
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace {
+    --pc-ink:#1c3049;
+    --pc-muted:#53657b;
+    --pc-line:#cbd5e1;
+    --pc-ground:#f5f7fa;
+    --pc-paper:#fff;
+    --pc-soft:#edf4ff;
+    --pc-control-line:#9baec4;
+    --pc-radius:8px;
+    font-size:14px;
+  }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.nav-compact):not(.touch-navigation) {
+    grid-template-columns:clamp(160px,14vw,208px) minmax(0,1fr);
+  }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-sidebar {
+    background:#fff;
+    border-right:1px solid var(--pc-line);
+    padding:8px;
+    grid-template-rows:76px minmax(0,1fr) auto;
+  }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-nav-heading { align-items:center; gap:4px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .brand-monogram { position:relative; overflow:hidden; min-width:0; width:132px; height:72px; padding:0; margin:0; border:0; background:#fff; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .pc-brand-logo { position:absolute; top:-18px; left:0; display:block; width:100%; height:112px; object-fit:contain; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-nav-group { gap:4px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-nav-group-label { display:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-nav-group+.staff-nav-group { margin-top:8px; padding-top:8px; border-top:1px solid var(--pc-line); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-sidebar nav button {
+    min-height:44px; padding:8px 12px; gap:12px; border-radius:8px;
+    font-size:14px; font-weight:500; color:var(--pc-ink); box-shadow:none;
+  }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-sidebar nav button svg { width:20px; height:20px; flex:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-sidebar nav button,
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-sidebar nav button span { text-decoration:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-sidebar nav button.active {
+    background:var(--pc-soft); color:var(--store-link,#174a91);
+    box-shadow:inset 3px 0 var(--store-accent,#155bd7); font-weight:600;
+  }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .sidebar-bottom { padding-top:8px; border-top:1px solid var(--pc-line); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-identity-button { background:#f8fafc; border:1px solid var(--pc-line); border-radius:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.nav-compact .brand-monogram { width:48px; height:44px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.nav-compact .pc-brand-logo { position:static; width:100%; height:100%; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.nav-compact .staff-sidebar { grid-template-rows:76px minmax(0,1fr) auto; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.nav-compact:not(.nav-preview) .staff-sidebar nav button { padding:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.nav-compact.nav-preview .staff-sidebar nav button { padding-inline:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .pc-global-navigation { background:#fff; border-bottom:1px solid var(--pc-line); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .pc-global-location strong { color:var(--pc-ink); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-main { display:flex; flex-direction:column; background:#fff; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-main>.workspace-page,
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-main>div:has(>.workspace-page) { flex:1; min-height:0; overflow:auto; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-main>.workspace-page { padding:16px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .staff-main>.chart-document { flex:1; min-height:0; height:auto; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.has-customer-workbar .staff-main>.customer-quick-switch,
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.has-customer-workbar .staff-main>.customer-workflow-strip { display:none; }
+  .pc-customer-workbar {
+    display:flex; align-items:center; justify-content:space-between; flex:none;
+    min-height:52px; gap:8px 16px; padding:8px 12px; border-bottom:1px solid var(--pc-line);
+    background:#fff; color:var(--pc-ink); z-index:4;
+  }
+  .pc-customer-context { display:flex; align-items:center; flex:0 1 auto; gap:12px; min-width:0; }
+  .pc-customer-context .customer-quick-switch { flex:none; border:0; margin:0; padding:0; background:transparent; }
+  .pc-customer-context .customer-quick-switch>button { max-width:220px; min-height:36px; border:1px solid var(--pc-control-line); border-radius:8px; padding:6px 10px; font-size:14px; background:#fff; color:var(--pc-ink); }
+  .pc-customer-contact { white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--pc-muted); }
+  .pc-customer-workbar nav { display:flex; align-items:center; gap:4px; flex:none; }
+  .pc-customer-workbar nav button {
+    min-height:36px; padding:6px 12px; border:1px solid transparent; border-radius:8px;
+    background:transparent; color:var(--pc-muted); font:inherit; font-weight:500;
+    white-space:nowrap; transition:background-color 120ms ease,color 120ms ease;
+  }
+  .pc-customer-workbar nav button:hover:not(:disabled) { background:#f1f5f9; color:var(--pc-ink); }
+  .pc-customer-workbar nav button[aria-current=page] { background:var(--store-accent,#155bd7); border-color:var(--store-accent,#155bd7); color:var(--store-on-accent,#fff); box-shadow:0 1px 3px #173b681a; }
+  .pc-customer-workbar :is(button,input):focus-visible { outline:2px solid var(--store-accent,#155bd7); outline-offset:2px; }
+  .pc-customer-workbar nav button:disabled { color:#68778b; cursor:default; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .workspace-menu-strip { min-height:0; flex:none; padding:2px 12px; background:#f8fafc; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-portal-entry { flex:none; min-height:0; padding:4px 12px; gap:8px; border-bottom:1px solid var(--pc-line); background:#fff; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-portal-entry button { min-height:32px; padding:4px 8px; border-radius:8px; font-size:13px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .page-header h1 { font-size:22px; font-weight:600; letter-spacing:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .page-header .eyebrow { display:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .workspace-page :is(.primary-button,.secondary-button),
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .chart-document button { border-radius:8px; font-family:inherit; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .workspace-page button,
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .chart-document button { transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .workspace-page button svg { flex:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .data-table :is(th,td) { padding:12px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .data-table th { background:#f3f6fa; color:var(--pc-muted); font-weight:500; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .data-table td { border-color:#e0e6ee; }
+
+  /* One customer bar; chart commands stay directly beside their working area. */
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dc-workspace { --pc-chart-bar-height:clamp(32px,4.4dvh,40px); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-pc-toolbar { background:#f8fafc; border-color:var(--pc-line); padding-inline:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .pc-chart-context-label { display:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .chart-document.dn-pc-compact .dn-pc-toolbar button { border-radius:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-toolbar .dc-mode button[aria-pressed=true] { background:var(--pc-soft); color:var(--store-link,#174a91); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .chart-document .dn-reading-layout { flex:1; min-height:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .chart-document .dn-main { min-height:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-record-meta { color:var(--pc-muted); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-record { border-radius:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dc-drawing-tools button { min-height:34px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-together .dn-drawing-pane .dc-drawing-viewport { min-height:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-together .dn-editor-frame .tl-editor { min-height:clamp(220px,44dvh,420px); background:#fff; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dc-image-options { padding:6px 8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-drawing-panes.is-front-back { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-drawing-pane>header { padding:6px 8px; background:#fff; border-bottom:1px solid var(--pc-line); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-drawing-pane>header h3 { font-size:13px; font-weight:500; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-drawing-panes.is-front-back>.dn-drawing-pane>header { display:flex; min-height:28px; height:28px; padding:4px 12px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-drawing-panes.is-front-back>.dn-drawing-pane>header small { display:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dc-image-scroll { align-items:start; justify-items:center; }
+
+  /* Simple money summary and visits; advanced operations remain available. */
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-heading { margin:12px 0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.has-customer-workbar .customer-ledger-picker { display:none; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-totals { gap:0; border:1px solid var(--pc-line); border-radius:10px; overflow:hidden; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-totals>div { padding:14px 16px; gap:4px; background:#fff; border:0; border-right:1px solid var(--pc-line); border-radius:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-totals>.customer-ledger-entry-cell { padding:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-totals>div:last-child { border-right:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-totals strong { font-size:22px; font-weight:600; color:var(--pc-ink); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-totals small { color:var(--pc-muted); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.has-customer-workbar .customer-ledger-totals>div:not(.customer-ledger-entry-cell) { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:14px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace.has-customer-workbar .customer-ledger-totals small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-table { border:1px solid var(--pc-line); border-radius:10px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-table caption { padding:10px 12px; font-size:14px; font-weight:500; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-table :is(th,td) { padding:12px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-table th { background:#f3f6fa; font-weight:500; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-table td:nth-child(n+3):nth-child(-n+6) { text-align:right; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .customer-ledger-actions { gap:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace :is(.customer-ledger-dialog,.appointment-editor) { border:1px solid var(--pc-line); border-radius:12px; box-shadow:0 16px 48px #19304c29; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .cash-ledger-topbar { padding-bottom:8px; gap:8px; }
+
+  /* The schedule starts near its controls instead of below a large title band. */
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointments-page { padding:12px 16px; gap:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-toolbar { padding:0 0 8px; gap:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-subtoolbar { gap:8px; padding:0 0 8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-period-title strong { font-size:17px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-period-title p { margin:4px 0 0; font-size:12px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-display-controls { gap:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-layout { min-height:0; flex:1; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .appointment-calendar-region { border:1px solid var(--pc-line); border-radius:10px; overflow:hidden; }
+
+  /* Existing store-specific order, drag handlers, poster settings and grants stay. */
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-catalog-tools { gap:8px 12px; margin-bottom:12px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-toolbar { align-items:center; gap:12px; padding:8px 0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-permission-note { margin:0 0 8px; font-size:13px; color:var(--pc-muted); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-list { border:1px solid var(--pc-line); border-radius:10px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-list { display:block; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-row { margin:0; padding:14px 16px; gap:16px; background:#fff; border:0; border-bottom:1px solid var(--pc-line); border-radius:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-row:last-child { border-bottom:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-row:hover { background:#f8fafc; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-identity { grid-template-columns:18px auto minmax(0,1fr); gap:12px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-identity:has(.program-drag-handle) { grid-template-columns:28px 18px auto minmax(0,1fr); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-display-order { flex:none; min-width:18px; text-align:right; font-variant-numeric:tabular-nums; color:var(--pc-muted); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-identity h2 { font-size:16px; font-weight:600; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-facts { font-variant-numeric:tabular-nums; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-drag-handle { border:1px solid transparent; background:transparent; color:var(--pc-muted); border-radius:6px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-drag-handle:focus-visible { outline:2px solid var(--store-accent,#155bd7); }
+}
+@media (min-width:1100px) {
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-main.dn-together { grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-together>.dn-document { grid-column:2; grid-row:1; padding:12px 16px 48px; border-left:1px solid var(--pc-line); }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-together>.tl-image-panel { grid-column:1; grid-row:1; border-left:0; overflow:hidden; display:flex; flex-direction:column; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-together .dn-image-body { flex:1; min-height:0; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-together .dn-drawing-editor { flex:1; min-height:0; height:100%; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .dn-pc-compact .dn-together .dc-drawing-workspace { flex:1; min-height:0; height:auto; }
+}
+@media (min-width:840px) and (max-width:1150px) {
+  .pc-customer-workbar { flex-wrap:wrap; gap:4px 12px; padding-block:6px; }
+  .pc-customer-workbar nav { margin-left:auto; }
+  .pc-customer-workbar nav button { padding-inline:8px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace .program-compact-row { padding:12px; gap:12px; }
+}
+/* On short mouse-driven PC windows, reclaim gaps without shrinking touch targets. */
+@media (min-width:840px) and (max-height:800px) and (hover:hover) and (pointer:fine) {
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.touch-navigation) .staff-sidebar { grid-template-rows:64px minmax(0,1fr) auto; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.touch-navigation):not(.nav-compact) .brand-monogram { height:56px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.touch-navigation):not(.nav-compact) .pc-brand-logo { top:-16px; height:88px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.touch-navigation) .staff-sidebar nav,
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.touch-navigation) .staff-nav-group { gap:2px; }
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace:not(.touch-navigation) .staff-nav-group+.staff-nav-group { margin-top:4px; padding-top:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .staff-app.staff-app-v2.pc-navigation.pc-unified-workspace :is(button,input,summary),.pc-customer-workbar nav button { transition:none; }
+}

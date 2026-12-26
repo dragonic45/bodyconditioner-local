@@ -1,0 +1,273 @@
+/* Windows store sign-in. Keep this namespace out of tablet, field, HQ and public screens. */
+.store-access {
+  --access-ink:#112946;
+  --access-quiet:#516780;
+  --access-line:#d4e1f0;
+  --access-action:#1559d6;
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:flex;
+  flex-direction:column;
+  overflow:auto;
+  overscroll-behavior:contain;
+  font-family:"Noto Sans KR","Malgun Gothic",sans-serif;
+  color:var(--access-ink);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  background:#edf3fa;
+  padding:clamp(18px,5vh,56px) clamp(18px,5vw,80px);
+  scroll-padding-block:24px;
+}
+.store-access, .store-access *, .store-access *::before, .store-access *::after { box-sizing:border-box; }
+.store-access-layout {
+  display:grid;
+  grid-template-columns:minmax(292px, .8fr) minmax(0,1.2fr);
+  width:min(100%, 966px);
+  min-height:min(610px, calc(100dvh - 48px));
+  flex:none;
+  margin:auto;
+  border:1px solid #cfdded;
+  background:white;
+  border-radius:24px;
+  box-shadow:0 20px 55px -24px #20497930,0 4px 16px #20497909;
+}
+.store-access-identity {
+  align-self:start;
+  position:sticky;
+  top:0;
+  overflow:hidden;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  height:100%;
+  max-height:calc(100dvh - 40px);
+  min-height:410px;
+  background:linear-gradient(150deg,#f5fbff 5%,#e8f6ff 45%,#cdeaff);
+  border-radius:23px 0 0 23px;
+  isolation:isolate;
+}
+.store-access-identity header {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:clamp(24px,3vw,40px) 26px 12px;
+}
+.store-access-identity img { width:70px; height:50px; object-fit:cover; mix-blend-mode:multiply; }
+.store-access-identity strong { display:block; font-size:20px; line-height:1.4; letter-spacing:-.04em; }
+.store-access-identity span { display:block; margin-top:2px; font-size:14px; color:#496580; font-weight:500; }
+.store-access-art { display:block; width:100%; position:absolute; bottom:-1px; left:0; height:calc(100% - 92px); z-index:-1; }
+.store-access-device {
+  padding:52px 32px 30px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:white;
+  background:linear-gradient(transparent,#104891 65%,#103e82);
+}
+.store-access-device strong { font-size:16px; letter-spacing:-.02em; }
+.store-access-device svg { flex-shrink:0; }
+.store-access-device span { color:#d5ebff; font-size:13px; }
+.store-access-body {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:clamp(28px,5dvh,52px) clamp(28px,4vw,54px);
+}
+.store-access-body > .staff-login-screen.is-desktop,
+.store-access-body > .recent-login.recent-login--quick {
+  display:block;
+  position:static;
+  inset:auto;
+  z-index:auto;
+  min-height:0;
+  background:none;
+  padding:0;
+  overflow:visible;
+  width:100%;
+  max-width:480px;
+  margin:0 auto;
+  color:var(--access-ink);
+}
+.store-access-body .staff-login-screen.is-desktop > .staff-login-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+  gap:14px;
+  box-shadow:none;
+  border:0;
+  padding:0;
+  background:transparent;
+}
+.store-access-body .staff-login-card > * { min-width:0; }
+.store-access-body .staff-login-copy .staff-login-brand,
+.store-access-body .staff-login-copy .eyebrow,
+.store-access-body .staff-login-copy p { display:none; }
+.store-access[data-entry-screen=setup] .staff-login-copy {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+.store-access-body .staff-login-screen .staff-login-copy h1 {
+  margin:0;
+  color:var(--access-ink);
+  font-size:26px;
+  font-weight:700;
+  line-height:1.4;
+}
+.store-access :is(button, input, select, summary, a):focus-visible { outline:3px solid #2672e6; outline-offset:3px; }
+.store-access .staff-login-screen.is-desktop :is(input:not([type=checkbox]), select, button) { border-radius:10px; }
+.store-access .staff-login-screen.is-desktop .primary-button { color:#fff; background:#1559d6; border-color:#1559d6; }
+.store-access .staff-login-screen.is-desktop .primary-button:hover:not(:disabled) { background:#114dc0; }
+.store-access .staff-login-screen.is-desktop .primary-button:disabled { color:#466386; background:#e5eef9; border-color:transparent; opacity:1; }
+.store-access-footer {
+  border-top:1px solid var(--access-line);
+  padding-top:6px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:4px 12px;
+  align-items:baseline;
+}
+.store-access .store-access-footer .staff-login-help {
+  width:auto;
+  min-width:0;
+  margin:0;
+  border:0;
+  background:transparent;
+  padding:0;
+  color:var(--access-quiet);
+}
+.store-access .store-access-footer .staff-login-help[open] { width:100%; }
+.store-access .store-access-footer .staff-login-help summary,
+.store-access .staff-login-screen.is-desktop .store-access-footer .staff-login-exit,
+.store-access .staff-login-screen.is-desktop .staff-login-account-tools > .store-access-back {
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:7px;
+  background:transparent;
+  box-shadow:none;
+  border:0;
+  color:var(--access-quiet);
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
+  width:auto;
+  padding:4px 3px;
+  min-height:44px;
+  margin:0;
+}
+.store-access .store-access-footer > .staff-login-help summary::before { content:none; }
+.store-access .store-access-footer > .staff-login-help summary::marker { content:""; }
+.store-access .store-access-footer > button { margin-left:auto; }
+.store-access .store-access-footer :is(summary,button):hover:not(:disabled) { color:#114dc0; text-decoration:underline; }
+.store-access .staff-login-screen.is-desktop .staff-login-form { grid-template-columns:minmax(0,1fr); gap:12px; }
+.store-access .staff-login-screen.is-desktop .staff-login-unlock { padding:0; border:0; gap:10px; }
+.store-access .staff-login-screen.is-desktop .staff-login-list { max-height:154px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.store-access .staff-login-screen.is-desktop .staff-login-list button {
+  min-width:0;
+  padding:9px 12px;
+  gap:2px;
+  border-color:var(--access-line);
+  font-size:15px;
+  line-height:1.35;
+}
+.store-access .staff-login-screen.is-desktop .staff-login-list button.selected { color:#124ea7; border-color:#3f83ec; background:#f0f6ff; }
+.store-access .staff-login-screen.is-desktop .staff-login-list button span { line-height:1.35; color:var(--access-quiet); }
+.store-access .staff-login-screen.is-desktop .staff-login-account-tools { margin:0; display:flex; flex-wrap:wrap; gap:6px; }
+.store-access .staff-login-screen.is-desktop .staff-login-account-tools .store-access-back { color:var(--access-action); }
+.store-access .staff-login-screen.is-desktop .staff-pin-field input {
+  background:white;
+  border:1px solid #93afcc;
+  min-height:54px;
+  text-align:center;
+  padding:6px;
+  font-size:25px;
+  letter-spacing:.44em;
+}
+.store-access .staff-login-screen.is-desktop .staff-pin-field input::placeholder {
+  font-size:16px;
+  color:#50637e;
+  font-weight:400;
+  letter-spacing:normal;
+  opacity:1;
+}
+.store-access .staff-login-keyboard-help { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; font-size:14px; }
+.store-access .staff-login-keyboard-help button { min-height:42px; }
+.store-access .staff-login-submit { min-height:48px; }
+.store-access .staff-pin-effect { color:#485f7f; font-size:14px; line-height:1.55; margin:0; }
+.store-access-body .staff-login-screen.is-desktop .staff-login-support { grid-template-columns:minmax(0,1fr); }
+@media (max-width:1040px) {
+  .store-access { padding-inline:16px; }
+  .store-access-body { padding-inline:26px; }
+}
+@media (max-height:720px) {
+  .store-access { padding-block:14px; }
+  .store-access-body { padding-block:20px; }
+  .store-access-layout { min-height:min(556px, calc(100dvh - 28px)); }
+  .store-access-identity { max-height:calc(100dvh - 28px); }
+  .store-access-body .staff-login-screen.is-desktop > .staff-login-card { gap:10px; }
+  .store-access .staff-login-screen.is-desktop .staff-login-list { max-height:116px; }
+}
+@media (max-width:899px), (max-height:490px) {
+  .store-access { padding:12px; }
+  .store-access-layout { display:block; width:min(100%,552px); min-height:0; border-radius:18px; }
+  .store-access-identity { min-height:0; position:static; max-height:none; height:auto; border-radius:17px 17px 0 0; flex-direction:row; align-items:center; gap:8px; padding:14px 24px; }
+  .store-access-identity header { padding:0; gap:7px; }
+  .store-access-identity strong { font-size:17px; }
+  .store-access-identity header span { font-size:12px; }
+  .store-access-identity img { width:53px; height:38px; }
+  .store-access-art, .store-access-device svg, .store-access-device strong { display:none; }
+  .store-access-device { background:none; padding:0; }
+  .store-access-device span { color:#36628b; }
+  .store-access-body { padding:22px 26px 16px; }
+}
+@media (max-width:480px) {
+  .store-access { background:white; padding:0; }
+  .store-access-layout { margin:0 auto; border:0; }
+  .store-access-identity { border-radius:0; padding:14px 16px; }
+  .store-access-body { padding:20px 18px 16px; }
+  .store-access-identity img { width:47px; height:35px; }
+  .store-access .staff-login-screen.is-desktop .staff-login-list { grid-template-columns:minmax(0,1fr); }
+}
+@media (forced-colors:active) {
+  .store-access-art { display:none; }
+  .store-access .store-access-footer :is(button,summary) { outline:1px solid ButtonText; }
+}
+
+.store-access .store-access-body > .staff-login-screen.is-desktop.is-registered-credentials { padding:0; }
+.store-access[data-entry-screen=pin] .staff-login-screen.is-desktop > .staff-login-card:has(.store-pin-staff) {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+}
+.store-access[data-entry-screen=pin] .staff-login-card:has(.store-pin-staff) > * { grid-column:1 / -1; }
+.store-access[data-entry-screen=pin] .staff-login-card:has(.store-pin-staff) > .staff-login-copy { grid-column:1; }
+.store-access[data-entry-screen=pin] .staff-login-card:has(.store-pin-staff) > .staff-login-account-tools { grid-column:2; }
+.store-access .store-pin-staff { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; }
+.store-access .store-pin-staff label { display:grid; gap:6px; font-size:14px; font-weight:600; color:var(--access-ink); }
+.store-access .store-pin-staff select {
+  width:100%; min-width:0; color:var(--access-ink); border:1px solid #9fb6ce;
+  padding:0 12px; height:46px; font:inherit; font-size:16px; background-color:#fff; text-overflow:ellipsis;
+}
+.store-access .store-pin-staff p { grid-column:1 / -1; margin:0; color:#884513; line-height:1.45; font-size:14px; }
+.store-access .store-pin-staff button { min-height:46px; padding-inline:10px; }
+.store-access .store-access-footer:has(details[open]) > details { width:100%; flex-basis:100%; }
+.store-access .store-access-footer > details:not([open]) {
+  border:0; border-radius:0; background:transparent; box-shadow:none; padding:0; margin:0; color:var(--access-quiet);
+}
+.store-access .store-access-footer > details:not([open]) summary { color:var(--access-quiet); font-size:14px; padding-block:0; line-height:44px; font-weight:500; }
+@media (max-width:480px) {
+  .store-access .store-access-layout { border-radius:0; box-shadow:none; }
+  .store-access[data-entry-screen=pin] .staff-login-card:has(.store-pin-staff) .staff-login-copy h1 { font-size:21px; }
+  .store-access .store-pin-staff { gap:6px; }
+  .store-access .store-pin-staff select { font-size:14px; padding:0 5px; }
+  .store-access .store-pin-staff button { font-size:13px; padding-inline:7px; }
+}

@@ -1,0 +1,56 @@
+.chart-panel-rail {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  z-index: 2;
+}
+
+.chart-panel-rail > .chart-panel-toggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 68px;
+  padding: 0;
+  border: 1px solid #215b98;
+  border-inline-end: 0;
+  border-radius: 13px 0 0 13px;
+  background: linear-gradient(165deg, #286aa8, #164779);
+  color: #fff;
+  box-shadow: -3px 3px 8px #112f5324, inset 0 1px #ffffff29;
+  cursor: pointer;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.chart-panel-rail > .chart-panel-toggle:hover {
+  background: linear-gradient(165deg, #327fca, #185897);
+  box-shadow: -3px 4px 10px #113c6938, inset 0 1px #ffffff45;
+}
+
+.chart-panel-rail > .chart-panel-toggle:focus-visible {
+  outline: 2px solid #0a5daf;
+  outline-offset: 2px;
+}
+
+.chart-panel-toggle > span {
+  width: 8px;
+  height: 8px;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  margin-inline-start: 3px;
+  transform: rotate(-135deg);
+  transition: transform 210ms ease, margin-inline-start 210ms ease;
+}
+
+.chart-panel-toggle[aria-expanded="true"] > span {
+  margin-inline-start: -3px;
+  transform: rotate(45deg);
+}
+
+@media (pointer: coarse) {
+  .chart-panel-rail > .chart-panel-toggle { width: 44px; height: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-panel-rail > .chart-panel-toggle, .chart-panel-toggle > span { transition: none; }
+}

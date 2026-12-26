@@ -1,0 +1,32 @@
+.close-request-overlay { position: fixed; inset: 0; z-index: 180; background: #10263e66; display: grid; place-items: center; padding: 20px; }
+.close-request-overlay[hidden] { display: none; }
+.close-request-dialog { width: min(100%, 650px); max-height: min(90dvh, 850px); display: flex; flex-direction: column; background: var(--surface, #fff); border: 1px solid #dbe7f1; border-radius: 20px; box-shadow: 0 20px 70px #0b294030; color: #183750; overflow: hidden; }
+.close-request-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; border-bottom: 1px solid #e2eaf2; }
+.close-request-dialog h2, .close-request-dialog h3 { margin: 0; }
+.close-request-dialog p { margin: 8px 0; line-height: 1.6; }
+.close-request-dialog small { color: #527087; }
+.close-request-content { min-height: 0; overflow: auto; padding: 20px 24px; overscroll-behavior: contain; }
+.close-request-content form, .close-request-content label { display: grid; gap: 10px; }
+.close-request-content form { gap: 16px; }
+.close-request-content input, .close-request-content textarea { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #bfd1e3; border-radius: 8px; font: inherit; color: inherit; background: #fff; }
+.close-request-content textarea { resize: vertical; }
+.close-request-actions, .close-request-list-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.close-request-list-heading { margin-top: 24px; }
+.close-request-list { padding: 0; list-style: none; }
+.close-request-list li { padding: 14px 0; border-bottom: 1px solid #dce7f0; overflow-wrap: anywhere; }
+.close-request-list li > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.close-request-list li span { font-size: 12px; border-radius: 8px; padding: 4px 8px; background: #eef4f9; color: #456379; }
+.close-request-list .reviewed { background: #e8f6ef; color: #176347; }
+.daily-close-inbox { padding: 12px; margin: 12px 0; border-radius: 10px; background: #f0f6fc; }
+.daily-close-inbox > div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.daily-close-inbox button { min-height: 44px; }
+@media (max-width: 599px) {
+  .close-request-overlay { padding: 8px; }
+  .close-request-dialog { max-height: calc(100dvh - 16px); border-radius: 14px; }
+  .close-request-dialog > header, .close-request-content { padding: 16px; }
+  .close-request-actions .primary-button { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .close-request-dialog { animation: close-request-enter 160ms ease-out; }
+  @keyframes close-request-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}

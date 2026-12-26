@@ -1,0 +1,46 @@
+.manager-pin-recovery { max-width: 560px; width: 100%; margin: 12px auto; color: var(--ink, #163655); }
+.manager-pin-recovery header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.manager-pin-recovery h2 { margin: 4px 0 0; overflow-wrap: anywhere; }
+.manager-pin-recovery form { display: grid; gap: 16px; }
+.manager-pin-recovery p { line-height: 1.6; margin: 0 0 10px; }
+.manager-pin-recovery label { display: grid; gap: 8px; font-weight: 600; }
+.manager-pin-recovery input, .manager-pin-recovery select { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid #b9cce1; border-radius: 8px; background: white; color: inherit; font: inherit; }
+.manager-pin-recovery input[type="password"] { letter-spacing: .2em; }
+.manager-pin-recovery .pin-recovery-step { color: var(--brand, #155cc4); font-weight: 700; }
+.manager-pin-recovery details { margin-top: 20px; font-size: 13px; line-height: 1.6; }
+.manager-pin-recovery summary { cursor: pointer; padding-block: 10px; }
+.manager-pin-recovery .staff-login-error { margin-top: 16px; }
+.staff-pin-recovery-link { align-self: center; border: 0; background: transparent; color: var(--brand, #155cc4); padding: 12px 6px; cursor: pointer; font: inherit; }
+.staff-pin-recovery-note { margin: 0; color: #516b84; font-size: 13px; text-align: center; }
+.director-email-setup-card { flex-shrink: 0; margin: 16px 24px; padding: 18px 20px; background: #f1f7fe; border: 1px solid #bfd5ed; border-radius: 12px; color: #163655; }
+.director-email-setup-card h2 { margin: 6px 0; font-size: 18px; }
+.director-email-setup-card p { margin: 6px 0 12px; line-height: 1.6; }
+.director-email-setup-card small { display: block; margin-top: 10px; line-height: 1.6; }
+.director-email-setup-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.director-email-setup-card button { min-height: 44px; }
+@media (max-width: 600px) { .director-email-setup-card { margin: 12px; padding: 16px; } }
+.director-pin-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; border: 1px solid #c5d7e8; border-radius: 16px; background: #fff; color: var(--ink, #163655); overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 20px 70px #16365533; }
+.director-pin-dialog::backdrop { background: #16365566; }
+.director-pin-dialog .manager-pin-recovery { margin: 0; max-width: none; }
+.director-pin-dialog h2 { font-size: 21px; }
+.director-pin-dialog header { margin-bottom: 12px; align-items: flex-start; }
+.director-pin-dialog header button { flex-shrink: 0; }
+.director-pin-dialog button { min-height: 44px; }
+.director-pin-dialog .director-pin-person { color: #516b84; font-size: 14px; }
+.director-pin-steps { display: flex; justify-content: space-between; gap: 8px; list-style: none; margin: 18px 0 22px; padding: 0; font-size: 12px; color: #687e93; }
+.director-pin-steps li { display: flex; align-items: center; gap: 6px; }
+.director-pin-steps li span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; border: 1px solid #c5d7e8; }
+.director-pin-steps [aria-current="step"] { color: #155cc4; font-weight: 700; }
+.director-pin-steps [aria-current="step"] span { color: white; background: #155cc4; border-color: #155cc4; }
+.director-pin-steps .is-done span { background: #e8f5ed; color: #25694e; }
+.director-pin-email { display: grid; gap: 8px; margin-bottom: 16px; padding: 16px; border-radius: 10px; background: #f1f7fe; border: 1px solid #bfd5ed; }
+.director-pin-email span { color: #4c6c89; font-size: 13px; }
+.director-pin-email strong { font-size: 19px; overflow-wrap: anywhere; }
+.director-pin-main { width: 100%; }
+.director-pin-code-tools { display: flex; gap: 12px; justify-content: space-between; align-items: center; font-size: 13px; color: #536e87; }
+.director-pin-notice { padding: 16px; margin-block: 12px; border-radius: 10px; background: #f5f8fc; border: 1px solid #d3e0ed; }
+.director-pin-notice h3 { margin: 0 0 10px; }
+.director-pin-status { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.director-pin-dialog :focus-visible { outline: 3px solid #6393c8; outline-offset: 3px; }
+@media (max-width: 480px) { .director-pin-dialog { padding: 18px 14px; } .director-pin-steps { gap: 4px; font-size: 11px; } .director-pin-steps li { gap: 4px; } .director-pin-steps li span { width: 22px; height: 22px; } }
+@media (max-width: 480px) { .manager-pin-recovery header { align-items: flex-start; } .manager-pin-recovery header button { flex-shrink: 0; } }

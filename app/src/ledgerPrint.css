@@ -1,0 +1,124 @@
+.chart-utility-dialog[aria-label="장부 A4 출력"] {
+  width: min(880px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+}
+
+.ledger-print-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ledger-print-toolbar > span { color: #3b5367; }
+.ledger-print-preview { overflow-x: auto; padding: 8px; background: #eaf0f5; }
+.ledger-paper {
+  --ledger-ink: #17354b;
+  --ledger-muted: #40596e;
+  --ledger-rule: #b9c8d3;
+  box-sizing: border-box;
+  width: 210mm;
+  padding: 12mm 13mm;
+  margin: 0 auto;
+  color: var(--ledger-ink);
+  background: white;
+  font: 10pt/1.48 "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+.ledger-paper-header { border-top: 1.5pt solid #225775; padding-top: 4mm; }
+.ledger-paper-brand { display: flex; align-items: center; gap: 2mm; font-size: 10.5pt; font-weight: 600; }
+.ledger-paper-brand img { width: 11mm; height: 9mm; object-fit: contain; }
+.ledger-paper h2 { margin: 2.5mm 0 4mm; font-size: 23pt; line-height: 1.2; letter-spacing: -.035em; }
+.ledger-paper-meta,
+.ledger-paper-summary { margin: 0; display: flex; flex-wrap: wrap; }
+.ledger-paper-meta { padding: 0 0 4mm; gap: 2mm 6mm; }
+.ledger-paper-meta > div { display: flex; align-items: baseline; gap: 1.5mm; overflow-wrap: anywhere; }
+.ledger-paper-meta dt,
+.ledger-paper-summary dt { color: var(--ledger-muted); }
+.ledger-paper-meta dd,
+.ledger-paper-summary dd { margin: 0; min-width: 0; font-weight: 600; }
+.ledger-paper-meta dd { margin-inline-end: 1mm; }
+.ledger-paper-summary {
+  padding: 3mm;
+  gap: 2mm 4mm;
+  border: .6pt solid var(--ledger-rule);
+  background: #f1f6f9;
+}
+
+.ledger-paper-summary > div { flex: 1 1 18%; min-width: 0; padding-inline: 1mm; }
+.ledger-paper-summary dd { font-size: 13.5pt; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-paper-note { margin: 2mm 0 4mm; color: var(--ledger-muted); font-size: 9pt; }
+.ledger-paper table { width: 100%; margin: 0 0 5mm; border-collapse: collapse; table-layout: fixed; }
+.ledger-paper caption { padding: 0 0 1.5mm; color: var(--ledger-ink); text-align: left; font-size: 12pt; font-weight: 700; }
+.ledger-paper caption span { margin-left: 1mm; color: var(--ledger-muted); font-size: 9pt; font-weight: 400; }
+.ledger-paper th,
+.ledger-paper td {
+  padding: 2.25mm 1.55mm;
+  border-bottom: .5pt solid var(--ledger-rule);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ledger-paper thead th { border-top: .7pt solid #59788e; background: #e9f1f5; font-weight: 600; }
+.ledger-paper .number { text-align: right; font-variant-numeric: tabular-nums; }
+.customer-ledger-fields > .customer-ledger-amount { flex: 1 1 140px; min-width: 0; }
+.customer-ledger-amount > button,
+.ledger-entry-amount > button { margin-top: 5px; min-height: 32px; }
+
+@media screen {
+  #ledger-print-document {
+    position: fixed;
+    left: -100000px;
+    top: 0;
+    width: 210mm;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ledger-print-preview .ledger-paper { box-shadow: 0 1px 8px #17364d25; min-height: 265mm; }
+}
+
+@media print {
+  @page ledger-a4 {
+    size: A4 portrait;
+    margin: 12mm 13mm 15mm;
+    @bottom-left { content: "바디컨디셔너 · 매장 보관용"; font: 8pt "Noto Sans KR", sans-serif; color: #40596e; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Noto Sans KR", sans-serif; color: #40596e; }
+  }
+  html:has(> body > #ledger-print-document),
+  body:has(> #ledger-print-document) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  body:has(> #ledger-print-document) > :not(#ledger-print-document),
+  body:has(> #ledger-print-document) dialog,
+  body:has(> #ledger-print-document) dialog::backdrop,
+  body[data-ledger-print="blocked"] > * { display: none !important; }
+  body:has(> #ledger-print-document)::before,
+  body:has(> #ledger-print-document)::after { content: none !important; }
+  #ledger-print-document { page: ledger-a4; }
+  #ledger-print-document .ledger-paper {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #ledger-print-document thead { display: table-header-group; }
+  #ledger-print-document header,
+  #ledger-print-document dl,
+  #ledger-print-document tr { break-inside: avoid; }
+  #ledger-print-document caption,
+  #ledger-print-document thead,
+  #ledger-print-document h2 { break-after: avoid; }
+}

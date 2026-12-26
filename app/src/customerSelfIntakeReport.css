@@ -1,0 +1,98 @@
+.customer-survey-inbox-heading,.customer-survey-inbox-heading>div:last-child,.customer-survey-record-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.customer-survey-inbox-heading{justify-content:space-between;margin-bottom:12px}.customer-survey-inbox-heading p{margin:4px 0;color:#556273;font-size:13px}.customer-survey-record-actions{justify-content:flex-end;margin:16px 0 12px}.customer-survey-record-actions button,.customer-survey-inbox-heading button{min-height:44px;padding:8px 12px}.customer-survey-record{margin-top:16px}.self-intake-report-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}.self-intake-report-actions>span{margin-right:auto;color:#556273;font-size:13px}.self-intake-report-actions button{min-height:44px;padding:8px 16px;border:1px solid #b8c6d6;border-radius:8px;background:#fff;color:#18334f;box-shadow:0 1px 3px #182d4610;cursor:pointer}.self-intake-report-actions button.primary-button{background:#145ac3;color:#fff;border-color:#145ac3}.self-intake-report-actions button:disabled{opacity:.55;cursor:default}.self-intake-report-actions button:focus-visible{outline:3px solid #2369cc;outline-offset:3px}
+.customer-survey-viewer {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f5f8fc;
+}
+.customer-survey-viewer.is-window { height: 100dvh; }
+.customer-survey-viewer-heading {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px clamp(12px, 3vw, 24px);
+  border-bottom: 1px solid #d5e0eb;
+  background: #fff;
+}
+.customer-survey-viewer-heading h1 { margin: 0; font-size: 20px; }
+.customer-survey-viewer-context { margin: 4px 0 0; color: #425b71; overflow-wrap: anywhere; }
+.customer-survey-viewer-heading button { min-height: 44px; flex-shrink: 0; }
+.customer-survey-viewer-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: clamp(10px, 2vw, 24px);
+}
+.customer-survey-viewer-body > * { max-width: 1050px; margin-inline: auto; }
+.customer-survey-viewer-body:focus-visible { outline: 2px solid #2369cc; outline-offset: -2px; }
+.chart-utility-dialog[aria-label="설문 인쇄 미리보기"][open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1050px, calc(100vw - 24px));
+  overflow: hidden;
+}
+.chart-utility-dialog[aria-label="설문 인쇄 미리보기"] > header { flex: none; }
+.chart-utility-dialog[aria-label="설문 인쇄 미리보기"] > .chart-utility-content {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: clamp(10px, 2vw, 20px);
+}
+@media screen {
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-document {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    padding: clamp(4px, 1vw, 12px);
+  }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-sheet {
+    width: min(100%, 210mm);
+    padding: clamp(12px, 3vw, 16mm);
+  }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-profile > dl {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-rating { flex-wrap: wrap; }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-rating > strong { width: min(100%, 48mm); }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-rating > div { flex: 1 1 13rem; flex-wrap: wrap; }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-body figure {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 50mm;
+  }
+  :is(.customer-survey-viewer, .customer-survey-record, [aria-label="설문 인쇄 미리보기"]) .intake-paper-body figure > div { width: 100%; }
+}
+.survey-intake-date-controls, .survey-intake-date-controls [role="group"], .survey-intake-date-choice, .survey-intake-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.survey-intake-date-controls { margin: 12px 0 16px; }
+.survey-intake-date-controls button, .survey-intake-date-choice input, .survey-intake-filters select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #b8c6d6;
+  border-radius: 7px;
+  background: #fff;
+  color: #18334f;
+  font: inherit;
+}
+.survey-intake-date-controls button[aria-pressed="true"] { border-color: #145ac3; background: #edf4ff; color: #143e84; font-weight: 700; }
+.survey-intake-date-controls :is(button, input, select):focus-visible { outline: 2px solid #2369cc; outline-offset: 2px; }
+.survey-intake-date-choice label, .survey-intake-filters label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+.survey-intake-date-choice small { color: #4c6174; }
+.survey-intake-list-group + .survey-intake-list-group { margin-top: 16px; }
+.survey-intake-list-group > h3 { margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid #d5e0eb; font-size: 14px; }
+.survey-intake-list-group > h3 > span { margin-inline-start: 8px; color: #4c6174; font-weight: 500; }

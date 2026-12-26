@@ -1,0 +1,111 @@
+.staff-settlement { max-width: 1200px; margin-inline: auto; }
+.staff-settlement h3 { margin: 0; font-size: 1rem; }
+.staff-settlement label { display: grid; gap: 8px; color: var(--navy, #183b58); min-width: 0; }
+.staff-settlement input:not([type=checkbox]), .staff-settlement select, .staff-settlement textarea { min-height: 44px; width: 100%; max-width: 100%; padding: 10px 12px; border: 1px solid #c9d9ea; border-radius: 8px; background: white; color: #183b58; }
+.staff-settlement input:focus-visible, .staff-settlement select:focus-visible, .staff-settlement textarea:focus-visible, .staff-settlement button:focus-visible { outline: 2px solid #1761ba; outline-offset: 3px; }
+.staff-settlement :disabled { opacity: .65; }
+.settlement-select { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 22px 0; }
+.settlement-select > label { min-width: 220px; flex: 1; }
+.settlement-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-block: 18px; }
+.settlement-wide { grid-column: 1/-1; line-height: 1.7; color: #526b83; }
+.settlement-rule-card, .settlement-review { padding: 24px; background: #f2f7fd; border: 1px solid #cedef0; border-radius: 12px; margin-block: 20px; }
+.settlement-lines { padding-block: 20px; border-top: 1px solid #dce7f2; }
+.settlement-lines header, .settlement-confirmed header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.settlement-line { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto; align-items: start; gap: 14px; margin-block: 14px; }
+.settlement-line > button { margin-top: 28px; }
+.settlement-summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border: 1px solid #d5e2ef; border-radius: 10px; overflow: hidden; background: #d5e2ef; }
+.settlement-summary dl > div { padding: 18px; background: white; }
+.settlement-summary dt { color: #526b83; font-size: .85rem; }
+.settlement-summary dd { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; color: #163e68; overflow-wrap: anywhere; }
+.settlement-summary dl > div:last-child { background: #e6f0fd; }
+.settlement-summary details { margin-bottom: 20px; }
+.settlement-summary summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.settlement-confirmed, .settlement-editor { margin-top: 26px; }
+.settlement-note { color: #526b83; line-height: 1.7; }
+.staff-settlement .settlement-check { display: flex; align-items: center; gap: 10px; margin-block: 20px; min-height: 44px; }
+.settlement-check input { width: 20px; height: 20px; flex: none; }
+.settlement-classified-line { grid-template-columns: minmax(160px, 1fr) minmax(150px, 1fr) minmax(140px, .8fr) auto; }
+.settlement-withholding-entry { padding: 20px; border: 1px solid #cedef0; border-radius: 12px; background: #f2f7fd; }
+.settlement-withholding-entry > header, .settlement-withholding-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.settlement-withholding-entry p, .settlement-withholding-dialog p { line-height: 1.7; overflow-wrap: anywhere; }
+.settlement-withholding-dialog { width: min(880px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); box-sizing: border-box; padding: 24px; border: 1px solid #b5cbe2; border-radius: 16px; color: #183b58; background: #fff; overflow-y: auto; }
+.settlement-withholding-dialog::backdrop { background: rgb(19 45 71 / 44%); }
+.settlement-withholding-dialog h2 { margin: 0; font-size: 1.3rem; }
+.settlement-withholding-heading > div { min-width: 0; }
+.settlement-withholding-heading p { margin: 0 0 6px; color: #526b83; }
+.settlement-calculation-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
+.settlement-calculation-modes > button[aria-pressed="true"] { color: #174b81; background: #e6f0fd; border-color: #6c98c6; }
+.settlement-monthly-net-basis { margin-block: 18px; padding: 18px; border: 1px solid #cadced; border-radius: 12px; background: #f1f7fe; }
+.settlement-monthly-net-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
+.settlement-monthly-net-facts > div { min-width: 0; }
+.settlement-monthly-net-facts dt { font-size: .86rem; color: #526b83; }
+.settlement-monthly-net-facts dd { margin: 5px 0 0; overflow-wrap: anywhere; font-weight: 700; }
+.settlement-monthly-net-allowances > label, .settlement-monthly-net-deductions label { margin-block: 12px; }
+.settlement-monthly-net-deductions { padding-block: 18px; border-block: 1px solid #dce7f2; margin-block: 18px; }
+.settlement-monthly-net-deductions summary, .settlement-monthly-net-result summary, .settlement-monthly-net-receipt summary { min-height: 44px; padding-block: 12px; cursor: pointer; font-weight: 700; }
+.settlement-monthly-net-deductions .money-field { margin-block: 12px; }
+.settlement-monthly-net-result { margin-block: 20px; }
+.settlement-monthly-net-result h3 { scroll-margin-block: 20px; }
+.settlement-monthly-net-receipt { margin-block: 12px; }
+.settlement-withholding-dialog fieldset { min-width: 0; border: 0; margin: 20px 0; padding: 0; }
+.settlement-withholding-dialog legend { font-weight: 700; padding: 0; }
+.settlement-tax-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.settlement-tax-amounts > div { border: 1px solid #d5e2ef; border-radius: 10px; padding: 16px; background: white; }
+.settlement-tax-amounts dt { color: #526b83; font-size: .85rem; }
+.settlement-tax-amounts dd { margin: 8px 0 0; font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+.settlement-withholding-result details { margin: 16px 0; }
+.settlement-withholding-result summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.settlement-withholding-result li { padding-block: 5px; overflow-wrap: anywhere; }
+.settlement-withholding-result a { color: #1761ba; text-decoration: underline; }
+.settlement-deduction-kinds > label { margin-block: 14px; }
+.settlement-withholding-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid #dce7f2; }
+.settlement-withholding-actions p { flex: 1 1 280px; margin: 0; color: #526b83; }
+.settlement-payment-entry { margin-top: 24px; padding: 20px; border: 1px solid #cedef0; border-radius: 12px; background: #f2f7fd; }
+.settlement-payment-entry > header, .settlement-payment-heading, .settlement-payment-reference > header, .settlement-payment-record > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.settlement-payment-entry p, .settlement-payment-dialog p, .settlement-payment-dialog small { line-height: 1.7; overflow-wrap: anywhere; }
+.settlement-payment-entry .business-actions > p { flex: 1 1 260px; }
+.settlement-payment-dialog { width: min(880px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); box-sizing: border-box; padding: 24px; border: 1px solid #b5cbe2; border-radius: 16px; color: #183b58; background: #fff; overflow-y: auto; }
+.settlement-payment-dialog::backdrop { background: rgb(19 45 71 / 44%); }
+.settlement-payment-dialog h2 { margin: 0; font-size: 1.3rem; }
+.settlement-payment-dialog h4 { margin: 0; font-size: 1rem; }
+.settlement-payment-heading > div { min-width: 0; }
+.settlement-payment-heading p { margin: 0 0 6px; color: #526b83; }
+.settlement-payment-dialog fieldset { min-width: 0; border: 0; margin: 20px 0; padding: 0; }
+.settlement-payment-dialog legend { padding: 0; font-size: 1.1rem; font-weight: 700; }
+.settlement-payment-reference { padding: 18px; border: 1px solid #d5e2ef; border-radius: 10px; background: #f2f7fd; }
+.settlement-payment-reference p { margin-block: 10px; }
+.settlement-payment-list { margin-block: 24px; }
+.settlement-payment-record { padding: 18px; border: 1px solid #d5e2ef; border-radius: 10px; margin-block: 14px; }
+.settlement-payment-record > header .business-actions { margin: 0; }
+.settlement-payment-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 16px; }
+.settlement-payment-amounts > div { padding: 12px; border-radius: 8px; background: #f2f7fd; }
+.settlement-payment-amounts dt { font-size: .85rem; color: #526b83; }
+.settlement-payment-amounts dd { margin: 6px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.settlement-payment-record summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.settlement-payment-history { padding: 16px 0; border-top: 1px solid #dce7f2; }
+.settlement-payment-reference-note, .settlement-payment-difference { padding: 14px; background: #f2f7fd; border-radius: 8px; }
+.settlement-payment-reason { white-space: pre-wrap; }
+.settlement-payment-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid #dce7f2; }
+.settlement-payment-actions p { flex: 1 1 100%; margin: 0 0 4px; color: #526b83; }
+.settlement-payment-insurance { margin-block: 20px; padding: 18px; border: 1px solid #d5e2ef; border-radius: 10px; }
+.settlement-payment-insurance-list p { margin-block: 7px; }
+.settlement-payment-insurance-editor > .money-field { margin-top: 18px; }
+.settlement-payment-insurance-fields { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(140px, 1fr) minmax(150px, 1fr) auto; align-items: start; gap: 14px; margin-block: 16px; }
+.settlement-payment-insurance-fields > button { margin-top: 29px; }
+@media (max-width: 700px) {
+  .settlement-fields, .settlement-line { grid-template-columns: minmax(0, 1fr); }
+  .settlement-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settlement-line > button { margin-top: 0; }
+  .settlement-rule-card, .settlement-review { padding: 16px; }
+  .settlement-withholding-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+  .settlement-tax-amounts { grid-template-columns: minmax(0, 1fr); }
+  .settlement-monthly-net-facts { grid-template-columns: minmax(0, 1fr); }
+  .settlement-withholding-actions > button { width: 100%; }
+  .settlement-payment-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+  .settlement-payment-amounts { grid-template-columns: minmax(0, 1fr); }
+  .settlement-payment-entry, .settlement-payment-reference, .settlement-payment-record { padding: 16px; }
+  .settlement-payment-actions > button, .settlement-payment-entry > header > button, .settlement-payment-heading > button { width: 100%; }
+  .settlement-payment-insurance { padding: 14px; }
+  .settlement-payment-insurance-fields { grid-template-columns: minmax(0, 1fr); }
+  .settlement-payment-insurance-fields > button { margin-top: 0; }
+}

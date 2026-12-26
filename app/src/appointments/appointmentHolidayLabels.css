@@ -1,0 +1,11 @@
+.appointments-page .appointment-calendar-day > strong,
+.appointments-page .appointment-agenda-heading > strong { display: inline-flex; gap: 4px; align-items: center; }
+.appointments-page .is-calendar-red-day { color: #9d2434; }
+.appointments-page .is-calendar-red-day > :is(.appointment-month-date, strong),
+.appointments-page .is-calendar-red-day > .appointment-month-date > strong { color: #9d2434; }
+.appointments-page .appointment-time-column.is-calendar-red-day { background-color: #fff3f4; }
+.appointments-page .appointment-month-grid > .is-calendar-red-day,
+.appointments-page .appointment-time-heading.is-calendar-red-day,
+.appointments-page .appointment-week-days > .is-calendar-red-day:not([aria-pressed="true"]) { background: #fff0f2; }
+.appointments-page .appointment-holiday-label { color: #8a2431; font-size: .73em; line-height: 1.15; text-align: start; overflow-wrap: anywhere; }
+.appointments-page .appointment-time-heading small { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 100%; }

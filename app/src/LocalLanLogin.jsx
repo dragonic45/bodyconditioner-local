@@ -1,0 +1,250 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, LockKey, WifiHigh } from '@phosphor-icons/react';
+import { StoreLoginFrame } from './StoreLoginFrame.jsx';
+import { getActiveLoginStaffMembers, getRetryCountdownSeconds, getStaffRoleLabel, normalizePinInput } from './staffIdentityUi.js';
+import { getMobilePinPreparation } from './localOperationUi.js';
+import './localLanLogin.css';
+
+async function ownerRequest(action, input = {}) {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke('desktop_first_run', { action, input });
+}
+
+function PinInput({ label, value, change, disabled, setup = false }) {
+  return <label>{label}
+    <input type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required
+      autoComplete={setup ? 'new-password' : 'off'} disabled={disabled} value={value}
+      onChange={event => change(normalizePinInput(event.target.value))} />
+  </label>;
+}
+
+function Exit({ onRequestHostExit, busy }) {
+  return onRequestHostExit ? <button type="button" className="lan-exit" disabled={busy}
+    onClick={() => onRequestHostExit()}>프로그램 종료</button> : null;
+}
+
+function NewStore({ create, busy }) {
+  const [name, setName] = useState('');
+  const [pin, setPin] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const invalidName = /[\p{Cc}\p{Zl}\p{Zp}]/u.test(name);
+  const valid = name.trim() && !invalidName && pin.length === 6 && pin === repeat && !busy;
+  return <form onSubmit={event => {
+    event.preventDefault();
+    if (valid) create({ storeName: name.trim(), displayName: '원장', pin });
+  }}>
+    <header><h1>매장 처음 설정</h1><p>이 PC에서 사용할 매장 이름과 원장 PIN을 정하세요.</p></header>
+    <label>매장 이름<input required maxLength={80} value={name} disabled={busy} autoComplete="off"
+      onChange={event => setName(event.target.value)} /></label>
+    {invalidName && <p role="alert">매장 이름에서 줄바꿈이나 탭을 지워 주세요.</p>}
+    <PinInput label="원장 PIN 6자리" setup value={pin} change={setPin} disabled={busy} />
+    <PinInput label="PIN 다시 입력" setup value={repeat} change={setRepeat} disabled={busy} />
+    {repeat.length === 6 && pin !== repeat && <p role="alert">두 PIN이 다릅니다. 다시 입력해 주세요.</p>}
+    <button className="lan-primary" type="submit" disabled={!valid}>{busy ? '설정 중…' : '매장 설정 완료'}</button>
+  </form>;
+}
+
+function PcEntry(props) {
+  const [step, setStep] = useState('check');
+  const [storeName, setStoreName] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const alive = useRef(false);
+  const refresh = useRef(props.refreshStaffDirectory);
+  refresh.current = props.refreshStaffDirectory;
+  const rosterConflict = Boolean(props.staffMembers?.length || props.staffDirectoryError);
+  // A stale "empty" reply is no longer enough after a conflicting directory.
+  useEffect(() => {
+    if (step === 'setup' && rosterConflict && !busy) setStep('error');
+  }, [step, rosterConflict, busy]);
+  useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  function check() {
+    setStep('check');
+    if (rosterConflict) void Promise.resolve(refresh.current?.({ source: 'hub' })).catch(() => {});
+    setAttempt(n => n + 1);
+  }
+  useEffect(() => {
+    let cancelled = false;
+    ownerRequest('status').then(result => {
+      if (cancelled) return;
+      if (result?.ok !== true || result.requiredRole !== 'director' || (result.installationKind && result.installationKind !== 'store')) {
+        setStep('error');
+      } else if (result.recoveryPending) {
+        setStep('recovery');
+      } else if (result.configured === true && result.available === false) {
+        setStoreName(result.storeName || '');
+        setStep('login');
+        void Promise.resolve(refresh.current?.({ source: 'hub' })).catch(() => {});
+      } else if (result.configured === false && result.available === true &&
+        !result.socialEntry?.pending && !result.emailEntry?.pending && !result.selfRegistration?.pending) {
+        setStep('setup');
+      } else setStep('error');
+    }).catch(() => { if (!cancelled) setStep('error'); });
+    return () => { cancelled = true; };
+  }, [attempt]);
+  async function create(input) {
+    if (submitting.current || step !== 'setup') return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const result = await ownerRequest('create', input);
+      if (!alive.current) return;
+      if (result?.created === true) check();
+      else setStep('error');
+    } catch {
+      // A lost response can mean the owner already exists. Only retry status.
+      if (alive.current) setStep('error');
+    } finally {
+      submitting.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+  if (step === 'check') return <p role="status">이 PC의 매장 설정을 확인하고 있습니다.</p>;
+  if (step === 'recovery') return <><p role="alert">자료 복구를 준비했습니다. 프로그램을 모두 닫고 다시 열어 주세요.</p><Exit {...props}/></>;
+  if (step === 'login') return <StaffPin {...props} storeLabel={storeName || props.storeLabel} />;
+  if (step === 'error' || (rosterConflict && !busy)) return <>
+    <p role="alert">이 PC의 등록 상태를 확인하지 못했습니다. 기존 자료와 직원 명단을 먼저 확인해 주세요.</p>
+    <button type="button" onClick={check}>등록 상태 확인</button>
+    <Exit {...props} />
+  </>;
+  return <><NewStore busy={busy} create={create} /><Exit {...props} busy={busy}/></>;
+}
+
+function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId, staffDirectoryError,
+  refreshStaffDirectory, authenticateStaff, onAuthenticated, onLoginInteractionChange, previousStaffId,
+  storeLabel, onBack, onRequestHostExit }) {
+  const mobile = device.platform === 'android';
+  const [id, select] = useState('');
+  const [pin, setPin] = useState('');
+  const [fresh, setFresh] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, notify] = useState('');
+  const [lockedUntil, lock] = useState(null);
+  const [now, tick] = useState(() => new Date());
+  const remaining = getRetryCountdownSeconds(lockedUntil, now);
+  const inflight = useRef(false);
+  const roster = getActiveLoginStaffMembers(staffMembers.filter(row =>
+    ['therapist', 'director'].includes(row.role) && !row.deletedAt && (mobile || row.pcPinAvailable !== false)
+    && device.storeId && (row.storeId ?? row.defaultStoreId) === device.storeId),
+    '', currentDeviceId, { pairedMode: true });
+  const selected = roster.find(row => row.id === id);
+  const available = !!selected && (mobile || !staffDirectoryError);
+  const identity = available ? JSON.stringify([id, selected.role, selected.authVersion]) : null;
+  const preparation = getMobilePinPreparation(device, selected, { refreshRequested: fresh });
+  const current = useRef(null);
+  useLayoutEffect(() => {
+    current.current = identity;
+    setPin('');
+    return () => { current.current = null; };
+  }, [identity]);
+  useEffect(() => {
+    if (!remaining) return;
+    const timer = setInterval(() => tick(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [remaining > 0]);
+  useEffect(() => {
+    if (id && !available) choose('');
+  }, [id, available]);
+  const interacting = busy || pin.length > 0;
+  useEffect(() => { onLoginInteractionChange?.(interacting); }, [interacting, onLoginInteractionChange]);
+  useEffect(() => () => onLoginInteractionChange?.(false), [onLoginInteractionChange]);
+  useEffect(() => {
+    if (!mobile || !refreshStaffDirectory) return;
+    let live = true;
+    void (async () => {
+      await refreshStaffDirectory();
+      if (live && device.networkConnected) await refreshStaffDirectory({ source: 'hub' });
+    })().catch(() => {});
+    return () => { live = false; };
+  }, [mobile, refreshStaffDirectory, device.networkConnected]);
+  function choose(next) {
+    select(next); setPin(''); setFresh(false); notify('');
+  }
+  async function refresh() {
+    if (inflight.current || !refreshStaffDirectory) return;
+    inflight.current = true; setBusy(true); notify(''); setPin('');
+    try { await refreshStaffDirectory({ source: 'hub', throwOnError: true }); }
+    catch { notify('매장 PC와 같은 네트워크인지 확인해 주세요.'); }
+    finally { inflight.current = false; setBusy(false); }
+  }
+  const valid = available && pin.length === 6 && !remaining && !busy && authenticateStaff && onAuthenticated;
+  async function submit(event) {
+    event.preventDefault();
+    if (!valid || inflight.current) return;
+    inflight.current = true; setBusy(true); notify('');
+    try {
+      const actor = await authenticateStaff({ staffId: selected.id, pin, previousStaffId: previousStaffId || device.lastActorId || '', mode: preparation.mode });
+      if (current.current !== identity) return;
+      if (actor === false) { notify('PIN을 다시 확인해 주세요.'); return; }
+      if (actor?.authenticated !== true || !actor.authGrantId || actor.id !== id || actor.role !== selected.role || actor.storeId !== selected.storeId ||
+          (actor.realmId && actor.realmId !== device.realmId) || (actor.deviceId && actor.deviceId !== device.deviceId)) {
+        notify('직원 정보를 다시 확인해 주세요.'); return;
+      }
+      if (await onAuthenticated(actor) === false) notify('화면을 전환하지 못했습니다. 작성 중인 내용을 확인해 주세요.');
+    } catch (e) {
+      if (current.current !== identity) return;
+      tick(new Date()); lock(e?.lockedUntil ?? e?.details?.lockedUntil);
+      notify(['PIN_INVALID','INVALID_PIN','LOCAL_PIN_INVALID'].includes(e?.code)
+        ? '본인 이름과 PIN을 확인해 주세요.' : '로그인하지 못했습니다. 매장 PC 연결과 직원 등록 상태를 확인해 주세요.');
+    } finally {
+      inflight.current = false;
+      setBusy(false); setPin('');
+    }
+  }
+  return <>
+    <header><h1>직원 로그인</h1><p>{storeLabel ? storeLabel + ' · ' : ''}본인 이름과 역할을 확인하세요.</p></header>
+    <form onSubmit={submit}>
+      <label>직원 선택<select value={available ? id : ''} disabled={busy || !roster.length || (!mobile && !!staffDirectoryError)}
+        onChange={event => choose(event.target.value)}>
+        <option value="">본인을 선택하세요</option>
+        {roster.map(row => <option key={row.id} value={row.id}>{row.name} · {getStaffRoleLabel(row.role)}</option>)}
+      </select></label>
+      {(!roster.length || staffDirectoryError) && <p role="status">{mobile && roster.length ? '기기에 보관된 명단입니다.' : '직원 명단을 다시 확인해 주세요.'}</p>}
+      {mobile && available && <p>{preparation.required ? '매장 PC와 같은 네트워크에서 현재 PIN을 확인하세요.' : '이 기기에서 PIN을 확인합니다.'}</p>}
+      <PinInput label="내 PIN 6자리" value={pin} change={setPin} disabled={!available || !!remaining || busy}/>
+      {remaining ? <p role="alert">PIN 입력이 잠겼습니다. {remaining}초 뒤에 다시 입력하세요.</p>
+        : message && <p role="alert">{message}</p>}
+      <button type="submit" className="lan-primary" disabled={!valid}>{busy ? '확인 중…' : '업무 시작'} <ArrowRight aria-hidden="true"/></button>
+    </form>
+    {mobile && available && !preparation.required && <button type="button" disabled={busy}
+      onClick={() => {setFresh(true); setPin(''); notify('');}}>PC에서 바꾼 PIN 확인</button>}
+    <div className="lan-actions">
+      {onBack && <button type="button" disabled={busy} onClick={onBack}>업무 시작으로</button>}
+      {refreshStaffDirectory && <button type="button" disabled={busy} onClick={refresh}>직원 명단 새로고침</button>}
+      {!mobile && <Exit onRequestHostExit={onRequestHostExit} busy={busy}/>}
+    </div>
+  </>;
+}
+
+function MobileEntry(props) {
+  const [pc, open] = useState(false);
+  if (!props.onStaffField || pc) return <StaffPin {...props} onBack={props.onStaffField && (() => open(false))} />;
+  return <>
+    <header><h1>오늘의 업무 시작</h1><p>등록된 기기에서 본인 직원 ID와 PIN으로 시작하세요.</p></header>
+    <button className="lan-primary" type="button" onClick={() => props.onStaffField('local')}><LockKey aria-hidden="true"/>직원 차팅</button>
+    <p>PC 없이 준비한 담당 차트와 내 초안을 엽니다.</p>
+    <button type="button" onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>매장에서 준비</button>
+    <p>처음 사용하거나 이용 시간이 끝나면 매장 PC에서 담당 차트를 받으세요.</p>
+    <button type="button" onClick={() => open(true)}>PC 연동 로그인</button>
+  </>;
+}
+
+export function LocalLanLogin(props) {
+  const { pairedHubStatus: d = {}, storageReady, storageError, recoveryNotice, pairedMode, onRequestHostExit } = props;
+  const mobile = d?.platform === 'android';
+  const scope = JSON.stringify([d?.platform,d?.realmId,d?.storeId,d?.deviceId,d?.authorityInstanceId,props.currentDeviceId]);
+  const blocked = !pairedMode || !d?.nativeAvailable || !d.paired || (!mobile && d.platform !== 'windows')
+    || d.customerOnly || d.customerHandoffActive || d.logoutPending || d.statusError || d.revoked || d.pairingState === 'revoked'
+    || d.networkCleanupPending || d.unpairConfirmationPending || d.identityRecoveryInProgress || d.authorityStoragePending || d.recoveryReviewRequired;
+  return <StoreLoginFrame enabled mode="local" storeLabel={mobile ? '매장 기기' : '매장 PC'}>
+    <main key={scope} className="lan-signin">
+      {recoveryNotice || (storageError ? <p role="alert">저장소가 준비되지 않았습니다. 기존 자료를 유지하고 기기 상태를 확인해 주세요.</p>
+        : !storageReady ? <p role="status">기기 저장소를 준비하고 있습니다.</p>
+        : blocked ? <p role="status">{d?.logoutPending ? '이전 직원의 로그아웃을 확인하고 있습니다.' : '기기 등록과 매장 PC 연결 상태를 확인해 주세요.'}</p>
+        : mobile ? <MobileEntry {...props} /> : <PcEntry {...props} />)}
+      {!mobile && (storageError || blocked || recoveryNotice) && <Exit onRequestHostExit={onRequestHostExit}/>}
+    </main>
+  </StoreLoginFrame>;
+}
+

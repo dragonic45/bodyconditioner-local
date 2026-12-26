@@ -1,0 +1,124 @@
+.first-run-setup { padding: 20px; border: 1px solid #bfd7f6; border-radius: 14px; background: #f4f9ff; }
+.first-run-setup h2 { margin: 0 0 10px; font-size: 20px; }
+.first-run-setup p { margin: 10px 0; line-height: 1.65; color: #48617d; }
+.first-run-setup form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.first-run-setup label { display: grid; gap: 8px; font-weight: 600; }
+.first-run-setup input:not([type=checkbox]) { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #bdd1ea; border-radius: 8px; padding: 10px; background: white; }
+.first-run-setup .first-run-confirm { grid-column: 1 / -1; display: flex; align-items: flex-start; font-weight: 400; }
+.first-run-setup button { min-height: 44px; }
+.first-run-choices { display: grid; gap: 12px; }
+.first-run-choices button { display: grid; gap: 6px; padding: 16px; text-align: left; white-space: normal; }
+.first-run-choices span { color: #48617d; font-weight: 400; }
+.first-run-choice { min-width: 0; }
+.first-run-choice button { width: 100%; }
+.first-run-choice p { margin: 7px 2px 0; font-size: 13px; }
+.first-run-choices button:disabled { opacity: 1; color: #596779; background: #edf0f3; border-color: #c6ccd4; cursor: not-allowed; }
+.first-run-choices button:disabled span { color: #596779; }
+.first-run-entry-choices { margin-top: 16px; }
+.first-run-entry-choices button { font-size: 15px; }
+.first-run-entry-choices .primary-button:not(:disabled) span { color: #fff; }
+.first-run-back { margin-top: 12px; }
+.first-run-setup .clinic-archive-panel { padding: 0; border: 0; background: transparent; }
+.first-run-setup .clinic-archive-panel label { margin: 12px 0; }
+.first-run-setup .archive-review label, .first-run-setup .clinic-archive-panel label:has(input[type=checkbox]) { display: flex; align-items: flex-start; }
+.staff-login-card.first-run-required > .staff-login-form { display: none; }
+.pc-connection-preparation header { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pc-connection-preparation header h2 { margin: 0; }
+.pc-preparation-checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pc-preparation-checks > div { padding: 14px; border: 1px solid #c7d9ed; border-radius: 10px; background: white; }
+.pc-preparation-checks dt { color: #526880; font-size: 13px; }
+.pc-preparation-checks dd { margin: 8px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.pc-preparation-consent { padding: 14px; background: #fff; border: 1px solid #c7d9ed; border-radius: 10px; }
+.pc-preparation-consent label { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.pc-preparation-consent input { flex: 0 0 auto; margin-top: 4px; }
+.pc-preparation-consent p { font-size: 13px; }
+.pc-preparation-phone { padding: 10px 0; border-top: 1px solid #c7d9ed; }
+.pc-connection-preparation summary { padding: 12px 0; cursor: pointer; min-height: 44px; }
+.pc-connection-preparation li { margin-bottom: 8px; line-height: 1.6; }
+.pc-connection-preparation button { white-space: normal; }
+.pc-preparation-notice { border-left: 3px solid #b37814; padding-left: 12px; }
+.pc-preparation-paths { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #526880; }
+.pc-connection-preparation .pc-preparation-paths li { margin-bottom: 4px; }
+.pc-preparation-next { padding: 10px 12px; border-left: 3px solid #315c8c; background: #fff; }
+@media (max-width: 650px) { .pc-preparation-checks { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .first-run-setup form { grid-template-columns: minmax(0, 1fr); } }
+
+/* Restrict the compact shell to the new store PC. The HQ login and registered PCs
+   use their original card. The screen, not a nested panel, scrolls at low height. */
+.staff-login-screen.is-desktop:has(.first-run-store) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(12px, 3vh, 28px) clamp(10px, 3vw, 28px);
+}
+.staff-login-screen.is-desktop .staff-login-card:has(.first-run-store) {
+  width: min(100%, 520px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(14px, 3.2vw, 26px);
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.staff-login-card:has(.first-run-store) > div { min-width: 0; }
+.first-run-store {
+  padding: 0;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: #17385d;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.first-run-store > h2, .first-run-store .first-run-navigation h2 { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.first-run-store form { grid-template-columns: minmax(0, 1fr); }
+.first-run-store :is(label, button, input, fieldset, details) { min-width: 0; max-width: 100%; }
+.first-run-store :is(button, summary) { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+.first-run-store .first-run-choices { gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.staff-login-screen .first-run-store .first-run-choices button {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 14px;
+  gap: 3px;
+  line-height: 1.5;
+  font-size: 1rem;
+}
+.first-run-store .first-run-choices button:enabled {
+  color: #183d68;
+  border: 1px solid #97aec5;
+  background: #fff;
+}
+.first-run-store .first-run-choices button:enabled:is(:hover, :focus-visible) {
+  border-color: #1866b4;
+  background: #eef6ff;
+}
+.first-run-store .first-run-choices span { font-size: .9rem; }
+.staff-login-screen.is-desktop .first-run-store .first-run-resume { width: 100%; min-height: 48px; }
+.first-run-store .first-run-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.first-run-store .first-run-back { margin: 0; }
+.first-run-store .first-run-check { width: 100%; margin-top: 8px; }
+.first-run-store :is(.first-run-account-help, .first-run-other-options) {
+  border-top: 1px solid #dce2e9;
+  margin-top: 12px;
+  padding: 0;
+}
+.first-run-store :is(.first-run-account-help, .first-run-other-options) > summary {
+  color: #1c4e80;
+  font-weight: 600;
+  font-size: .9375rem;
+  padding: 11px 0;
+  cursor: pointer;
+}
+.first-run-store :is(button, input, summary, h2):focus-visible {
+  outline: 3px solid #145c9e;
+  outline-offset: 2px;
+  scroll-margin-block: 12px;
+}
+@media (max-height: 660px) {
+  .staff-login-screen.is-desktop:has(.first-run-store) { padding-block: 8px; }
+  .staff-login-screen.is-desktop .staff-login-card:has(.first-run-store) { padding-block: 14px; gap: 10px; }
+  .first-run-store :is(.first-run-account-help, .first-run-other-options) { margin-top: 6px; }
+}

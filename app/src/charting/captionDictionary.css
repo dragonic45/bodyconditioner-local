@@ -1,0 +1,29 @@
+.caption-dictionary {
+  min-width: 0;
+  max-height: min(12rem, 28vh);
+  overflow: auto;
+  border: 1px solid #b7d3eb;
+  border-radius: 8px;
+  background: #f2f8ff;
+  color: #183b5d;
+  font-size: .87rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.caption-dictionary > * + * { border-top: 1px solid #c8dfef; }
+.caption-dictionary > p, .caption-dictionary details p { padding: .45rem .65rem; }
+.caption-dictionary summary { padding: .6rem; cursor: pointer; color: #164f91; font-weight: 650; }
+.caption-dictionary summary:focus-visible, .caption-dictionary button:focus-visible {
+  outline: 3px solid #125cc5;
+  outline-offset: 2px;
+}
+.caption-dictionary-line, .caption-dictionary-entry {
+  display: flex; align-items: center; gap: .4rem;
+  flex-wrap: wrap; padding: .5rem .6rem;
+}
+.caption-dictionary-line > span { flex-basis: 100%; }
+.caption-dictionary-line strong { display: inline-block; color: #104887; }
+.caption-dictionary-entry { justify-content: space-between; }
+.caption-dictionary .caption-dictionary-line > button:first-of-type {
+  color: #fff; border-color: #1259b2; background: #1259b2; font-weight: 650;
+}

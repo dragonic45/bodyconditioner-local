@@ -1,0 +1,25 @@
+.sync-support-details { color: #24374b; min-width: 0; }
+.sync-support-details > summary { min-height: 44px; box-sizing: border-box; padding: 12px 0; cursor: pointer; font-weight: 700; }
+.sync-support-body { display: grid; gap: 14px; padding: 4px 0 12px; min-width: 0; }
+.sync-support-body p { margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
+.sync-support-intro { font-size: 14px; }
+.sync-support-status { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sync-support-status > div { padding: 14px; border: 1px solid #dbe6ef; background: #f5f9fc; border-radius: 10px; min-width: 0; }
+.sync-support-status dt { font-size: 12px; color: #52657a; margin-bottom: 8px; }
+.sync-support-status dd { margin: 0; overflow-wrap: anywhere; }
+.sync-support-status strong { display: block; font-size: 14px; margin-bottom: 5px; }
+.sync-support-status p, .sync-support-muted { font-size: 13px; color: #52657a; }
+.sync-support-issue, .sync-support-result { padding: 14px; border: 1px solid #cbdceb; background: #edf5fb; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.sync-support-issue p, .sync-support-result p { margin-top: 6px; }
+.sync-support-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sync-support-details button { min-height: 44px; max-width: 100%; white-space: normal; padding: 10px 14px; }
+.sync-support-details button:disabled { cursor: default; opacity: .6; }
+.sync-support-details .sync-support-retry { color: #163d62; background: #e4f0fa; border-color: #a9c5de; font-weight: 700; }
+.sync-support-diagnostics { border-top: 1px solid #dbe6ef; padding-top: 14px; display: grid; gap: 10px; font-size: 13px; min-width: 0; }
+.sync-support-diagnostics > button { justify-self: start; }
+.sync-support-diagnostics textarea { box-sizing: border-box; width: 100%; max-width: 100%; padding: 10px; border: 1px solid #cbdceb; border-radius: 8px; resize: vertical; font-size: 12px; }
+@media (max-width: 600px) {
+  .sync-support-status { grid-template-columns: 1fr; }
+  .sync-support-actions { flex-direction: column; }
+  .sync-support-actions > button { width: 100%; }
+}

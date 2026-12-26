@@ -1,0 +1,14 @@
+{
+  "id": "/?mode=staff",
+  "name": "바디컨디셔너 차팅",
+  "short_name": "바디컨디셔너",
+  "description": "바디컨디셔너 관리사용 상담·차팅 프로그램",
+  "lang": "ko-KR",
+  "start_url": "/?mode=staff",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#1677c8",
+  "categories": ["business", "health", "productivity"]
+}
