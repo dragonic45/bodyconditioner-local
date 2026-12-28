@@ -175,3 +175,26 @@ test('mixed-case, compressed service in a later question works and closing canno
   await sleep(575);
   assert.equal(socket.closed,true);
 });
+
+test('a phone can join late without a multicast query until the manager closes the window', t => {
+  t.mock.timers.enable({apis: ['Date', 'setInterval', 'setTimeout'], now: 100000});
+  const socket = new LocalSocket();
+  let waiting = true;
+  const close = advertiseWaitingPC({hosts: ['192.168.21.5'], isWaiting: () => waiting, socketFactory: () => socket});
+  try {
+    let seen = 0, gap = 0;
+    for (let second = 0; second < 119; second++) {
+      t.mock.timers.tick(1000);
+      assert.ok(socket.sent.length - seen <= 2);
+      gap = socket.sent.length > seen ? 0 : gap + 1;
+      assert.ok(gap <= 4, 'long silence while waiting at ' + second);
+      seen = socket.sent.length;
+    }
+    waiting = false;
+    t.mock.timers.tick(1000);
+    assert.equal(socket.closed, true);
+    assert.equal(socket.sent.length, seen + 1);
+    t.mock.timers.tick(30000);
+    assert.equal(socket.sent.length, seen + 1);
+  } finally { close(); }
+});

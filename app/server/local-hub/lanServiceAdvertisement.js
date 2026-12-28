@@ -122,7 +122,11 @@ function advertise(host, isWaiting, socketFactory) {
         });
         // A short announcement burst covers phones already listening at the time of approval.
         for (const delay of [0, 1000, 3000, 7000]) timers.push(setTimeout(send, delay).unref());
-        timers.push(setInterval(desired, 1000).unref());
+        // Some access points drop queries originating on Wi-Fi. Keep the hint fresh
+        // until this exact approval window closes, including for late arrivals.
+        timers.push(setInterval(() => {
+          if (desired() && Date.now() - last >= 3800) send();
+        }, 1000).unref());
       } catch { close(); }
     });
   } catch { close(); }

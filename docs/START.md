@@ -2,6 +2,8 @@
 
 ## 준비할 것
 
+[이 배포본보다 새 버전이 있는지 확인하기](https://bodyconditioner.kr/charting?pc=0.3.170&android=0.3.107#versions) · 설치 ZIP을 풀어 **업데이트 확인.html**을 열어도 됩니다. 홈페이지는 이 배포본의 버전 번호만 비교합니다.
+
 - Windows x64 PC 한 대와 테스트용 이름을 준비합니다. 스마트폰과 태블릿은 필요할 때 연결합니다. 스마트폰과 태블릿은 Android ARM64용 APK 하나를 사용합니다.
 - [Releases](https://github.com/dragonic45/bodyconditioner-local/releases)에서 설치 ZIP과 SHA256 목록을 받습니다. 압축을 풀고 Windows 폴더에서 설치하세요. 기존 개발판이 실행 중이라면 업무를 저장하고 **프로그램 전체 종료**를 먼저 누르세요. 두 판이 같은 연결 포트를 사용합니다.
 - PC 앱 이름은 **바디컨디셔너 로컬 차팅**입니다. 기존 매장판과 저장 위치가 다릅니다. 이전 판의 자료를 복사해 덮어쓰거나 기존 앱을 삭제하지 마세요.
