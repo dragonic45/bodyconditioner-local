@@ -5,7 +5,7 @@
 
 [설치 파일 받기](https://github.com/dragonic45/bodyconditioner-local/releases) · [처음 사용하기](docs/START.md) · [개발 연혁](docs/HISTORY.md) · [소스에서 빌드하기](docs/BUILD.md) · [이용 조건](LICENSE)
 
-> **로컬 차팅 시험판** · Windows x64 0.3.167 / Android ARM64 0.3.104
+> **로컬 차팅 시험판** · Windows x64 0.3.168 / Android ARM64 0.3.105
 > 처음에는 빈 PC와 가상 고객으로 확인하세요. 기존 영업용 데이터는 자동으로 옮겨지지 않습니다. 실제 고객자료 처리와 장기간 사용에 대한 검증은 남아 있습니다.
 
 ![로컬판의 첫 설정 화면. 매장 이름과 여섯 자리 원장 PIN을 설정합니다.](docs/images/setup.png)

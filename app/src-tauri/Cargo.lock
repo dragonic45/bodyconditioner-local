@@ -288,7 +288,7 @@ dependencies = [
 
 [[package]]
 name = "bodyconditioner-charting-demo"
-version = "0.3.167"
+version = "0.3.168"
 dependencies = [
  "base64 0.22.1",
  "chrono",

@@ -10,7 +10,7 @@
 | `app/server/headquarters` | 이전 코드에서 공유하던 로컬 권한 판정, 보관 및 형식 검증 모듈. 본사 서버 실행 구성은 없습니다. |
 | `app/src-tauri/gen/android` | Android 네이티브 소스와 Gradle 설정 |
 | `app/scripts` | 로컬 허브 패키징, 런타임 의존 관계 및 제3자 고지 확인 |
-| `android-inputs` | Android 0.3.104 고지를 검증하는 고정 입력입니다. 앱과 함께 체크아웃하세요. |
+| `android-inputs` | Android 0.3.105 고지를 검증하는 고정 입력입니다. 앱과 함께 체크아웃하세요. |
 
 ## 깨끗한 폴더에서 시작
 
@@ -38,7 +38,7 @@ npm run build
 # app 폴더에서 본인의 실제 경로로 바꿔 실행합니다.
 $env:ANDROID_HOME = 'C:\Android\Sdk'
 $env:JAVA_HOME = 'C:\Java\jdk-17'
-$env:BC_LOCAL_ANDROID_APK = 'C:\Download\Android\BodyConditioner-Local-0.3.104-1159-arm64.apk'
+$env:BC_LOCAL_ANDROID_APK = 'C:\Download\Android\BodyConditioner-Local-0.3.105-1160-arm64.apk'
 npm run tauri:build:local
 ```
 

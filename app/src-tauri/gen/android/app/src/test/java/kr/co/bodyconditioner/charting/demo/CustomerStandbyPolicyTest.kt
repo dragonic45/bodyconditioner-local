@@ -209,15 +209,15 @@ class CustomerStandbyPolicyTest {
     assertEquals(0, disk.writes)
   }
 
-  @Test fun tabletHintIsConservativeEvenOnAWideFoldingPhone() {
-    fun tablet(width: Int,phone: Boolean=false,folding: Boolean=false,local: Boolean=true) =
-      CustomerSignatureHandoffPolicy.localTablet(local,width,phone,folding)
+  @Test fun tabletLobbyUsesSizeAndFoldStateRegardlessOfCellularSupport() {
+    fun tablet(width: Int, folding: Boolean = false, local: Boolean = true) =
+      CustomerSignatureHandoffPolicy.localTablet(local, width, folding)
     assertTrue(tablet(600))
     assertTrue(tablet(820))
     assertFalse(tablet(599))
-    assertFalse(tablet(900,phone=true))
+    assertTrue(tablet(900))
     assertFalse(tablet(900,folding=true))
-    assertFalse(tablet(300,phone=true,folding=true))
+    assertFalse(tablet(300,folding=true))
     assertFalse(tablet(900,local=false))
   }
 }

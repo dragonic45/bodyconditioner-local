@@ -1494,7 +1494,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   private val isLocalCustomerTablet: Boolean
     get() = BuildConfig.BC_LOCAL_ONLY && runCatching {
       CustomerSignatureHandoffPolicy.localTablet(true, activity.resources.configuration.smallestScreenWidthDp,
-        activity.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
         activity.packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle") ||
           Build.MODEL.startsWith("SM-F", true))
     }.getOrDefault(false)

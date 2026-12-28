@@ -274,8 +274,9 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
 
   companion object {
     // Layout and model hints may select the lobby, never authorize an operation.
-    fun localTablet(local: Boolean, smallestWidthDp: Int, phone: Boolean, folding: Boolean): Boolean =
-      local && smallestWidthDp >= 600 && !phone && !folding
+    // Cellular tablets can advertise telephony. Use the same size and fold hints as device presentation.
+    fun localTablet(local: Boolean, smallestWidthDp: Int, folding: Boolean): Boolean =
+      local && smallestWidthDp >= 600 && !folding
 
     const val PATH = "/customer-signatures/v1/exchange"
     const val MAX_REQUEST_BYTES = 1024 * 1024
