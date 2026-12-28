@@ -21,3 +21,14 @@
 .lan-qr-fallback > p { margin: 8px 0 12px; font-size: 13px; line-height: 1.65; }
 .paired-account-recovery > .lan-approval-card { margin-top: 12px; }
 @media (max-width: 480px) { .lan-approval-card { padding: 16px; gap: 12px; } .lan-approval-actions { flex-direction: column; } .lan-approval-actions > button { flex-basis: auto; width: 100%; } }
+
+.lan-host-fallback { min-width: 0; border-top: 1px solid #d3e0f1; }
+.lan-host-fallback summary { padding: 12px 0; min-height: 44px; color: #194e94; font-size: 15px; font-weight: 650; cursor: pointer; }
+.lan-host-fallback label { display: grid; gap: 6px; min-width: 0; font-size: 14px; font-weight: 600; }
+.lan-host-fallback > :not(summary) { margin: 0 0 10px; }
+.lan-host-fallback input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 16px; min-height: 48px; padding: 9px 12px; border: 1px solid #94acc9; border-radius: 9px; color: #17395b; background: white; }
+.lan-host-fallback input[aria-invalid=true] { border-color: #962b41; }
+.lan-host-fallback > button { width: 100%; margin-bottom: 0; }
+.lan-host-fallback :focus-visible { outline: 3px solid #0758d9; outline-offset: 2px; }
+.lan-approval-card .lan-host-address { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 15px; }
+.lan-host-address strong { font-size: 20px; font-variant-numeric: tabular-nums; user-select: text; }

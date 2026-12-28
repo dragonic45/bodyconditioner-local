@@ -47,6 +47,13 @@ async function nativeCall(command, args) {
 }
 
 // Each attempt owns a different native handle. No credentials or staff views live in the general app store.
+// The picker owns this response in memory. Never populate the normal
+// signed-in staff directory or restore the last person's selection here.
+export async function requestTabletRoster(invoke = nativeCall) {
+  const reply = await invoke('hub_staff_field', {input:{action:'roster',sessionId:crypto.randomUUID()}});
+  return Array.isArray(reply?.staffMembers) ? reply.staffMembers : [];
+}
+
 export function createStaffFieldSession({ invoke = nativeCall, onLock, now = Date.now, timeout = 20000 } = {}) {
   const sessionId = crypto.randomUUID();
   let started = false, closed = false, actor, online, deadline, api, fieldVersion;

@@ -1150,7 +1150,7 @@ fn validate_staff_field(input: &Value) -> Result<(), Value> {
             && input["staffId"].as_str().is_some_and(|id| !id.is_empty() && id.trim() == id
                 && id.encode_utf16().count() <= 160 && !id.chars().any(char::is_control))
             && input["pin"].as_str().is_some_and(|pin| pin.len() == 6 && pin.bytes().all(|b| b.is_ascii_digit())) => Ok(()),
-        Some("inspect" | "close") if count == 2 => Ok(()),
+        Some("inspect" | "close" | "roster") if count == 2 => Ok(()),
         Some("vault") if count == 3 => validate_assigned_vault(&input["request"]),
         Some("archive") if count == 3 && valid_personal_chart(&input["request"], false) => Ok(()),
         Some("transfer") if count == 3 && valid_field_transfer(&input["request"]) => Ok(()),
@@ -2442,6 +2442,7 @@ fn known_native_error_code(message: &str) -> Option<&'static str> {
         "STORE_WIFI_REJECTED",
         "INTERNET_PRESERVATION_REQUIRED",
         "LAN_APPROVAL_FAILED",
+        "LAN_APPROVAL_ADDRESS_INVALID",
         "LAN_APPROVAL_INVALID_ACTION",
         "LAN_APPROVAL_INVALID_REQUEST",
         "LAN_APPROVAL_INVALID_RESPONSE",
@@ -3152,6 +3153,13 @@ mod tests {
         let mut entry = json!({"action":"open","sessionId":id,"workspaceId":id,"local":false,
             "staffId":"직원","pin":"123456"});
         assert!(validate_staff_field(&entry).is_ok());
+        let roster = json!({"action":"roster","sessionId":id});
+        assert!(validate_staff_field(&roster).is_ok());
+        for key in ["staffId", "pin", "storeId", "viaRelay", "local"] {
+            let mut extra = roster.clone();
+            extra[key] = json!(true);
+            assert!(validate_staff_field(&extra).is_err());
+        }
         let mut external = json!({"action":"open","sessionId":id,"local":false,"viaRelay":true,
             "staffId":"직원","pin":"123456"});
         assert!(validate_staff_field(&external).is_ok());

@@ -138,17 +138,22 @@ export async function startPairedHubDiscoveryServer({
   }
   const socket = createSocket({ type: "udp4", reuseAddr: true });
   const lastReplies = new Map();
+  let received = 0, sent = 0;
+  const noteReply = error => { if (!error) sent++; };
   socket.on("message", (message, remote) => {
     if (!isPrivateIpv4(remote.address)) return;
     const request = parseDiscoveryRequest(message);
     if (!request) return;
     const now = Date.now();
     if (now - (lastReplies.get(remote.address) ?? 0) < 100) return;
+    received++;
+    const repeated = now - (lastReplies.get(remote.address) ?? 0) < 3_000;
     lastReplies.delete(remote.address);
     lastReplies.set(remote.address, now);
     if (lastReplies.size > 128) lastReplies.delete(lastReplies.keys().next().value);
     // Do not suppress a reachable Wi-Fi interface merely because an Ethernet
     // address has the same prefix. At most three configured exact hosts answer.
+    const primary = selectDiscoveryTarget(normalizedEndpoints, remote.address);
     for (const { target: selectedTarget, socket: reply } of replySockets) {
       const response = Buffer.from(JSON.stringify({
         marker: PAIRED_HUB_DISCOVERY_MARKER,
@@ -162,7 +167,11 @@ export async function startPairedHubDiscoveryServer({
         realCustomerDataAllowed: false,
       }), "utf8");
       if (response.length <= MAX_DISCOVERY_PACKET_BYTES) {
-        reply.send(response, remote.port, remote.address, () => {});
+        // Reply to the first request from the discovery port itself. A second
+        // datagram still gets the explicitly bound interface for multi-NIC PCs.
+        // The Android client checks the packet source against the advertised host.
+        const channel = !repeated && primary?.endpoint === selectedTarget.endpoint ? socket : reply;
+        channel.send(response, remote.port, remote.address, noteReply);
       }
     }
   });
@@ -184,6 +193,11 @@ export async function startPairedHubDiscoveryServer({
     socket,
     host: "0.0.0.0",
     port: address.port,
+    // Only aggregate socket counts and the PC's own endpoints. No device identifiers.
+    summary: () => ({ received, sent, hosts: normalizedEndpoints
+      .filter(target => target.networkKind === "regular-lan")
+      .map(target => new URL(target.endpoint).hostname)
+      .filter(host => !host.startsWith("127.")) }),
     marker: PAIRED_HUB_DISCOVERY_MARKER,
     endpoints: normalizedEndpoints.map((target) => target.endpoint),
     endpointTargets: normalizedEndpoints.map((target) => ({ ...target })),

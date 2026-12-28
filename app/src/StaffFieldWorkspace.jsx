@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ClipboardText, LockKey, WifiHigh } from '@phosphor-icons/react';
-import { createStaffFieldSession, fieldNotice } from './staffFieldSession.js';
+import { createStaffFieldSession, fieldNotice, requestTabletRoster } from './staffFieldSession.js';
 import AssignedChartPanel from './AssignedChartPanel.jsx';
 import { MobileStaffPicker, mobileLoginRoster } from './LocalLanLogin.jsx';
 import './staffField.css';
@@ -17,30 +17,50 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
   const allowRelay = relayReady && !!localStoreId && !local && !member;
   const viaRelay = allowRelay && external;
   const [roster, setRoster] = useState(null);
-  const canChoose = !!localStoreId && !member && !terminal && !local && !viaRelay && !!refreshStaffDirectory;
+  const tabletPicker = !!localStoreId && terminal && volatileOnly && !member;
+  const canChoose = !!localStoreId && !member && !local && !viaRelay &&
+    (tabletPicker || (!terminal && !!refreshStaffDirectory));
   const picking = canChoose && !manual;
   const selected = picking && roster?.find(row => row.id === name);
   const ready = picking ? !!selected : !!name.trim();
   function changeEntry(nextLocal, direct = false) {
     setExternal(false); useLocal(nextLocal && !volatileOnly); setManual(direct); type(''); warn('');
     if (localStoreId) identify('');
+    if (tabletPicker) setRoster(null);
   }
   useEffect(() => {
     if (!picking || session) return;
     let current = true;
     setRoster(null);
+    const timeout = tabletPicker && setTimeout(() => {
+      if (current) { current = false; setRoster([]); setManual(true); }
+    }, 6000);
     void (async () => {
       let rows = [];
       try {
-        const directory = await refreshStaffDirectory({ source: 'hub', throwOnError: true });
-        rows = mobileLoginRoster(directory, localStoreId);
+        const directory = tabletPicker
+          ? await requestTabletRoster(invoke)
+          : await refreshStaffDirectory({ source: 'hub', throwOnError: true });
+        rows = mobileLoginRoster(tabletPicker
+          ? directory.filter(row => row?.employmentState === 'active' && row.storeId === localStoreId &&
+            typeof row.id === 'string' && row.id.trim() && typeof row.name === 'string' && row.name.trim())
+          : directory, localStoreId);
+        if (tabletPicker) {
+          const names = new Set(), duplicates = new Set();
+          for (const row of rows) {
+            if (names.has(row.name)) duplicates.add(row.name);
+            names.add(row.name);
+          }
+          rows = rows.map(row => duplicates.has(row.name) ? {...row, name:row.name + ' (' + row.id + ')'} : row);
+        }
       } catch { /* Direct ID entry still requires the same PC verification. */ }
       if (!current) return;
+      if (timeout) clearTimeout(timeout);
       setRoster(rows);
       if (!rows.length) setManual(true);
     })();
-    return () => { current = false; };
-  }, [picking, session, localStoreId, refreshStaffDirectory]);
+    return () => { current = false; if (timeout) clearTimeout(timeout); };
+  }, [picking, session, localStoreId, refreshStaffDirectory, invoke, tabletPicker]);
   const exitCallback = useRef(onExit);
   exitCallback.current = onExit;
   const exitLabel = member ? '회원 로그아웃' : terminal ? '설문·장부로' : '로그인 화면으로';
@@ -148,7 +168,9 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
         <button type="button" aria-pressed={!local} disabled={busy}
           onClick={() => changeEntry(false)}>매장에서 준비</button>
       </div>}
-      <p className="sf-help">{volatileOnly
+      <p className="sf-help">{tabletPicker && picking
+        ? '매장 직원 명단에서 본인을 선택하고 직원 PIN을 입력하세요. 차트는 이 기기에 보관하지 않습니다.'
+        : volatileOnly
         ? '이름 또는 직원 ID와 PIN으로 매장 PC에 연결합니다. 차트는 이 기기에 보관하지 않습니다.'
         : !local && relayReady ? '매장 PC가 켜져 있으면 외부에서도 직원 PIN으로 연결할 수 있습니다.'
         : local && member ? '이 기기에서 PIN을 확인한 뒤 매장 PC의 담당 차트를 엽니다. 매장에서 먼저 준비한 직원만 연결됩니다.'
@@ -159,7 +181,7 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
       <form onSubmit={signIn} autoComplete="off">
         {allowRelay && <label className="sf-external">
           <input type="checkbox" checked={viaRelay} disabled={busy} onChange={e => {
-            setExternal(e.target.checked); identify(''); type(''); warn(''); setManual(false);
+            setExternal(e.target.checked); identify(''); type(''); warn(''); setManual(false); setRoster(null);
           }}/>
           <span>외부 Wi-Fi·핫스팟으로 연결<small>5G·LTE로 접속할 때는 자동으로 연결됩니다.</small></span>
         </label>}

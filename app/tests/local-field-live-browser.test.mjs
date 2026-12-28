@@ -21,6 +21,10 @@ lab.sent = [];
 lab.exits = 0;
 const invoke = lab.invoke;
 lab.invoke = async (cmd, payload) => {
+  if (payload.input.action==='roster') {
+    lab.actions.push('roster');
+    return {staffMembers:window.fixtureRoster || []};
+  }
   const result = await invoke(cmd, payload);
   const {action,request}=payload.input;
   if(action==='exchange' && request.scope==='assigned-preview-v1') {
@@ -56,7 +60,7 @@ const enter = p => button(p,'담당 차트 열기');
 const editor = p => p.getByRole('textbox',{name:'글 차트 본문 입력'});
 const count = p => p.evaluate(()=>lab.previews);
 
-async function mount(t, width = 360) {
+async function mount(t, width = 360, roster = []) {
   const p = await browser.newPage({offline:true,hasTouch:true,viewport:{width,height:800},locale:'ko-KR'});
   const errors = [];
   p.setDefaultTimeout(5000);
@@ -70,6 +74,7 @@ async function mount(t, width = 360) {
   });
   await p.goto('https://sim.invalid/');
   await p.clock.install();
+  await p.evaluate(rows=>{window.fixtureRoster=rows;},roster);
   await p.addStyleTag({content:files.find(f=>f.path.endsWith('.css')).text});
   await p.addScriptTag({content:files.find(f=>f.path.endsWith('.js')).text});
   await enter(p).waitFor();
@@ -102,6 +107,36 @@ async function typeNote(p,text) {
   await p.waitForFunction(s=>document.querySelector('.tl-editor')?.textContent.includes(s),text);
 }
 
+test('태블릿에서 등록 직원을 고르면 본인 PIN으로만 담당 차트를 연다',async t=>{
+  const defaults = {role:'therapist', storeId:'store',employmentState:'active'};
+  const p = await mount(t,360,[
+    {...defaults,id:'qa-s1',name:'가상 직원'},
+    {...defaults,id:'qa-s2',name:'다른 직원'},
+    {...defaults,id:'qa-retired',name:'미사용',employmentState:'inactive'},
+    {...defaults,id:'qa-other',name:'다른 매장',storeId:'another'}
+  ]);
+  const trigger=p.getByRole('button',{name:/직원 선택/});
+  await trigger.waitFor();
+  assert.equal(await staff(p).count(),0);
+  assert.ok(await pin(p).isDisabled());
+  await trigger.tap();
+  const choices=p.getByRole('group',{name:'직원 명단'}).getByRole('button');
+  assert.equal(await choices.count(),2);
+  await choices.filter({hasText:'다른 직원'}).tap();
+  await pin(p).fill('203040');
+  await trigger.tap();
+  await choices.filter({hasText:'가상 직원'}).tap();
+  assert.equal(await pin(p).inputValue(),'');
+  assert.ok(await enter(p).isDisabled());
+  await pin(p).fill('203040');
+  await enter(p).tap();
+  await customer(p).waitFor();
+  assert.equal(await p.evaluate(()=>lab.actions.filter(a=>a==='open').length),1);
+  await button(p,'설문·장부로').tap();
+  await p.getByText('가상 고객 대기 화면').waitFor();
+  assert.equal(await p.getByText(/가상 직원|다른 직원/).count(),0);
+});
+
 test('단말 직원 PIN은 6자리만 허용하고 오입력은 차트 진입 없이 다시 확인한다',async t=>{
   const p = await mount(t,320);
   await snapshot(p,'login-320');
@@ -110,7 +145,7 @@ test('단말 직원 PIN은 6자리만 허용하고 오입력은 차트 진입 �
   await pin(p).fill('1x2!3');
   assert.equal(await pin(p).inputValue(),'123');
   assert.ok(await enter(p).isDisabled());
-  assert.deepEqual(await p.evaluate(()=>lab.actions),[]);
+  assert.deepEqual(await p.evaluate(()=>lab.actions),['roster']);
   await pin(p).fill('111111');
   await enter(p).tap();
   await p.getByRole('alert').waitFor();

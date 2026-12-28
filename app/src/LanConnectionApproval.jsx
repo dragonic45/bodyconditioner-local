@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowsClockwise, CheckCircle, Desktop, WifiHigh } from "@phosphor-icons/react";
-import { approvalSecondsRemaining, isApprovalPending, lanApprovalErrorMessage } from "./lanApprovalUi.js";
+import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
+import { discoveryNotice, privateLanAddress, projectLanApprovalResult, approvalSecondsRemaining, isApprovalPending, lanApprovalErrorMessage } from "./lanApprovalUi.js";
 import { requestLanApproval } from "./native/pairedHubClient.js";
 import "./lanConnectionApproval.css";
 
@@ -15,8 +16,19 @@ function useApprovalClock(expiresAt) {
   useEffect(() => {
     if (!expiresAt) return undefined;
     setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    const update = () => setNow(Date.now());
+    const timer = setInterval(update, 1000);
+    if (LOCAL_DISTRIBUTION) {
+      window.addEventListener("focus", update);
+      window.addEventListener("pageshow", update);
+      document.addEventListener("visibilitychange", update);
+    }
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", update);
+      window.removeEventListener("pageshow", update);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [expiresAt]);
   return approvalSecondsRemaining(expiresAt, now);
 }
@@ -38,6 +50,9 @@ export function LanConnectionApproval({ onAction, recovery = false, disabled = f
   const [confirmed, setConfirmed] = useState(false);
   const [preserve, setPreserve] = useState(false);
   const [phoneConfirmed, setPhoneConfirmed] = useState(false);
+  const [host, setHost] = useState("");
+  const [invalidHost, setInvalidHost] = useState(false);
+  const addressInput = useRef(null);
   const sequence = useRef(0);
   const callInFlight = useRef(null);
   const live = useRef({ onAction, session, disabled });
@@ -89,6 +104,10 @@ export function LanConnectionApproval({ onAction, recovery = false, disabled = f
     callInFlight.current = flight;
     const ticket = sequence.current;
     if (!background) setBusy(true);
+    if (LOCAL_DISTRIBUTION && action === "discover") {
+      setInvalidHost(false);
+      setSession({state:"idle"});
+    }
     setError(null);
     try {
       let next = await send(action, payload);
@@ -134,6 +153,18 @@ export function LanConnectionApproval({ onAction, recovery = false, disabled = f
     return () => clearInterval(timer);
   }, [active, expired, error, unavailable, session.sessionId, session.state]);
 
+  function findByAddress() {
+    if (controlsDisabled || active || callInFlight.current || (recovery && !preserve)) return;
+    const address = privateLanAddress(host.trim());
+    if (!address) {
+      setInvalidHost(true);
+      setError(null);
+      addressInput.current?.focus();
+      return;
+    }
+    void run("discover", { host: address });
+  }
+
   async function cancel() {
     if (callInFlight.current && !callInFlight.current.polling) return;
     // Native cancel is immediate. Invalidate any late poll before it can commit.
@@ -156,8 +187,26 @@ export function LanConnectionApproval({ onAction, recovery = false, disabled = f
       {recovery && <label className="lan-confirm"><input type="checkbox" checked={preserve} disabled={controlsDisabled} onChange={(event) => setPreserve(event.target.checked)} />현재 PC의 직원 명단을 사용합니다. 기존 기록·작성자·로컬 PIN은 보존하고, 예전 미전송 기록은 따로 확인합니다.</label>}
       <button type="button" className="primary-button" disabled={controlsDisabled || (recovery && !preserve)} onClick={() => run("discover")}><ArrowsClockwise size={18} />{busy ? "PC 찾는 중" : "PC 자동 찾기"}</button>
       {session.state === "discovered" && <div className="lan-candidates">
-        {session.candidates?.length ? session.candidates.map((candidate) => <button type="button" className="secondary-button" key={candidate.id} disabled={controlsDisabled || (recovery && !preserve)} onClick={() => run("begin", { candidateId: candidate.id, confirmIdentityRecovery: recovery && preserve })}><Desktop size={20} /><span>{candidate.label}<small>이 PC에 연결 요청</small></span></button>) : <p role="status">승인 대기 중인 PC가 없습니다. PC에서 승인을 시작한 뒤 다시 찾아주세요.</p>}
+        {session.candidates?.length ? session.candidates.map((candidate) => <button type="button" className="secondary-button" key={candidate.id} disabled={controlsDisabled || (recovery && !preserve)} onClick={() => run("begin", { candidateId: candidate.id, confirmIdentityRecovery: recovery && preserve })}><Desktop size={20} /><span>{candidate.label}<small>이 PC에 연결 요청</small></span></button>) : <p role="status">{LOCAL_DISTRIBUTION ? <>{discoveryNotice(session.discovery)} PC 주소로 찾거나 연결 QR을 스캔할 수도 있습니다.</> : "승인 대기 중인 PC가 없습니다. PC에서 승인을 시작한 뒤 다시 찾아주세요."}</p>}
       </div>}
+      {LOCAL_DISTRIBUTION && <details className="lan-host-fallback">
+        <summary>PC 주소로 찾기</summary>
+        <p>매장 Wi-Fi에서 PC 승인 대기 화면의 주소를 입력하세요. 연결할 때 양쪽의 숫자를 확인합니다.</p>
+        <label>매장 PC 주소
+          <input ref={addressInput} value={host} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
+            placeholder="예: 192.168.0.10" disabled={controlsDisabled || (recovery && !preserve)}
+            aria-invalid={invalidHost} onChange={event => {
+              setHost(event.target.value);
+              setInvalidHost(false);
+              if (session.state === "discovered") setSession({state:"idle"});
+              if (error?.code === "LAN_APPROVAL_ADDRESS_INVALID") setError(null);
+            }}
+            onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); findByAddress(); } }}/>
+        </label>
+        {invalidHost && <p className="lan-error" role="alert">{lanApprovalErrorMessage({code:"LAN_APPROVAL_ADDRESS_INVALID"})}</p>}
+        <button type="button" className="secondary-button" disabled={controlsDisabled || (recovery && !preserve)}
+          onClick={findByAddress}>입력한 PC 찾기</button>
+      </details>}
     </>}
     {active && <div className="lan-comparison">
       {session.sas && <ComparisonNumber value={session.sas} />}
@@ -177,6 +226,22 @@ export function LanConnectionApproval({ onAction, recovery = false, disabled = f
   </section>;
 }
 
+function DiscoveryStatus({ session }) {
+  const { discovery } = projectLanApprovalResult(session);
+  const { received, sent, hosts } = discovery ?? {};
+  return <div className="lan-host-status">
+    <p>기기 검색 요청 <strong>{received === undefined ? "확인 전" : received + "건"}</strong>
+      {" · "}PC 응답 전송 <strong>{sent === undefined ? "확인 전" : sent + "건"}</strong></p>
+    <p>{received === 0 ? "아직 검색 요청이 도착하지 않았습니다. 휴대폰에서 ‘PC 자동 찾기’를 눌러주세요."
+      : received > 0 && sent === 0 ? "검색 요청이 도착했습니다. 아직 PC 응답을 보내지 못했습니다."
+      : sent > 0 ? "PC에서 응답을 보냈습니다. 휴대폰의 검색 목록을 확인하세요."
+      : "휴대폰에서 ‘PC 자동 찾기’를 눌러주세요."}</p>
+    {!!hosts?.length && <p className="lan-host-address">매장 PC 주소
+      {hosts.map(host => <strong key={host}>{host}</strong>)}
+    </p>}
+  </div>;
+}
+
 export function DesktopLanApproval({ onAction = requestLanApproval, disabled = false }) {
   const [session, setSession] = useState({ state: "idle" });
   const [busy, setBusy] = useState(false);
@@ -184,6 +249,9 @@ export function DesktopLanApproval({ onAction = requestLanApproval, disabled = f
   const [matches, setMatches] = useState(false);
   const request = useRef(false);
   const mounted = useRef(true);
+  const refreshOnReturn = useRef(false);
+  const enabled = useRef(!disabled);
+  enabled.current = !disabled;
   const actionRef = useRef(onAction);
   actionRef.current = onAction;
   const seconds = useApprovalClock(session.expiresAt);
@@ -198,21 +266,46 @@ export function DesktopLanApproval({ onAction = requestLanApproval, disabled = f
       if (!mounted.current) return;
       setSession(next);
     } catch (next) { if (mounted.current) setError(next); }
-    finally { request.current = false; if (mounted.current) setBusy(false); }
+    finally {
+      request.current = false;
+      if (mounted.current) setBusy(false);
+      if (refreshOnReturn.current && mounted.current && enabled.current && document.visibilityState !== "hidden") {
+        refreshOnReturn.current = false;
+        void act("lan-approval-status");
+      }
+    }
   }
   useEffect(() => { setMatches(false); }, [session.sessionId, session.transcriptHash]);
   useEffect(() => { if (!disabled) void act("lan-approval-status"); }, [disabled]);
+  useEffect(() => {
+    if (!LOCAL_DISTRIBUTION || disabled) return;
+    function refresh() {
+      if (document.visibilityState === "hidden") { setMatches(false); return; }
+      if (request.current) refreshOnReturn.current = true;
+      else void act("lan-approval-status");
+    }
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      refreshOnReturn.current = false;
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [disabled]);
   useEffect(() => {
     if (!observing || disabled || error) return undefined;
     const timer = setInterval(() => { if (document.visibilityState !== "hidden") void act("lan-approval-status"); }, 2000);
     return () => clearInterval(timer);
   }, [observing, disabled, error]);
+  const showDiscovery = LOCAL_DISTRIBUTION && session.state === "waiting" && !disabled && !error;
   const comparison = ["comparison", "waiting_for_phone", "waiting_for_pc"].includes(session.state) && active && session.sas;
   return <section className="lan-approval-card desktop" aria-label="휴대폰 연결 승인">
     <div className="lan-approval-heading"><WifiHigh size={27} /><div><h2>평소 Wi-Fi로 휴대폰 연결</h2><p>처음 연결할 기기만 한 번 승인합니다. 직원 명단은 이 PC를 기준으로 받습니다.</p></div></div>
     {!observing && <button type="button" className="primary-button" disabled={disabled || busy} onClick={() => act("lan-approval-start")}>새 기기 승인 시작</button>}
     {active && <div className="lan-comparison">
-      {comparison ? <><ComparisonNumber value={session.sas} /><label className="lan-confirm"><input type="checkbox" disabled={busy || disabled || session.state === "waiting_for_phone"} checked={matches} onChange={(event) => setMatches(event.target.checked)} />연결할 휴대폰 화면의 6자리 숫자와 같습니다.</label></> : <p role="status">휴대폰에서 ‘PC 자동 찾기’를 눌러주세요.</p>}
+      {comparison ? <><ComparisonNumber value={session.sas} /><label className="lan-confirm"><input type="checkbox" disabled={busy || disabled || session.state === "waiting_for_phone"} checked={matches} onChange={(event) => setMatches(event.target.checked)} />연결할 휴대폰 화면의 6자리 숫자와 같습니다.</label></> : showDiscovery ? <DiscoveryStatus session={session}/> : <p role="status">휴대폰에서 ‘PC 자동 찾기’를 눌러주세요.</p>}
       {session.state === "waiting_for_phone" && <p role="status">PC 승인 완료 · 휴대폰에서도 숫자가 같음을 확인해주세요.</p>}
       <small>{seconds}초 남음 · 숫자가 다르면 거절하세요.</small>
       <div className="lan-approval-actions">

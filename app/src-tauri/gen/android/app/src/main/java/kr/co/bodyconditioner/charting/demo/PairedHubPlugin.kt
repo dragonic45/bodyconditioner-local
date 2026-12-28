@@ -450,6 +450,10 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     }
     val args = invoke.getArgs()
     val action = args.optString("action")
+    if (action == "discover" && args.has("payload") && args.optJSONObject("payload") == null) {
+      invoke.reject("LAN_APPROVAL_ADDRESS_INVALID", "LAN_APPROVAL_ADDRESS_INVALID")
+      return
+    }
     val payload = args.optJSONObject("payload") ?: JSONObject()
     if (action !in setOf("discover", "begin", "confirm", "poll", "cancel", "complete")) {
       invoke.reject("LAN_APPROVAL_INVALID_ACTION", "LAN_APPROVAL_INVALID_ACTION")
@@ -461,7 +465,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     }
     runNetworkCommand(invoke, "LAN_APPROVAL_FAILED", allowStoreNetworkSwitch = false) {
       val result = when (action) {
-        "discover" -> discoverLanApprovalCandidates()
+        "discover" -> discoverLanApprovalCandidates(payload)
         "begin" -> beginLanApproval(payload)
         "confirm" -> confirmLanApproval(payload)
         "poll" -> pollLanApproval(payload)
@@ -2162,6 +2166,46 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   private class FieldPrivateContext(val author: LocalOfflineAuthorization,
     val owner: StaffFieldGate.Attempt, val current: () -> Unit)
 
+  // A tablet starts at the customer home. A fresh, read-only device request is
+  // permitted only while that home is idle. It never resumes a PC grant, writes
+  // the normal staff cache, or asks the external relay for a name list.
+  private fun tabletFieldRoster(binding: StaffFieldBinding): JSObject {
+    fun checkHome() = synchronized(authStateLock) {
+      fieldCheck(BuildConfig.BC_LOCAL_ONLY && binding.customerHome && binding.volatileOnly &&
+        binding.localAssigned && !fieldActivity.staffFieldGate.occupied() &&
+        !fieldActivity.memberWorkspace.occupied() && fieldBinding() == binding)
+    }
+    checkHome()
+    val network = currentLanWifiNetworkOrNull() ?: throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE")
+    val profile = currentProfile()
+    val recovery = prefs.getString("recoveryRegistrationId", null)?.takeIf(String::isNotBlank)
+    val body = PairedHubProtocol.buildStaffDirectoryBody(profile,
+      unpairConfirmationPending = prefs.getBoolean("unpairConfirmationPending", false),
+      networkCleanupPending = prefs.getBoolean("networkCleanupPending", false))
+    val offer = currentOffer()
+    checkHome()
+    val reply = signedPostExact(offer, "/staff/v1/directory", body, HubTrust.SpkiPin, network)
+    fieldCheck(reply.opt("ok") == true && reply.opt("realmId") == binding.realm &&
+      reply.opt("deviceId") == binding.device && reply.opt("authorityInstanceId") == binding.authority &&
+      PairedDirectoryIdentityPolicy.recoveryRegistrationId(reply) == recovery)
+    val rows = reply.getJSONArray("staffMembers")
+    val ids = mutableSetOf<String>()
+    val result = JSONArray()
+    for (index in 0 until rows.length()) {
+      val row = rows.getJSONObject(index)
+      if (row.opt("storeId") != binding.store || row.opt("employmentState") != "active" ||
+        row.optString("role") !in setOf("director", "therapist")) continue
+      val id = row.fieldText("id")
+      val name = row.fieldText("displayName")
+      fieldCheck(id.isNotBlank() && id.length <= 160 && name.isNotBlank() && ids.add(id))
+      result.put(JSONObject().put("id",id).put("name",name).put("role",row.getString("role"))
+        .put("storeId",binding.store).put("employmentState","active"))
+    }
+    checkHome()
+    fieldCheck(network == currentLanWifiNetworkOrNull())
+    return JSObject().apply { put("staffMembers", result) }
+  }
+
   @Command
   fun staffField(invoke: Invoke) {
     fun reject(e: Exception) {
@@ -2182,6 +2226,15 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       val sid = input.fieldText("sessionId")
       fieldCheck(sid.matches(Regex("(?i)[a-f0-9]{8}(-[a-f0-9]{4})-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")))
       val gate = fieldActivity.staffFieldGate
+      if (action == "roster") {
+        fieldCheck(BuildConfig.BC_LOCAL_ONLY && input.length() == 2)
+        val binding = fieldBinding()
+        fieldWorker.execute {
+          try { invoke.resolve(tabletFieldRoster(binding)) }
+          catch (e: Exception) { reject(e) }
+        }
+        return
+      }
       if (action == "close") {
         fieldCheck(input.length() == 2)
         gate.close(sid)
@@ -4627,10 +4680,26 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       }
   }
 
-  private fun discoverLanApprovalCandidates(): JSObject {
+  private fun discoverLanApprovalCandidates(payload: JSONObject): JSObject {
+    synchronized(lanApprovalLock) { lanApprovalCandidates.clear() }
+    val onlyHost = if (payload.length() == 0) null else {
+      (payload.opt("host") as? String)?.takeIf {
+        BuildConfig.BC_LOCAL_ONLY && payload.length() == 1 && LocalLanPolicy.permitsHost(it)
+      } ?: throw HubException("LAN_APPROVAL_ADDRESS_INVALID")
+    }
     val wifiNetwork = currentLanWifiNetworkOrNull() ?: throw HubException("WIFI_REQUIRED")
-    val verified = discoverHubViaUdp(wifiNetwork, preferredHost = null).mapNotNull { advertised ->
+    // Per attempt only. Never put addresses, packet contents or errors in diagnostics.
+    val discovery = JSONObject().put("sent", 0).put("received", 0).put("matched", 0).put("verified", 0)
+    val replies = try {
+      discoverHubViaUdp(wifiNetwork, preferredHost = null, onlyHost = onlyHost, discovery = discovery)
+    } catch (_: java.io.IOException) {
+      emptyList()
+    } catch (_: SecurityException) {
+      emptyList()
+    }
+    val verified = replies.mapNotNull { advertised ->
       if (!allowsFieldVisitPairing(advertised.realmId)) return@mapNotNull null
+      discovery.put("matched", (discovery.getInt("matched") + 1).coerceAtMost(255))
       val probeProfile = PairedHubProtocol.DeviceProfile(
         endpoint = advertised.endpoint.toString(),
         realmId = advertised.realmId,
@@ -4672,6 +4741,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     return JSObject()
       .put("state", "discovered")
       .put("candidates", candidates)
+      .put("discovery", discovery.put("verified", verified.size.coerceAtMost(255)))
       .put("syntheticDataOnly", true)
       .put("realCustomerDataAllowed", false) as JSObject
   }
@@ -7076,25 +7146,39 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   private fun discoverHubViaUdp(
     wifiNetwork: Network,
     preferredHost: String?,
+    onlyHost: String? = null,
+    discovery: JSONObject? = null,
   ): List<NearbyEndpoint> {
     val connectivityManager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val linkProperties = connectivityManager.getLinkProperties(wifiNetwork) ?: return emptyList()
-    val localLink = linkProperties.linkAddresses.firstOrNull { link ->
-      val address = link.address
-      address is Inet4Address && !address.isLoopbackAddress && !address.isLinkLocalAddress
-    } ?: return emptyList()
-    val localAddress = localLink.address as Inet4Address
     val destinations = linkedSetOf<InetAddress>()
-    if (BuildConfig.BC_LOCAL_ONLY && (!isReadyWifiNetwork(wifiNetwork) || !LocalLanPolicy.permitsHost(localAddress.hostAddress))) return emptyList()
-    preferredHost?.takeIf { !BuildConfig.BC_LOCAL_ONLY || LocalLanPolicy.permitsHost(it) }?.let { host ->
-      runCatching { InetAddress.getByName(host) }
-        .getOrNull()
-        ?.takeIf { it is Inet4Address }
-        ?.let(destinations::add)
+    fun requirePeer(host: String): Inet4Address {
+      if (!BuildConfig.BC_LOCAL_ONLY || !isReadyWifiNetwork(wifiNetwork)) throw HubException("LAN_APPROVAL_ADDRESS_INVALID")
+      val links = connectivityManager.getLinkProperties(wifiNetwork)?.linkAddresses.orEmpty()
+      return LocalLanPolicy.discoveryPeer(host, links.map { it.address to it.prefixLength })
+        ?: throw HubException("LAN_APPROVAL_ADDRESS_INVALID")
     }
-    directedBroadcastAddress(localAddress, localLink.prefixLength)
-      ?.takeIf { !BuildConfig.BC_LOCAL_ONLY || LocalLanPolicy.permitsHost(it.hostAddress) }?.let(destinations::add)
-    runCatching { InetAddress.getByName("255.255.255.255") }.getOrNull()?.let(destinations::add)
+    // Unlike the preferred address used for rediscovery, a manually entered
+    // address must never fall back to a broadcast or a different PC.
+    if (onlyHost != null) {
+      destinations.add(requirePeer(onlyHost))
+    } else {
+      val linkProperties = connectivityManager.getLinkProperties(wifiNetwork) ?: return emptyList()
+      val localLink = linkProperties.linkAddresses.firstOrNull { link ->
+        val address = link.address
+        address is Inet4Address && !address.isLoopbackAddress && !address.isLinkLocalAddress
+      } ?: return emptyList()
+      val localAddress = localLink.address as Inet4Address
+      if (BuildConfig.BC_LOCAL_ONLY && (!isReadyWifiNetwork(wifiNetwork) || !LocalLanPolicy.permitsHost(localAddress.hostAddress))) return emptyList()
+      preferredHost?.takeIf { !BuildConfig.BC_LOCAL_ONLY || LocalLanPolicy.permitsHost(it) }?.let { host ->
+        runCatching { InetAddress.getByName(host) }
+          .getOrNull()
+          ?.takeIf { it is Inet4Address }
+          ?.let(destinations::add)
+      }
+      directedBroadcastAddress(localAddress, localLink.prefixLength)
+        ?.takeIf { !BuildConfig.BC_LOCAL_ONLY || LocalLanPolicy.permitsHost(it.hostAddress) }?.let(destinations::add)
+      runCatching { InetAddress.getByName("255.255.255.255") }.getOrNull()?.let(destinations::add)
+    }
     if (destinations.isEmpty()) return emptyList()
 
     val nonceBytes = ByteArray(16).also(SecureRandom()::nextBytes)
@@ -7111,17 +7195,19 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       socket.reuseAddress = true
       socket.bind(InetSocketAddress(0))
       wifiNetwork.bindSocket(socket)
-      socket.broadcast = true
+      socket.broadcast = onlyHost == null
       while (System.nanoTime() < deadline && discovered.isEmpty()) {
+        if (onlyHost != null) requirePeer(onlyHost)
         destinations.forEach { address ->
           runCatching {
             socket.send(DatagramPacket(request, request.size, address, HUB_DISCOVERY_PORT))
+            discovery?.put("sent", 1)
           }
         }
         val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
         if (remainingMs <= 0) break
         socket.soTimeout = minOf(750L, remainingMs).toInt().coerceAtLeast(1)
-        while (true) {
+        while (discovery == null || System.nanoTime() < deadline) {
           val packetBytes = ByteArray(HUB_DISCOVERY_PACKET_BYTES)
           val packet = DatagramPacket(packetBytes, packetBytes.size)
           try {
@@ -7129,11 +7215,16 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           } catch (_: SocketTimeoutException) {
             break
           }
+          if (onlyHost != null && packet.address.hostAddress != onlyHost) continue
+          if (discovery != null) discovery.put("received", (discovery.getInt("received") + 1).coerceAtMost(255))
           val candidate = parseUdpDiscoveryResponse(packet, nonce) ?: continue
+          if (onlyHost != null && candidate.endpoint.toString() != "https://$onlyHost:$HUB_PORT") continue
+          if (discovery != null && !allowsFieldVisitPairing(candidate.realmId)) continue
           discovered[candidate.endpoint.toString()] = candidate
         }
       }
     }
+    if (onlyHost != null) requirePeer(onlyHost)
     return discovered.values.toList()
   }
 

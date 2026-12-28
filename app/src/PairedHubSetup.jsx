@@ -6,6 +6,19 @@ import { getOperatorConnectionIssue, getOperatorConnectionMessage } from "./oper
 import { MobileChartDemo } from "./MobileChartDemo.jsx";
 import "./pairedHubSetup.css";
 
+function localScanMessage(code) {
+  switch (code) {
+    case "QR_SCAN_CANCELLED":
+      return "QR 스캔을 취소했습니다. 다시 스캔하거나 PC 주소로 찾을 수 있습니다.";
+    case "QR_SCANNER_UNAVAILABLE":
+      return "QR 스캐너를 사용할 수 없습니다. 카메라 사용 권한을 확인하거나 PC 주소로 찾아주세요.";
+    case "QR_PAYLOAD_INVALID":
+    case "QR_PAYLOAD_TOO_LARGE":
+      return "PC 연결용 QR을 확인할 수 없습니다. PC의 ‘QR 대체 연결’에서 새 QR을 열고 다시 스캔하세요.";
+    default: return null;
+  }
+}
+
 export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false, storageError = null, lanPairedHubAction, pairPairedHubFromQr }) {
   const [busy, setBusy] = useState(false);
   const [lanBusy, setLanBusy] = useState(false);
@@ -23,7 +36,10 @@ export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false,
     <p role="status">{getOperatorConnectionMessage({ code: "STORE_WIFI_SUGGESTION_CLEANUP_FAILED" }, { cleanupKind: "confirmed_unpair" })}</p>
     <p>저장한 기록은 유지됩니다. 앱을 다시 열면 남은 정리를 다시 시도합니다.</p>
   </section></main>;
+  const demo = pairedHub.platform === "android" && pairedHub.paired === false && !pairedHub.customerHandoffActive
+    && !pairedHub.identityRecoveryInProgress && !busy && !lanBusy && <MobileChartDemo />;
   const qrIssue = error && getOperatorConnectionIssue(error, { context: "login" });
+  const scanMessage = LOCAL_DISTRIBUTION && localScanMessage(error?.code);
   const qrErrorMessage = qrIssue?.number === "102"
     ? "PC에 연결하지 못했습니다. PC 프로그램을 켜고 휴대폰을 평소 매장 Wi-Fi에 연결한 뒤 ‘PC 연결 QR 스캔’을 다시 눌러주세요. 계속되면 ‘문제번호 102’라고 알려주세요."
     : qrIssue?.message ?? (error && getOperatorConnectionMessage(error, { context: "login" }));
@@ -43,17 +59,19 @@ export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false,
         <p><strong>고객용 태블릿</strong>은 관리자가 고객 전용으로 설정하며 고객 설문과 장부·서명에 사용합니다.</p>
       </>}
     </div>
-    {pairedHub.platform === "android" && pairedHub.paired === false && !pairedHub.customerHandoffActive
-      && !pairedHub.identityRecoveryInProgress && !busy && !lanBusy && <MobileChartDemo />}
+    {!LOCAL_DISTRIBUTION && demo}
     <LanConnectionApproval onAction={lanPairedHubAction} disabled={blocked} onBusyChange={setLanBusy} />
     {!storageReady && <p role="status">기기의 기록 보관소를 준비하고 있습니다.</p>}
     {(storageError || pairedHub.statusError) && <p role="alert"><WarningCircle size={18} /> 기기 상태를 읽지 못했습니다. 앱을 다시 열어주세요. 문제번호 177</p>}
     <details className="lan-qr-fallback"><summary>자동 찾기가 안 될 때 · QR 대체 연결</summary>
-      {pairedHub.platform === "android" && <p>설치 QR은 휴대폰 기본 카메라로 앱을 내려받을 때 사용합니다.</p>}
+      {LOCAL_DISTRIBUTION ? <p>앱 설치용 QR과 고객 설문용 QR은 기기 연결에 사용할 수 없습니다.</p>
+        : pairedHub.platform === "android" && <p>설치 QR은 휴대폰 기본 카메라로 앱을 내려받을 때 사용합니다.</p>}
       <p>이미 설치한 이 앱을 PC에 연결하려면 PC 설정 → 기기 연결·설치 → QR 대체 연결을 열고 아래에서 스캔하세요.</p>
       <button className="secondary-button" type="button" disabled={blocked || lanBusy || typeof pairPairedHubFromQr !== "function"} onClick={scan}><Camera size={18} />{busy ? "QR 확인 중" : "PC 연결 QR 스캔"}</button>
-      {qrErrorMessage && <p role="alert">{qrErrorMessage}</p>}
+      {scanMessage ? <p role={error.code === "QR_SCAN_CANCELLED" ? "status" : "alert"}>{scanMessage}</p>
+        : qrErrorMessage && <p role="alert">{qrErrorMessage}</p>}
     </details>
+    {LOCAL_DISTRIBUTION && demo}
     <div className="paired-setup-boundary"><ShieldCheck size={18} /><span>{LOCAL_DISTRIBUTION ? "매장 Wi-Fi에서 PC에 등록한 뒤 직원 차팅에서 본인 PIN으로 담당 차트를 준비하세요." : "시험용 설치본 · 실제 고객정보 입력 금지"}</span></div>
   </section></main>;
 }

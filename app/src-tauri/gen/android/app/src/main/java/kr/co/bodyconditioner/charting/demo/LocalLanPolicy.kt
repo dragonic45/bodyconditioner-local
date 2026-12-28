@@ -1,5 +1,7 @@
 package kr.co.bodyconditioner.charting.demo
 
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.URI
 
 /** Additional restrictions only for the isolated local distribution. */
@@ -25,6 +27,29 @@ internal object LocalLanPolicy {
   fun permitsTarget(target: URI, port: Int): Boolean =
     target.scheme == "https" && target.port == port && target.rawUserInfo == null &&
       target.rawFragment == null && permitsHost(target.host)
+
+  // Manual discovery may reach one on-link Wi-Fi peer. Do not resolve names
+  // or assume a /24. Reject our own addresses and either end of each subnet.
+  fun discoveryPeer(host: String, links: List<Pair<InetAddress, Int>>): Inet4Address? {
+    if (!permitsHost(host)) return null
+    val peer = InetAddress.getByAddress(host.split('.').map { it.toInt().toByte() }.toByteArray()) as Inet4Address
+    fun bits(ip: Inet4Address) = ip.address.fold(0) { value, byte ->
+      (value shl 8) or (byte.toInt() and 255)
+    }
+    val target = bits(peer)
+    var onLink = false
+    for ((address, prefix) in links) {
+      if (address == peer) return null
+      if (address !is Inet4Address || !permitsHost(address.hostAddress)) continue
+      if (prefix !in 1..32) return null
+      val mask = -1 shl (32 - prefix)
+      val network = bits(address) and mask
+      if ((target and mask) != network) continue
+      if (target == network || target == (network or mask.inv())) return null
+      onLink = true
+    }
+    return peer.takeIf { onLink }
+  }
 
   // An encrypted PC grant on disk cannot identify the person opening the app.
   fun matchesPinSession(

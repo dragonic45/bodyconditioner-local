@@ -139,6 +139,7 @@ function sameManagerSession(left, right) {
 export function createLanApprovalSession({
   now = () => new Date(),
   getServerContext,
+  discoverySummary,
   validateManagerBinding,
   issuePairingBootstrap,
   invalidatePairingCode = () => {},
@@ -221,6 +222,17 @@ export function createLanApprovalSession({
     return session;
   }
 
+  // Counters are scoped to this approval window and visible only on its PC.
+  function waitingState(session) {
+    const view = publicState(session);
+    if (view.state !== "waiting" || !session.discoveryStart) return view;
+    const current = discoverySummary?.();
+    if (!current) return view;
+    const delta = key => Math.max(0, Math.min(255, current[key] - session.discoveryStart[key]));
+    view.discovery = { received: delta("received"), sent: delta("sent"), hosts: current.hosts };
+    return view;
+  }
+
   function start({ managerBinding, endpoint } = {}) {
     const timestamp = currentMs(now);
     while (startAttempts.length && startAttempts[0] <= timestamp - startWindowMs) startAttempts.shift();
@@ -277,7 +289,8 @@ export function createLanApprovalSession({
       issued: null,
       codeInvalidated: false,
     };
-    return publicState(active);
+    active.discoveryStart = discoverySummary?.();
+    return waitingState(active);
   }
 
   function info(endpoint) {
@@ -512,7 +525,7 @@ export function createLanApprovalSession({
     expireIfNeeded(active);
     if (["cancelled", "rejected", "expired"].includes(active.state)) return publicState(active);
     const session = requireActive({ managerBinding });
-    return publicState(session);
+    return waitingState(session);
   }
 
   function pcApprove(managerBinding, { sessionId, transcriptHash, matches } = {}) {

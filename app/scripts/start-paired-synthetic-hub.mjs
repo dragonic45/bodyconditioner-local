@@ -544,6 +544,7 @@ async function main() {
       }
     }
     lanApprovalSession = createLanApprovalSession({
+      discoverySummary: () => discoveryServer?.summary(),
       getServerContext: (requestedEndpoint) => {
         const selected = requestedEndpoint
           ? tlsServers.find((candidate) => candidate.endpoint === requestedEndpoint)
