@@ -1,6 +1,6 @@
 {
   "schema": "BC-ANDROID-NOTICES-2",
-  "buildVersion": "0.3.108",
+  "buildVersion": "0.3.109",
   "scope": "Android Java·Kotlin·Rust·NDK 실행·제작 구성요소 · arm64 Debug 제작 설정",
   "excludedScope": "현재 소스와 제작 도구 기준이며 이미 설치된 APK 전체의 조사 결과는 아닙니다. 제작용·다른 CPU 대상의 원문도 포함하며 모두 APK에 들어간다는 뜻은 아닙니다. 운영체제 자체·별도 내려받는 Google Play 서비스·그림/로고 및 별도 SDK 이용 계약은 별도 확인 대상입니다.",
   "inputs": {
@@ -9,7 +9,7 @@
     "src-tauri/gen/android/build.gradle.kts": "cd94755ee6c460dbdea4c422fdcbd2ebcbef3eeb2464551c32d45f471ee67f37",
     "src-tauri/gen/android/settings.gradle": "1e3c40be3954a42dc0053f86227dd28971636ea0f2ca380d9c87a378123c468f",
     "src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties": "7d4289d8bee6c1bb3b43ee14fe99d981262e3225d4e8fe6228095ac72e88ce6e",
-    "src-tauri/Cargo.lock": "dacd26513c7828067a325329f9bc2a90af18d902203ac0d011c606cae26b5fa6"
+    "src-tauri/Cargo.lock": "3abc7abe9b89da9c5cdcc7f4ead77b8d9e1e2eff7a8d89c115b41164db4ee7e1"
   },
   "metadataSha256": "9c245eaf757c9caec24e7918cfc6e69cb1c8abc3273f6c81448fd9bf278b628d",
   "supplementalSha256": "d69923c6a912b9f571a99accf07fcef01bc5d03038cbee0ee44180f3664748ff",
@@ -10067,9 +10067,9 @@
     "compiler": "1.98.0",
     "ndk": "29.0.13846066-beta3",
     "inputs": {
-      "src-tauri/Cargo.toml": "41b0b11b45965ee4c478c4aa9dc254f5f15d64e931fdeb4380d2143ca33ef417",
-      "src-tauri/Cargo.lock": "dacd26513c7828067a325329f9bc2a90af18d902203ac0d011c606cae26b5fa6",
-      "src-tauri/tauri.conf.json": "ea51603ca00a93aad114739bc6208fd3150fadf36f8f7f9cbc8bbe6cf10190d4",
+      "src-tauri/Cargo.toml": "224a394089bd8e79f4f23b0092c7462b80647f3de99727ba1fa8643644b9df2b",
+      "src-tauri/Cargo.lock": "3abc7abe9b89da9c5cdcc7f4ead77b8d9e1e2eff7a8d89c115b41164db4ee7e1",
+      "src-tauri/tauri.conf.json": "e609f845bc2fe69b7313f4afcf2fdebe618706fa46e3332311df5ad17f775e9a",
       "licenses/native/supplemental.json": "19a9be6c7070500a4bf67b7d6f2bccb3fd186bd903ec04f0faa4895b5e2dc771",
       "licenses/native/originals.json": "be0dbe017a7bd18fecbf60f3ac07daaabc6acab957f77fbe28c8f39c488b14ee",
       "licenses/android/native-supplemental.json": "bf10163f9406f9fdeba29ae9ff675715f6cf27842a5f2a854c810a1db30838e2",
@@ -10078,5 +10078,5 @@
       "licenses/android/ndk.json": "678d7468c803fefc026e863ed85679b7abc1e493a1d9ac1f1d510e327da0bd6b"
     }
   },
-  "contentSha256": "3523a5fc1fd42ab4208ac867f457fd34912c3f446e2495dd6b5daf586206ede1"
+  "contentSha256": "2e72ce128a7e62c09caf37a50251f3536bffcfcbb91d2dd218c1f8f7e7db4516"
 }

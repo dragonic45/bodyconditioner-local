@@ -70,6 +70,6 @@ export function ReleaseButton({ blocked = false, menu = false }) {
           <button type="button" disabled={pending === 'install'} onClick={close}>{pending === 'download' ? '받는 동안 닫기' : available ? '나중에' : '닫기'}</button>
         </div>
       </section>
-    </ChartUtilityDialog>, document.body)}
+    </ChartUtilityDialog>, document.getElementById('root'))}
   </>;
 }

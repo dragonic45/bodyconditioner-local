@@ -16,6 +16,7 @@ import '@fontsource/noto-sans-kr/600.css';
 import './src/styles.css';
 import './src/foldable.css';
 import './src/staffFieldEntry.css';
+import './src/shopPrivacy.css';
 const user={id:'director-1',name:'검수 원장',role:'director',storeId:'s',employmentState:'active',localCredentialAvailable:true};
 const calls=window.calls=[];
 window.__TAURI_INTERNALS__={invoke:async command=>{
@@ -27,6 +28,7 @@ const invoke=async(name,{action,version})=>{
   calls.push({action,version});
   if(window.failCheck) throw {code:'UPDATE_OFFLINE'};
   const pc=window.mode==='pc';
+  if (window.current) return {platform:'android',current:'0.3.108',version:'0.3.108',bytes:49563100,state:'current'};
   return {platform:pc?'windows':'android',current:pc?'0.3.171':'0.3.108', version:pc?'0.3.172':'0.3.109',
     bytes:pc?499000000:49500000,state:action==='check'?'available':action==='download'?'ready':
       pc||window.allowed?'installing':'permission'};
@@ -71,7 +73,8 @@ async function start(t,mode,width,height,offline=false) {
   });
   await p.route('https://synthetic.invalid/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
   await p.goto('https://synthetic.invalid/');
-  await p.evaluate(({mode,offline})=>{window.mode=mode;window.failCheck=offline;},{mode,offline});
+  await p.evaluate(({mode,offline})=>{window.mode=mode;window.failCheck=offline;
+    if(mode!=='pc') document.documentElement.dataset.shopProtected='true';},{mode,offline});
   await p.addStyleTag({content:assets('.css')});
   await p.addScriptTag({content:assets('.js')});
   await p.waitForFunction(()=>window.calls?.length===1);
@@ -130,3 +133,40 @@ test('offline launch keeps PIN entry available, retry is manual',async t=>{
   await p.keyboard.press('Escape');
   assert.equal(await p.getByLabel('내 PIN 6자리').inputValue(),'1');
 });
+for (const mode of ['tab', 'phone']) {
+  test(mode+' protected login shows current and offline, preserves shield, and returns touch input',async t=>{
+    const p=await start(t,mode,mode==='tab'?600:360,mode==='tab'?888:740,true);
+    await p.evaluate(()=>{
+      const privateElement=document.createElement('div');
+      privateElement.id='private-dialog-probe';
+      privateElement.textContent='hidden fixture';
+      document.body.append(privateElement);
+    });
+    if(mode==='tab'){
+      await btn(p,'설정').tap();
+      await btn(p,'직원 로그인').tap();
+      await p.locator('.lan-staff-picker > button:enabled').waitFor();
+    }
+    const check=btn(p,'업데이트 확인');
+    await check.tap();
+    const d=p.locator('dialog[open]');
+    assert.equal(await d.count(),1);
+    assert.deepEqual(await d.evaluate(n=>[getComputedStyle(n).visibility,getComputedStyle(n).pointerEvents]),['visible','auto']);
+    await p.getByText(/인터넷 연결 후/).waitFor();
+    await btn(p,'닫기').tap();
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    await p.evaluate(()=>{window.current=true;window.failCheck=false;});
+    await check.tap();
+    await p.getByText('설치된 0.3.108 버전은 최신 상태입니다.').waitFor();
+    await btn(p,'다시 확인').tap();
+    assert.equal(await p.locator('#private-dialog-probe').isVisible(),false);
+    assert.equal(await p.evaluate(()=>document.documentElement.dataset.shopProtected),'true');
+    await snap(p,mode+'-current');
+    await btn(p,'닫기').tap();
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    if(mode==='tab'){
+      await btn(p,'설문·장부로').tap();
+      await btn(p,'새 설문 시작').waitFor();
+    }else await check.tap();
+  });
+}
