@@ -1,3 +1,4 @@
+import { LOCAL_DISTRIBUTION } from "../domain/appEdition.js";
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { WorkspaceMenuBar } from '../WorkspaceMenuBar.jsx';
@@ -244,15 +245,15 @@ function DesignEditor({ actor, edition, active, scopeKey, programs = [], bundleA
       <button onClick={() => setEditorTab('style')} aria-pressed={editorTab === 'style'}>글자·배치</button>
       <label>강조색<input aria-label="강조색" type="color" value={documentValue.accent} disabled={busy} onChange={event => edit({ accent: event.target.value })} /></label>
       <button onClick={save} disabled={busy}>초안 저장</button><button onClick={exportPng} disabled={busy || previewBusy || !!layoutError}>PNG 저장</button><button onClick={print} disabled={busy || previewBusy || !!layoutError}>인쇄·PDF</button>
-      {programCopyApi && <button onClick={() => setCopyOpen(true)} disabled={busy || !item}>AI 문구 제안</button>}
-      {programCopyConnection?.pending && <span role="status">문구 AI 연결 확인 중…</span>}
-      {programCopyConnection?.message && <button onClick={programCopyConnection.retry} disabled={busy}>문구 AI 연결 다시 확인</button>}
+      {!LOCAL_DISTRIBUTION && programCopyApi && <button onClick={() => setCopyOpen(true)} disabled={busy || !item}>AI 문구 제안</button>}
+      {!LOCAL_DISTRIBUTION && programCopyConnection?.pending && <span role="status">문구 AI 연결 확인 중…</span>}
+      {!LOCAL_DISTRIBUTION && programCopyConnection?.message && <button onClick={programCopyConnection.retry} disabled={busy}>문구 AI 연결 다시 확인</button>}
       <button onClick={undo} disabled={busy || !history.length}>되돌리기</button>
     </div>
     <input ref={fileInput} type="file" accept=".json,.bctemplate,.bcdesign" hidden onChange={event => { const file = event.target.files[0]; event.target.value = ''; void openFile(file); }} />
     {error && <p className="program-design-error" role="alert">{error}</p>}{message && <p className="program-design-message" role="status">{message}</p>}
-    {programCopyConnection?.message && <p className="program-design-message" role="status">{programCopyConnection.message}</p>}
-    {programCopyApi && <ProgramCopyPanel api={programCopyApi} actor={actor} edition={edition} summaryClient={adviceSummaryClient} open={copyOpen} active={active && !busy} item={item} currentTitle={documentValue.title} contextKey={copyContext} sourceError={copySourceError} onCheckSource={checkCopySource} onClose={() => setCopyOpen(false)} onApply={proposal => {
+    {!LOCAL_DISTRIBUTION && programCopyConnection?.message && <p className="program-design-message" role="status">{programCopyConnection.message}</p>}
+    {!LOCAL_DISTRIBUTION && programCopyApi && <ProgramCopyPanel api={programCopyApi} actor={actor} edition={edition} summaryClient={adviceSummaryClient} open={copyOpen} active={active && !busy} item={item} currentTitle={documentValue.title} contextKey={copyContext} sourceError={copySourceError} onCheckSource={checkCopySource} onClose={() => setCopyOpen(false)} onApply={proposal => {
       if (!valid() || working.current || proposal.contextKey !== copyContext) return false;
       edit({ ...(proposal.title !== undefined ? { title: proposal.title } : {}), ...(proposal.description !== undefined ? { items: documentValue.items.map(row => row.id === selectedItem ? { ...row, description: proposal.description } : row) } : {}) });
       setEditorTab(proposal.description !== undefined ? 'programs' : 'style');

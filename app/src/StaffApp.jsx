@@ -109,6 +109,7 @@ import './pcVisualSystem.css';
 import './pcUnifiedWorkspace.css';
 import './customerDirectory.css';
 import './programCategoryRows.css';
+import './customerStandbyEntry.css';
 import { PcCustomerWorkspaceBar } from './PcCustomerWorkspaceBar.jsx';
 import { CustomerVisitGroupControl, useCustomerVisitGroups } from './CustomerVisitGroups.jsx';
 import { DotsSixVertical, DotsThree } from '@phosphor-icons/react';
@@ -149,7 +150,7 @@ const TabletCustomerLedger = lazy(() => import('./TabletCustomerLedger.jsx').the
 const PcDailyWorkPage = lazy(() => import('./PcDailyWorkPage.jsx').then(module => ({ default: module.PcDailyWorkPage })));
 const SettingsPage = lazy(() => import("./SettingsPage.jsx").then((module) => ({ default: module.SettingsPage })));
 const AppointmentCalendar = lazy(() => import("./appointments/AppointmentCalendar.jsx").then((module) => ({ default: module.AppointmentCalendar })));
-const MarketInsightsPage = lazy(() => import("./MarketInsightsPage.jsx").then((module) => ({ default: module.MarketInsightsPage })));
+const MarketInsightsPage = LOCAL_DISTRIBUTION ? null : lazy(() => import("./MarketInsightsPage.jsx").then((module) => ({ default: module.MarketInsightsPage })));
 
 export function StaffApp({
   customers,
@@ -192,6 +193,9 @@ export function StaffApp({
   customerSignatureApi = null,
   customerPortalApi = null,
   onCustomerPortalPrepared = null,
+  onCustomerStandby = null,
+  customerStandbyBusy = false,
+  customerStandbyError = "",
   customerDataRequestApi = null,
   customerRetentionApi = null,
   customerHeadquartersRequestApi = null,
@@ -391,7 +395,7 @@ export function StaffApp({
   const [openingWindow, setOpeningWindow] = useState(false);
   const routeCallbackRef = useRef(onRouteChange);
   const headquartersNavigation = pcNavigation && APP_EDITION === "headquarters";
-  const businessItems = canAccessStaffPage("market", role) && canUsePage("market")
+  const businessItems = !LOCAL_DISTRIBUTION && canAccessStaffPage("market", role) && canUsePage("market")
     ? businessNavigationItems(businessApi, APP_EDITION === "headquarters") : [];
   const businessIcons = { records: ClipboardText, consulting: ChartBar, directory: Users, communications: BellRinging,
     support: NotePencil, documents: ClipboardText, "employee-data": Receipt, "close-redelivery": ListChecks,
@@ -851,7 +855,30 @@ export function StaffApp({
     setIntakeInboxCustomerId('');
     setIntakeInboxOpen(true);
   });
-  const directIntakeDisabled = intakeStarting || !workspaceActive || !storageReady || chartDirty || benefitsDirty || voice?.recording;
+  const canStartStandby = LOCAL_DISTRIBUTION && typeof onCustomerStandby === 'function'
+    && isMobileStaffWorkroomDevice(deviceKind) && pairedHubStatus?.platform === 'android'
+    && workspaceActive && isPairedSyncRequestAuthorized(pairedHubStatus)
+    && !pairedHubStatus.statusError && !pairedHubStatus.directoryVerificationPending
+    && !pairedHubStatus.revoked && pairedHubStatus.pairingState !== 'revoked' && !pairedHubStatus.customerOnly
+    && actor?.authenticated === true && actor.role === 'director' && role === 'director'
+    && !!actor.storeId && actor.storeId === pairedHubStatus.storeId && pairedActorMatchesStatus(actor, pairedHubStatus);
+  const standbyFlight = useRef(null);
+  const [standbyPending, setStandbyPending] = useState(false);
+  const [standbyFailure, setStandbyFailure] = useState(null);
+  const standbyBusy = standbyPending || (canStartStandby && customerStandbyBusy);
+  const directIntakeDisabled = standbyBusy || intakeStarting || !workspaceActive || !storageReady || chartDirty || benefitsDirty || voice?.recording;
+  const standbyDisabled = directIntakeDisabled || workspaceDirty || tabletLedgerPending || closeRequestOpen
+    || intakeInboxOpen || mobileNavOpen || !!signatureTarget || !!pcIntakeTarget || !!chartMove || chartMoveSaving;
+  const startStandby = async () => {
+    if (!canStartStandby || standbyDisabled || standbyFlight.current) return;
+    standbyFlight.current = true;
+    setStandbyPending(true);
+    setStandbyFailure(null);
+    try { await onCustomerStandby(); }
+    catch { setStandbyFailure(signatureScope); }
+    finally { standbyFlight.current = null; setStandbyPending(false); }
+  };
+  const standbyProblem = customerStandbyError || (standbyFailure === signatureScope && '고객 화면을 열지 못했습니다. 매장 PC 연결을 확인해 주세요.');
   const startDirectIntake = async () => {
     if (!customerPortalApi || directIntakeDisabled) return;
     setIntakeStarting(true);
@@ -1037,7 +1064,11 @@ export function StaffApp({
     }
   };
 
-  if (!editionAllowsRole(APP_EDITION, role)) return <main className="workspace-page"><h1>본사 관리용 프로그램</h1><p>본사 계정으로 로그인해주세요. 매장 업무에는 매장용 프로그램을 사용합니다.</p><button className="secondary-button" onClick={onRequestLogout}>로그아웃</button></main>;
+  if (!editionAllowsRole(APP_EDITION, role)) return <main className="workspace-page">
+    {LOCAL_DISTRIBUTION
+      ? <><h1>직원 로그인 필요</h1><p>로그아웃 후 매장에 등록된 직원 ID를 선택하고 본인 PIN을 입력해 주세요.</p></>
+      : <><h1>본사 관리용 프로그램</h1><p>본사 계정으로 로그인해주세요. 매장 업무에는 매장용 프로그램을 사용합니다.</p></>}
+    <button className="secondary-button" onClick={onRequestLogout}>로그아웃</button></main>;
 
   if(surveyWindow)return <CustomerSelfIntakeViewerWindow api={intakeInboxApi} active={surveyReady} scopeKey={surveyScope}
     actor={actor} storeId={actor?.storeId} storeName={displaySettings?.storeName??''} customers={customers}/>;
@@ -1049,7 +1080,7 @@ export function StaffApp({
         ? () => openMainNav('appointments') : null}
       onSurveys={intakeInboxApi && surveyReady && !workspaceDirty && !pcIntakeTarget && !voice?.recording
         ? openAllCustomerSurveys : null} /></Suspense> : null;
-  const planLabel = pcNavigation && APP_EDITION === 'store' && actor?.authenticated
+  const planLabel = !LOCAL_DISTRIBUTION && pcNavigation && APP_EDITION === 'store' && actor?.authenticated
     ? <PcStorePlan plan={desktopPlan} /> : null;
   const visitGroupControl = visitGroupReady ? <CustomerVisitGroupControl key={JSON.stringify([surveyScope, selectedCustomer.id])}
     customer={selectedCustomer} api={customerVisitGroupApi} groups={visitGroups} disabled={!!pcIntakeTarget}
@@ -1060,14 +1091,14 @@ export function StaffApp({
     ...(serviceFeedbackApi && canUseFeature('service-feedback') ? [{ label: '관리 이용 후기', run: openFeedback, disabled: !feedbackReady }] : []),
   ];
   return (
-    <main className={`staff-app staff-app-v2${pcNavigation ? " pc-navigation pc-unified-workspace" : ""}${pcChartLayout ? " pc-chart-layout" : ""}${showCustomerWorkbar ? " has-customer-workbar" : ""}${navigation.drawer ? " touch-navigation" : ""}${navigation.compact ? " nav-compact" : ""}${navigation.preview ? " nav-preview" : ""}${mobileNavOpen ? " nav-open" : ""}`}>
+    <main className={`staff-app staff-app-v2${canStartStandby ? " has-customer-standby" : ""}${pcNavigation ? " pc-navigation pc-unified-workspace" : ""}${pcChartLayout ? " pc-chart-layout" : ""}${showCustomerWorkbar ? " has-customer-workbar" : ""}${navigation.drawer ? " touch-navigation" : ""}${navigation.compact ? " nav-compact" : ""}${navigation.preview ? " nav-preview" : ""}${mobileNavOpen ? " nav-open" : ""}`}>
       {workspaceActive && showSupportGuide && guideScope === signatureScope &&
         <ChartUtilityDialog title="원장에게 알릴 내용" onClose={() => setGuideScope(null)}>
           <p>고객 정보나 사진 없이 화면 이름과 증상을 원장에게 직접 알려 주세요. 자동으로 전송되지 않습니다.</p>
           <SupportTopics />
           <div className="chart-utility-actions"><button type="button" className="primary-button" onClick={() => setGuideScope(null)}>업무로 돌아가기</button></div>
         </ChartUtilityDialog>}
-      {workspaceActive && publicFeatureNotice?.scope === signatureScope && lockedPublicPages.includes(publicFeatureNotice.id)
+      {PUBLIC_DISTRIBUTION && workspaceActive && publicFeatureNotice?.scope === signatureScope && lockedPublicPages.includes(publicFeatureNotice.id)
         && <ChartUtilityDialog title={`${publicFeatureNotice.label} · 유료 기능`} onClose={() => setPublicFeatureNotice(null)}>
           <p>{publicFeatureDescriptions[publicFeatureNotice.id]}</p>
           <p>{desktopPlan ? "현재 PC에서 유료 이용권을 확인하지 못했습니다." : "현재 설치된 무료판에서는 잠겨 있습니다."} 이미 결제했다면 다시 결제하지 마세요.</p>
@@ -1162,6 +1193,20 @@ export function StaffApp({
         </div>
       </aside>
 
+      {canStartStandby && <section className="customer-standby-entry" aria-label="고객 대기 화면 전환"
+        inert={closeRequestOpen || (navigation.drawer && mobileNavOpen)}>
+        <button type="button" disabled={standbyDisabled} aria-describedby="customer-standby-guide"
+          aria-busy={standbyBusy} onClick={startStandby}>고객용 설문·장부</button>
+        <div id="customer-standby-guide">
+          {standbyProblem && !standbyBusy ? <p role="alert">기기를 건네지 마세요. {standbyProblem}</p>
+            : <p role="status">{standbyBusy ? "고객 화면을 여는 중입니다. 기기를 잠시 보관해 주세요."
+              : tabletLedgerPending ? "장부 저장 결과를 먼저 확인해 주세요."
+              : workspaceDirty || chartDirty || benefitsDirty ? "작성 중인 내용을 먼저 저장해 주세요."
+              : voice?.recording ? "녹음을 먼저 마쳐 주세요."
+              : intakeStarting ? "개별 설문을 준비하고 있습니다."
+              : "직원 화면이 닫히고 고객 첫 화면이 보이면 기기를 건네주세요."}</p>}
+        </div>
+      </section>}
       <section inert={pausePaidPage || closeRequestOpen || (navigation.drawer && mobileNavOpen)} className={"staff-main" + (['chart', 'records'].includes(activeNav) ? ' has-customer-switch' : '') + (voice.recording && activeNav !== "chart" && activeNav !== "settings" ? " has-voice-banner" : "") + (pcIntakeTarget?.scope===signatureScope ? ' has-pc-intake' : '')}>
         {(navigation.drawer || (pcChartLayout && !showCustomerWorkbar)) && planLabel}
         {(navigation.drawer || (pcChartLayout && !showCustomerWorkbar)) && directOffice}
@@ -1182,7 +1227,7 @@ export function StaffApp({
             ...(noticeMenuAllowed ? [{ label: '공지사항', run: openNoticeMenu }] : []),
           ] },
         ]} /></div>}
-        {noticeAllowed && noticeCenterOpen && <PcNoticeCenter key={JSON.stringify([noticeEntryScope, administratorIdentityScope])}
+        {!LOCAL_DISTRIBUTION && noticeAllowed && noticeCenterOpen && <PcNoticeCenter key={JSON.stringify([noticeEntryScope, administratorIdentityScope])}
           api={businessApi} reception={noticeReception}
           scheduled={scheduledNotices} onRefreshScheduled={onRefreshScheduledNotices} onOpenPublished={openReceivedNotices}
           ready={storageReady} onClose={() => setNoticeCenterOpen(false)} />}
@@ -1193,9 +1238,9 @@ export function StaffApp({
             <h2>고객에게 기기 건네기</h2>
             <p>설문을 준비한 뒤 ‘고객 작성 화면 열기’를 누르세요. 직원 화면이 닫히고 고객 설문이 보일 때 기기를 건네주세요.</p>
             <button type="button" className="secondary-button" disabled={workspaceDirty || directIntakeDisabled}
-              onClick={startDirectIntake}>{intakeStarting ? "상담 화면 준비 중…" : "고객 화면 준비"}</button>
+              onClick={startDirectIntake}>{intakeStarting ? "상담 화면 준비 중…" : canStartStandby ? "개별 설문 준비" : "고객 화면 준비"}</button>
           </section>}
-        {workspaceActive && activeNav === "settings" && ["director", "hq"].includes(actor?.role) && manageAdministratorIdentity &&
+        {!LOCAL_DISTRIBUTION && workspaceActive && activeNav === "settings" && ["director", "hq"].includes(actor?.role) && manageAdministratorIdentity &&
           <section className="administrator-identity-account-card" aria-label="내 계정 본인확인 연결">
             <h2>내 계정 관리 · {actor.name ?? actor.displayName}</h2><p>현재 계정을 확인해 두면 아이디와 관리자 자격을 복구할 때 사용할 수 있습니다.</p>
             <AdministratorIdentityRecovery onAction={manageAdministratorIdentity} purpose="link_identity" staffId={actor.id}
@@ -1203,7 +1248,7 @@ export function StaffApp({
               scopeKey={JSON.stringify([administratorIdentityScope, actor.id, actor.authGrantId])} disabled={!storageReady}
               onDirtyChange={setIdentityRecoveryDirty} />
           </section>}
-        {workspaceActive && APP_EDITION === "store" && actor?.role === "director" && recoveryEmailApi
+        {!LOCAL_DISTRIBUTION && workspaceActive && APP_EDITION === "store" && actor?.role === "director" && recoveryEmailApi
           && (pairedHubStatus?.platform !== "windows" || activeNav === "settings") && <DirectorRecoveryEmailSetup
           key={JSON.stringify([pairedHubStatus?.realmId, currentDeviceId, actor.id])} actor={actor} api={recoveryEmailApi}
           preferenceKey={`bc:director-email-notice:${JSON.stringify([pairedHubStatus?.realmId, currentDeviceId, actor.storeId, actor.id])}`}
@@ -1223,7 +1268,7 @@ export function StaffApp({
         <Suspense fallback={<WorkspacePageFallback label={allNavItems.find((item) => item.id === activeNav)?.label} />}>
           {APP_EDITION === 'store' && intakeInboxApi && !pcCustomerContext && !(pcNavigation && activeNav === 'customers') && !(tabletLedger && activeNav === 'receipts') && ['customers','chart','records','benefits','receipts'].includes(activeNav) && <div className="customer-portal-toolbar customer-portal-entry">
             {customerSignatureApi?.submitPcIntake&&<button type="button" disabled={pcSurveyBlocked} onClick={openPcSurvey}>{['customers','chart','records'].includes(activeNav)?'PC에서 설문 작성':'새 상담 설문 작성'}</button>}
-            {customerPortalApi && <button type="button" disabled={directIntakeDisabled} onClick={startDirectIntake}>{intakeStarting ? '상담 화면 준비 중…' : '고객 직접 작성 시작'}</button>}
+            {customerPortalApi && <button type="button" disabled={directIntakeDisabled} onClick={startDirectIntake}>{intakeStarting ? '상담 화면 준비 중…' : canStartStandby ? '개별 설문 준비' : '고객 직접 작성 시작'}</button>}
             {surveyReady&&<button type="button" onClick={openAllCustomerSurveys}>설문</button>}
           </div>}
           {activeNav === 'today' && pcNavigation && appointmentApi && <PcDailyWorkPage key={JSON.stringify([actor?.id, actor?.storeId, actor?.authGrantId, role])}
@@ -1251,7 +1296,7 @@ export function StaffApp({
             api={tabletLedgerApi} actor={actor} programs={programs} active={workspaceActive && storageReady}
             connected={pairedHubStatus?.networkConnected === true} onDirtyChange={setReceiptsDirty} onPendingChange={setTabletLedgerPending}
             initialCustomer={tabletLedgerTarget?.scope === signatureScope ? tabletLedgerTarget.customer : null} />}
-          {activeNav === "store-guide" && APP_EDITION === "store" && isStoreManagerActor(actor) && <StoreTrialGuide
+          {!LOCAL_DISTRIBUTION && activeNav === "store-guide" && APP_EDITION === "store" && isStoreManagerActor(actor) && <StoreTrialGuide
             key={JSON.stringify([pairedHubStatus?.realmId, currentDeviceId, actor.storeId, actor.id, pairedHubStatus?.benefitSessionGeneration])}
             api={storeTrialApi} subscriptionApi={deviceKind === "desktop_client" ? storeSubscriptionApi : null} paymentMethodRegistrationAdapter={deviceKind === "desktop_client" ? paymentMethodRegistrationAdapter : null}
             openSubscriptionSite={deviceKind === "desktop_client" ? openSubscriptionSite : null} actor={actor} active={workspaceActive} onReturn={() => changeNav("chart")} />}
@@ -1281,7 +1326,7 @@ export function StaffApp({
           {activeNav === "sales" && canUsePage("sales") && canAccessStaffPage("sales", role) && (localOperation
             ? <div className="workspace-page"><section className="settings-card"><div className="settings-card-heading"><LockKey size={23} /><div><h2>전체 매출은 PC에서 확인해주세요</h2><p>이 기기에 있는 일부 기록으로 매장 전체 통계를 표시하지 않습니다.</p></div></div><p>고객별 이용 혜택·내부 판매 기록과 관리 프로그램 업무는 계속할 수 있습니다.</p><button type="button" className="secondary-button" onClick={() => changeNav("benefits")}>고객 이용 혜택 보기</button></section></div>
             : <SalesPage archivedCustomers={archivedCustomers} customerUseControls={customerUseControls} customerStatisticsAvailable={pcNavigation} customers={customers} visits={visits} careRecords={careRecords} benefitAccounts={benefitAccounts} benefitLedgerEntries={benefitLedgerEntries} salesProposals={salesProposals} salesLedgerEntries={salesLedgerEntries} programs={programs} settings={displaySettings} staffMembers={staffMembers} storeId={actor?.storeId ?? displaySettings?.storeId} presentationSettings={storePresentation} analysisApi={storeAnalysisApi} storeAnalysisRequired={storeAnalysisRequired} actor={actor} />)}
-          {activeNav === "market" && canAccessStaffPage("market", role) && (storageReady
+          {!LOCAL_DISTRIBUTION && activeNav === "market" && canAccessStaffPage("market", role) && (storageReady
             ? <BusinessSurface active={workspaceActive && storageReady} onPrepareExitChange={registerBusinessExit} enabled={pcNavigation && !!businessApi} compactNavigation={pcNavigation} sidebarNavigation={headquartersNavigation} api={businessApi} actor={actor} programs={programs} onDirtyChange={setMarketDirty} onSectionChange={setBusinessSection} noticeEntryRequest={noticeEntryRequest?.scope === noticeEntryScope ? noticeEntryRequest : null} onNoticeEntryConsumed={consumeNoticeEntry}><MarketInsightsPage role={role} actor={actor} loadMarketInsightCenter={loadMarketInsightCenter} previewMarketInsightImport={previewMarketInsightImport} importMarketInsightPackage={importMarketInsightPackage} setMarketInsightAlertDecision={setMarketInsightAlertDecision} updateMarketInsightReportLink={updateMarketInsightReportLink} getMarketInsightAlertHistory={getMarketInsightAlertHistory} refreshMarketInsightSchedule={refreshMarketInsightSchedule} getMarketInsightCodexReference={getMarketInsightCodexReference} platform="browser" notify={notify} onDirtyChange={setMarketDirty} /></BusinessSurface>
             : <div className="workspace-page"><PageHeader eyebrow="MARKET INSIGHTS" title="시장 인사이트 준비 중" description={storageError ? "로컬 저장소를 열 수 없어 시장 인사이트를 불러오지 못했습니다." : "로컬 저장소 연결을 준비하고 있습니다."} /></div>)}
           {activeNav === "settings" && <SettingsPage accountClosureDisabled={!workspaceActive || !storageReady || closeRequestDirty || identityRecoveryDirty || voice?.recording === true} tossConnectionApi={workspaceActive ? tossConnectionApi : null} prepareAndroidTrialUpdate={prepareAndroidTrialUpdate} androidTrialInstallation={androidTrialInstallation} employeeDocumentsApi={employeeDocumentsApi} archiveApi={archiveApi} appointmentApi={appointmentApi} lanPairedHubAction={lanPairedHubAction} recoverPairedAccount={recoverPairedAccount} voice={voice} role={role} actor={actor} settings={displaySettings} setSettings={updateDisplaySettings} saveReturnBenefitSettings={saveReturnBenefitSettings} notify={notify} onDirtyChange={setSettingsDirty} deviceOperationsCenter={deviceOperationsCenter ?? deviceSyncSummary} deviceOperationsReady={storageReady} deviceOperationsError={storageError} cloudConnection={cloudConnection} pairedHubStatus={pairedHubStatus} syncActivity={syncActivity} onCheckConnection={onCheckConnection} syncSessionKey={syncSessionKey} disconnectPairedHub={disconnectPairedHub} createCloudDeviceInvite={createCloudDeviceInvite} configureSyntheticLocalHub={configureSyntheticLocalHub} loadDeviceOperationsCenter={loadDeviceOperationsCenter} retryDeviceSync={retryDeviceSync} staffMembers={staffMembers} createStaffMember={createStaffMember} loadHeadquartersSetup={loadHeadquartersSetup} createHeadquarters={createHeadquarters} updateStaffMember={updateStaffMember} resetStaffPin={resetStaffPin} currentDeviceId={currentDeviceId} deviceKind={deviceKind} />}
@@ -1478,7 +1523,7 @@ export function CustomersPage({ exportRole = null, exportAllowed = false, onOpen
         scope: [listLabel, query.trim() && `검색 ${query.trim()}`, visitDate && `방문 ${visitDate}`, sortLabel].filter(Boolean).join(' · ') })} />
     <div className="customer-secondary-tools">
       {requestAvailable && <CustomerDeletionHistory key={registrationScope} api={requestApi} active={requestActive} requestScope={registrationScope} />}
-      {pcMenus && sajuTrialContext && <SajuTrialNativeEntry {...sajuTrialContext} />}
+      {!LOCAL_DISTRIBUTION && pcMenus && sajuTrialContext && <SajuTrialNativeEntry {...sajuTrialContext} />}
       {customerWorkspaceSync && <CustomerWorkspaceSyncPanel customers={[...customers, ...archivedCustomers]} status={customerWorkspaceSync} hubConfigured={hubConfigured} connected={hubConnected} onSync={syncCustomerWorkspaces} onResolve={resolveCustomerWorkspaceConflict} canResolve={canResolveWorkspaceConflict} canReviewAuthors={canReviewAuthors} />}
       <CustomerArchivePanel allowRegisteredTests={allowRegisteredTests} customers={customers} archivedCustomers={archivedCustomers} onChange={setTestCustomerListArchive} onCreateTest={createTrialCustomer ? createTrial : null} creatingTest={creatingTrial}
         onDeleteCustomer={requestAvailable && requestActive && !customerPageDirty ? setDeleteTarget : null} />
@@ -1588,7 +1633,7 @@ export function CustomersPage({ exportRole = null, exportAllowed = false, onOpen
               {retentionApi && requestAvailable && <CustomerRetentionLinkPanel key={`retention:${selectedRow.id}:${registrationScope}`} customerId={selectedRow.id} active={requestActive} refreshToken={visits}
                 loadWorkspace={() => retentionApi.load({ customerId: selectedRow.id })} onSave={input => retentionApi.save({ ...input, customerId: selectedRow.id })}
                 onReconcile={() => retentionApi.reconcile({ customerId: selectedRow.id })} onDirtyChange={setRetentionDirty} />}
-              {headquartersRequestApi && requestAvailable && <CustomerHeadquartersRequestPanel key={`${selectedRow.id}:${headquartersRequestOwnerScope}`} customerId={selectedRow.id} api={headquartersRequestApi} active={requestActive} requestScope={registrationScope} onDirtyChange={setHeadquartersRequestDirty} />}
+              {!LOCAL_DISTRIBUTION && headquartersRequestApi && requestAvailable && <CustomerHeadquartersRequestPanel key={`${selectedRow.id}:${headquartersRequestOwnerScope}`} customerId={selectedRow.id} api={headquartersRequestApi} active={requestActive} requestScope={registrationScope} onDirtyChange={setHeadquartersRequestDirty} />}
               {paperAvailable && paper.mode === 'customer_basic' && <button ref={paper.entryButton} type="button" className="secondary-button" disabled={!paper.enabled || paper.busy} onClick={() => void paper.prepare(selectedRow)}>이 고객 종이 양식 준비</button>}
               {saveCustomerRegions && <CustomerRegionProfile key={`${selectedRow.id}:${registrationScope}`} customer={selectedRow} save={saveCustomerRegions} onDirtyChange={setRegionDirty} />}
               {requestAvailable && <button type="button" className="secondary-button danger" disabled={!requestActive || customerPageDirty} onClick={() => setDeleteTarget(selectedRow)}>고객 삭제…</button>}

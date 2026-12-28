@@ -92,7 +92,7 @@ export async function importAssignedChart({hub, request, current}) {
   const source = binding(actor, request);
   const stamp = document ? source + ':' + digest([source,document]) : null;
   const respond = committed => ({ok:true,version,realmId,storeId,customerId,sessionId,sequence,
-    syntheticDataOnly:true,realCustomerDataAllowed:false,staffId,visitId,transferId,
+    syntheticDataOnly:!actor.localAssigned,realCustomerDataAllowed:actor.localAssigned,staffId,visitId,transferId,
     state:committed ? 'committed' : 'absent',recordId:committed ? recordId : null});
 
   function inspect(live = current()) {

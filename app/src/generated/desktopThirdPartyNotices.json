@@ -1,10 +1,10 @@
 {
   "schema": "BC-DESKTOP-NOTICES-1",
-  "buildVersion": "0.3.163",
+  "buildVersion": "0.3.166",
   "target": "x86_64-pc-windows-msvc",
   "localOnly": true,
   "sourceInputs": {
-    "package-lock.json": "c53c5f7f8a3846f508d2b211a6ddbf66cd412911ec6316ac42cd6a45e7f74db6",
+    "package-lock.json": "6c80a84e871de785247c32d36b605cc3a78680421fb4a845c1effd64c62f3642",
     "src-tauri/resources/paired-hub-local/node_modules/@pinojs/redact/package.json": "65c7d0c0ccc98f05bfe3be4a220463ceaf718467d348133db07d04ec80ab093c",
     "src-tauri/resources/paired-hub-local/node_modules/@pinojs/redact/LICENSE": "58d4023bfbed5fb530c5bb8d44641299eac62c850267415ec939cc42dea87e4f",
     "src-tauri/resources/paired-hub-local/node_modules/@zone-eu/mailsplit/package.json": "cf8af9d1e0ea1ec379a7c8ca6d059ce67a47860e9002f4f836dabb6c3ba6ecec",
@@ -58,13 +58,13 @@
     "src-tauri/resources/paired-hub-local/node_modules/thread-stream/LICENSE": "47404ffc18f1267832bc0623857871de5a3a93ebb19693f5e1b963af91fab54b",
     "src-tauri/resources/paired-hub-local/node_modules/thread-stream/node_modules/real-require/package.json": "363c0f322273e0ea290e610886baf05db5174ea09c83f11fb585b43627d3d5dc",
     "src-tauri/resources/paired-hub-local/node_modules/thread-stream/node_modules/real-require/LICENSE.md": "cbf263504e800cf09f99962cce8497b76eef79c3526bca434b90c3ef4c17220d",
-    "src-tauri/Cargo.toml": "0b9798735c56b6477b91a5e5a63cd5708600afca858030cb61ccfe9d87bf1d63",
-    "src-tauri/Cargo.lock": "6c1389452f04463bb60fcfbb75d8390bd2e9978bbf97ff4218c38edd19becbf2",
+    "src-tauri/Cargo.toml": "daf5612d22d55a0edb5b5baacd6c0ff2d2f70b2060c1ee9e544863ddf2312ecd",
+    "src-tauri/Cargo.lock": "24556126aa6ee13295fd1aabd5e77639271e3563c7c1d3c13b7819b614d040bc",
     "licenses/native/supplemental.json": "19a9be6c7070500a4bf67b7d6f2bccb3fd186bd903ec04f0faa4895b5e2dc771",
     "licenses/native/originals.json": "be0dbe017a7bd18fecbf60f3ac07daaabc6acab957f77fbe28c8f39c488b14ee",
     "licenses/native/rust-standard-library.json": "f1195d146553736d5685513a7a6abe3ee411b82ac980fa42949b50e61b337c42",
     "licenses/native/webview2-loader.json": "7cac3b0ae5e2f66532031e10e9c8bbf4eb9736862949ed36ba064507209b37c2",
-    "src-tauri/resources/paired-hub-local/runtime-manifest.json": "3cdbcbec11a79778dfbb06b9152ff328ffc80551627fc1206237c9e5225c0446",
+    "src-tauri/resources/paired-hub-local/runtime-manifest.json": "c6ab9ed5943eb78102ceb36bf5b1e8921a5d8ad6be7a5e67229d9196e9dc306e",
     "src-tauri/resources/paired-hub-local/NODE-LICENSE.txt": "8efdacdc1cfa3460aeb7fe98e3c54337b971d5da70e6eee292b73b981acb220c",
     "src-tauri/resources/paired-hub-local/bodyconditioner-paired-hub.exe": "b3094d0b49f9ad602262a9921551737bb97637c05dd357a06ae98188d7290aa3"
   },
@@ -8099,5 +8099,5 @@
   },
   "scope": "PC 제작 기준 의존 목록·포장된 실행 도구 고지",
   "excludedScope": "Rust 제작용 의존성과 표준 라이브러리 고지 전체도 포함하며 모두 설치 파일에 들어간다는 뜻은 아닙니다. Microsoft WebView2Loader의 SDK 고지는 포함하지만 별도 WebView2 런타임·설치 도구, 안드로이드 앱, 그림·로고의 권리는 별도 확인 대상입니다. 고지 수집은 설치본 전체의 배포 권리 검토 완료가 아닙니다.",
-  "contentSha256": "0b2a58d5faa99b31c9cbd2c31780950fad1b8a4800d254809291d725f0a869e6"
+  "contentSha256": "397b400e4e184e0ce63bc3abe0e971f175aa8944310705aab200fc62ea42e22d"
 }

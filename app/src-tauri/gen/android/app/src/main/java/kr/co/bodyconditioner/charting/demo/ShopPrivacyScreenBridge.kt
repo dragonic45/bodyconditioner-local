@@ -156,7 +156,8 @@ internal class ShopPrivacyScreenBridge(private val activity: Activity) {
           frame != epoch || guard.status().optLong("revision") != revision) return
         // The normal UI or the minimal protected calendar has now been painted.
         reveal()
-        if (!state.optBoolean("protected", true) && (activity as? MainActivity)?.staffFieldGate?.occupied() != true &&
+        if (!BuildConfig.BC_LOCAL_ONLY && !state.optBoolean("protected", true) &&
+          (activity as? MainActivity)?.staffFieldGate?.occupied() != true &&
           (activity as? MainActivity)?.memberWorkspace?.occupied() != true) activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
       }
     })

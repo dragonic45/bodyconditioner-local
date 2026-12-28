@@ -50,13 +50,14 @@ internal fun fieldIso(ms: Long): String {
 internal data class StaffFieldBinding(
   val realm: String, val store: String, val device: String, val pinHash: String,
   val authority: String, val generation: Long, val customerHome: Boolean,
+  val localAssigned: Boolean = false,
 ) {
   override fun toString() = "StaffFieldBinding"
   fun expected(id: String) = JSONObject().put("realmId",realm).put("storeId",store)
     .put("deviceId",device).put("staffId",id)
   fun session(partition: String, id: String, role: String = "therapist", deadline: Long? = null) =
     AssignedChartVault.Session(realm, store, id, device, pinHash,
-      JSONArray(listOf("staff-field-v1", partition, authority)).toString(), role,
+      JSONArray(listOf(if (localAssigned && partition == "credentials") "staff-field-v2" else "staff-field-v1", partition, authority)).toString(), role,
       "staff-field", generation, deadline)
 }
 

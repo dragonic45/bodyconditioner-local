@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { registerHooks } from "node:module";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
-import { localHubOverrides } from "../scripts/lib/localHubRuntime.mjs";
+import { assertLocalHubStage, localHubOverrides, localHubSourcePlan } from "../scripts/lib/localHubRuntime.mjs";
 import { benefitBindingFromStatus } from "../src/native/benefitNativeClient.js";
 
 // Source tests use the packager's exact replacements, scoped to this test
@@ -22,8 +22,21 @@ if (!staged) {
   }});
 }
 assert.equal((await import(url("src/domain/localRuntime.js"))).LOCAL_RUNTIME, true);
-const {computePublicKeyFingerprint, createLocalHub, createSyntheticSecurityStore, startDesktopBridgeServer} =
+const {computePublicKeyFingerprint, createLocalHub, createSyntheticSecurityStore, DESKTOP_BRIDGE_COMMANDS, startDesktopBridgeServer} =
   await import(url("server/local-hub/index.js"));
+
+test("local hub rejects duplicate sources and refuses a stale stage without deleting it", async t => {
+  const source = "server/local-hub/desktopBridge.js";
+  assert.throws(() => localHubSourcePlan([source, source.toUpperCase()]), /Duplicate/);
+  const dir = await mkdtemp(join(tmpdir(), "bc-lan-stage-"));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const stale = "server/local-hub/storeSubscriptionSiteBridge.js";
+  assert.throws(() => localHubSourcePlan([stale]), /retired/);
+  await mkdir(dirname(join(dir, stale)), {recursive:true});
+  await writeFile(join(dir, stale), "old stage");
+  await assert.rejects(assertLocalHubStage(dir), /LOCAL_RUNTIME_CLEAN_STAGE_REQUIRED/);
+  assert.equal(await readFile(join(dir, stale), "utf8"), "old stage");
+});
 
 test("local PC setup, lost creation reply, staff PIN, restart and LAN-only permissions", async t => {
   const dir = await mkdtemp(join(tmpdir(), "bc-lan-bootstrap-"));
@@ -53,15 +66,38 @@ test("local PC setup, lost creation reply, staff PIN, restart and LAN-only permi
   // If LAN code attempts to parse a prior uplink, initialization must fail.
   await writeFile(join(dir, "headquarters-uplink.json"), "invalid test config");
   await start();
-  async function call(action, payload = {}, allowed = true) {
+  async function call(action, payload = {}, allowed = true, expectedStatus) {
     const response = await fetch(bridge.url, {method:"POST",headers:{"Content-Type":"application/json","X-BC-Desktop-Token":token},
       body:JSON.stringify({contractVersion:1, action, payload, syntheticDataOnly:true, realCustomerDataAllowed:false})});
     const body = await response.json();
+    if (expectedStatus !== undefined) assert.equal(response.status,expectedStatus,action);
     assert.equal(body.ok, allowed, action+" HTTP "+response.status+" "+(body.errorCode || ""));
     assert.equal(JSON.stringify(body).includes(ownerPin),false);
     assert.equal(JSON.stringify(body).includes(pin),false);
     return allowed ? body.result : body.errorCode;
   }
+  async function checkRemovedRoutes() {
+    for (const key of ["storePaymentMethodRegistration","storeSubscriptionExchange","storeTrialExchange","storePlanExchange"]) {
+      assert.equal(key in bridge,false,key);
+    }
+    for (const action of ["store-subscription-exchange","store-trial-exchange","store-plan-exchange",
+      "store-payment-method-registration","store-subscription-site","store-support-site",
+      "central-email-entry","social-entry","store-self-registration"]) {
+      assert.equal(DESKTOP_BRIDGE_COMMANDS.includes(action),false,action);
+      assert.equal(await call(action,{},false,403),"EDITION_ACTION_UNAVAILABLE",action);
+    }
+    assert.equal(await call("social-login",{action:"resume-entry"},false,403),"EDITION_ACTION_UNAVAILABLE");
+    assert.equal(await call("business-exchange",{request:{action:"directory.releaseVerification.start"}},false,403),
+      "EDITION_ACTION_UNAVAILABLE");
+    for (const path of ["store-payment-method-registration","store-payment-method-registration/callback",
+      "store-payment-method-registration/result","store-subscription-site/redeem","store-subscription-site/exchange",
+      "store-support-site/redeem","store-support-site/exchange"]) {
+      const response = await fetch(new URL("/desktop/v1/"+path,bridge.url),{method:"POST",redirect:"error"});
+      assert.equal(response.status,403,path);
+      assert.equal((await response.json()).errorCode,"EDITION_ACTION_UNAVAILABLE",path);
+    }
+  }
+  await checkRemovedRoutes();
   const initial = await call("first-owner-status");
   assert.equal(initial.available, true);
   for (const entry of ["socialEntry","emailEntry","selfRegistration"]) assert.equal(initial[entry].enabled,false);
@@ -76,6 +112,7 @@ test("local PC setup, lost creation reply, staff PIN, restart and LAN-only permi
   const director = list[0];
   assert.equal(director.role,"director");
   await call("authenticate",{staffId:director.id,pin:ownerPin});
+  await checkRemovedRoutes();
   const offer = bridge.issuePairingCodeForCurrentManager();
   assert.equal(offer.ok,true);
   const {publicKey} = generateKeyPairSync("ec",{namedCurve:"P-256"});
@@ -107,8 +144,8 @@ test("local PC setup, lost creation reply, staff PIN, restart and LAN-only permi
   assert.equal(result.data.freshness, "local_operation");
   assert.equal(result.data.proof,null);
   await call("store-work-entitlement-exchange",{expected,request:{...request,supportsRoleFeatureAccess:false}},false);
-  for (const action of ["store-subscription-exchange","store-trial-exchange","store-plan-exchange","email-entry","social-entry"])
-    await call(action,{},false);
+  await checkRemovedRoutes();
+  await call("email-entry",{},false);
   await call("manage-staff",{...staff,staffId:"another"},false);
   const trail = JSON.stringify(store.listAuditEvents());
   assert.equal(trail.includes(ownerPin) || trail.includes(pin),false);

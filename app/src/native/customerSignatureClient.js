@@ -50,7 +50,7 @@ export function createCustomerSignatureClient({ getStatus, invoke = invokePaired
   async function mobile(action, fields) {
     const expected = mobileBinding(getStatus);
     const staffExpected=['portal-request','portal-status'].includes(action)?benefitBindingFromStatus(getStatus()):null;
-    if (action === "begin") benefitBindingFromStatus(getStatus());
+    if (action === "begin" || action === "customer-standby") benefitBindingFromStatus(getStatus());
     const response = await invoke({ request: request(action, fields) });
     const current = mobileBinding(getStatus);
     if(staffExpected)requireBenefitBinding(staffExpected,benefitBindingFromStatus(getStatus()));
@@ -58,6 +58,11 @@ export function createCustomerSignatureClient({ getStatus, invoke = invokePaired
       fail("CUSTOMER_SIGNATURE_HANDOFF_BINDING_CHANGED", "연결된 매장 기기가 바뀌어 서명을 다시 확인해야 합니다.");
     }
     const data = checkResponse(response, expected, true);
+    if (action === 'customer-standby' && (data.requestId !== fields.requestId || data.state !== 'standby'
+      || data.customerHandoffActive !== true || data.customerOnly !== true || data.customerHome !== true
+      || data.handoff !== null)) {
+      fail('INVALID_CUSTOMER_SIGNATURE_RESPONSE', '고객 대기 화면의 보호 상태를 확인해 주세요.');
+    }
     if(action.startsWith('terminal-')&&(data.customerHandoffActive!==true||data.customerOnly!==true||typeof data.customerHome!=='boolean'))fail('INVALID_CUSTOMER_SIGNATURE_RESPONSE','고객 전용 화면의 보호 상태를 확인하지 못했습니다.');
     if(action==='terminal-ledger-work'&&(data.customerHome!==true||data.requestId!==fields.requestId))fail('INVALID_CUSTOMER_SIGNATURE_RESPONSE','현재 태블릿의 장부 작성 상태를 확인하지 못했습니다.');
     if(['terminal-cancel','terminal-end'].includes(action)&&(data.requestId!==fields.requestId||data.closed!==true||action==='terminal-cancel'&&data.id!==fields.id))fail('INVALID_CUSTOMER_SIGNATURE_RESPONSE','현재 고객 화면의 종료 결과를 확인하지 못했습니다.');
@@ -93,6 +98,7 @@ export function createCustomerSignatureClient({ getStatus, invoke = invokePaired
     },
     status: () => mobile("status"),
     begin: value => mobile("begin", idInput(value)),
+    standby: requestId => mobile('customer-standby', { requestId }),
     submit: fields => mobile("submit", fields),
     submitIntake: fields => mobile('submit-intake',fields),
     returnToStaff: fields => mobile('staff-return',fields),

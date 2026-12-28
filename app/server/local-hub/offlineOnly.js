@@ -25,7 +25,6 @@ export const defaultPcEnrollmentIssuerConfigPath = () => null;
 export const directorySourceKeyFingerprint = unavailable;
 export const exchangeEmployeeDocuments = unavailable;
 export const exchangeStorePlanGrant = unavailable;
-export const exchangeStoreSubscription = unavailable;
 export const exchangeStoreTrial = unavailable;
 export const loadHeadquartersConnection = unavailable;
 export const readCustomerPaperPolicy = unavailable;

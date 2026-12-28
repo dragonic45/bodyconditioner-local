@@ -117,7 +117,7 @@ function pairingFailureResponse(response, url, error) {
   writeResponse(response, statusCode, "text/plain; charset=utf-8", "pairing qr unavailable");
 }
 
-function renderPage({ expiresAt, hubEndpoint, qrPath }) {
+function renderPage({ expiresAt, hubEndpoint, qrPath, localAssigned }) {
   const expired = isExpired(expiresAt);
   const statusText = expired ? "만료됨" : "대기 중";
   const body = `<!doctype html>
@@ -173,7 +173,9 @@ function renderPage({ expiresAt, hubEndpoint, qrPath }) {
         </div>
       </dl>
     </section>
-    <p class="notice">이 화면은 합성 데이터 데모 전용입니다. 실고객 이름, 전화번호, 상담, 사진, 차팅 기록을 입력하지 마세요.</p>
+    <p class="notice">${localAssigned
+      ? "등록할 매장 기기에서만 스캔하세요. 직원 차팅은 기기 화면 잠금과 직원 본인의 PIN이 필요합니다."
+      : "이 화면은 합성 데이터 데모 전용입니다. 실고객 이름, 전화번호, 상담, 사진, 차팅 기록을 입력하지 마세요."}</p>
   </main>
 </body>
 </html>`;
@@ -223,6 +225,7 @@ function nearbySpkiPrefix(pairingBootstrap) {
 }
 
 export async function startPairingQrPage({
+  localAssigned = false,
   pairingBootstrap,
   expiresAt,
   hubEndpoint,
@@ -283,7 +286,7 @@ export async function startPairingQrPage({
       writeResponse(response, 200, "text/html; charset=utf-8", renderPage({
         expiresAt: snapshot.expiresAt,
         hubEndpoint: snapshot.hubEndpoint,
-        qrPath: snapshot.qrPath,
+        qrPath: snapshot.qrPath, localAssigned,
       }), { "Refresh": "5" });
       return;
     }

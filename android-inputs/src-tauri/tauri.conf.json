@@ -1,13 +1,13 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "바디컨디셔너 차팅 데모",
-  "version": "0.3.100",
+  "version": "0.3.103",
   "identifier": "kr.co.bodyconditioner.charting.demo",
   "build": {
     "frontendDist": "../dist/client",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeDevCommand": "npm run stage:paired-hub-runtime && npm run dev -- --host 127.0.0.1 --port 1420 --strictPort",
-    "beforeBuildCommand": "npm run stage:paired-hub-runtime && npm run build:client"
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
   },
   "app": {
     "windows": [
@@ -42,10 +42,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": {
-      "resources/paired-hub/": "paired-hub/",
-      "resources/android-installer/": "android-installer/"
-    },
+    "resources": {},
     "windows": {
       "webviewInstallMode": {
         "type": "offlineInstaller",
@@ -63,7 +60,7 @@
     },
     "android": {
       "debugApplicationIdSuffix": ".debug",
-      "versionCode": 1155,
+      "versionCode": 1158,
       "minSdkVersion": 24
     }
   }

@@ -1,9 +1,14 @@
+import { localBundleBoundary } from "./scripts/lib/localBundleBoundary.mjs";
+import { bundledUsbRecovery } from "./scripts/lib/bundledUsbRecovery.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { thirdPartyNoticesPlugin } from "./scripts/lib/thirdPartyNotices.mjs";
 import { clientFormatAssetsPlugin } from "./scripts/lib/clientFormatAssets.mjs";
 
 export default defineConfig({
+  define: {
+    __BC_HAS_LOCAL_USB__: JSON.stringify(bundledUsbRecovery(new URL("./src-tauri/", import.meta.url))),
+  },
   build: {
     outDir: "dist/client",
   },
@@ -26,5 +31,5 @@ export default defineConfig({
       ignored: ["**/src-tauri/**", "**/build-work/**", "**/dist/**"],
     },
   },
-  plugins: [react(), thirdPartyNoticesPlugin(), clientFormatAssetsPlugin()],
+  plugins: [localBundleBoundary(), react(), thirdPartyNoticesPlugin(), clientFormatAssetsPlugin()],
 });

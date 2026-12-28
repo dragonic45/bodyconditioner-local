@@ -52,6 +52,15 @@
 .customer-terminal-workspace .terminal-home .terminal-staff-actions button {
   min-height:48px; margin:0; border-radius:12px; line-height:1.35; font-size:16px; padding:11px 18px; white-space:nowrap;
 }
+.sf-card .sf-staff-choice { display:grid; min-width:0; gap:4px; }
+.sf-card .sf-staff-choice > button, .sf-card .sf-choose-staff { color:#124fa1; min-height:44px; font-size:14px; }
+.sf-card .lan-staff-picker button {
+  justify-content:space-between; text-align:left; min-width:0; width:100%; min-height:48px;
+  padding:10px 12px; border:1px solid #a9bfd6; background:white; line-height:1.5; white-space:normal;
+}
+.sf-card .lan-staff-picker button svg { flex:none; width:20px; height:20px; }
+.sf-card .sf-staff-choice button:disabled { opacity:.65; cursor:default; }
+.sf-card .sf-staff-choice + label input:disabled { background:#edf3fa; }
 .assigned-charts.sf-board { height:100dvh; max-height:100dvh; padding-bottom:max(32px,env(safe-area-inset-bottom)); }
 .sf-board .oc-tools:first-child { margin-top:0; }
 .sf-board .oc-tools:first-child h1 { margin:0 auto 0 0; }

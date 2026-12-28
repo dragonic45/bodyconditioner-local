@@ -676,6 +676,7 @@ export async function startPairedSyntheticTlsServer({
   staffRelaySettings = null,
   staffPrivateOnly = false,
   staffFieldEnabled = false,
+  localAssigned = false,
   now = () => new Date(),
 } = {}) {
   assertSyntheticSystem({ hub, securityStore });
@@ -703,10 +704,16 @@ export async function startPairedSyntheticTlsServer({
     publicKeyPem: certInfo.certificate.publicKey.export({ type: "spki", format: "pem" }),
     hubSpkiSha256: certInfo.spkiSha256,
   });
-  const adapter = createAuthenticatedSyncAdapter({ hub, securityStore });
+  // The installed LAN listener, never the request, owns this policy.
+  // Desktop writes use their own in-process adapter.
+  if (localAssigned && (localAssigned !== true || staffFieldEnabled !== true || staffPrivateOnly)) {
+    throw new TypeError("Invalid local staff transport");
+  }
+  const adapter = createAuthenticatedSyncAdapter({ hub, securityStore, assignedOnly: localAssigned });
+  const fieldPath = localAssigned ? "/staff/v2/field" : "/staff/v1/field";
   const staffField = staffFieldEnabled === true && !staffPrivateOnly
     ? (await import('./staffFieldAccess.js')).createStaffFieldAccess({
-      hub, securityStore, now,
+      hub, securityStore, now, localAssigned,
       isIdle(device) {
         try {
           return (!customerSignatureService || customerSignatureService.staffFieldIdle(device))
@@ -1127,16 +1134,18 @@ export async function startPairedSyntheticTlsServer({
         const signed = signedEnvelope(await readJsonBody(request, CUSTOMER_SIGNATURE_REQUEST_MAX_BYTES + 4096), CUSTOMER_SIGNATURE_PATH);
         assertOk(securityStore.verifySignedRequest(signed));
         const body = signed.body;
-        const staffRequest=['portal-request','portal-status'].includes(body.request?.action);
+        const standby = localAssigned === true && body.request?.action === "customer-standby";
+        const staffRequest=standby || ['portal-request','portal-status'].includes(body.request?.action);
         if (Object.keys(body).filter(key=>key!=='devicePresentation').sort().join() !== (staffRequest?"contractVersion,deviceId,realmId,request,requestActorId,requestAuthGrantId,storeId":"contractVersion,deviceId,realmId,request,storeId") || body.contractVersion !== 1
           || body.realmId !== hub.realmId || body.storeId !== customerSignatureService.storeId || body.deviceId !== signed.deviceId
           || !body.request || typeof body.request !== "object" || Array.isArray(body.request)
-          || !["status", "submit", "submit-intake", "phone-end", "portal-request", "portal-status", "customer-home", "customer-next", "terminal-request", "terminal-status", "terminal-cancel", "terminal-end", "terminal-ledger-work"].includes(body.request.action)) {
+          || (!standby && !["status", "submit", "submit-intake", "phone-end", "portal-request", "portal-status", "customer-home", "customer-next", "terminal-request", "terminal-status", "terminal-cancel", "terminal-end", "terminal-ledger-work"].includes(body.request.action))) {
           throw new PairedTlsRequestError("CUSTOMER_SIGNATURE_INVALID", "현재 휴대기기에 배정된 서명 요청을 확인해주세요.");
         }
         const scope = { realmId: hub.realmId, storeId: customerSignatureService.storeId, deviceId: signed.deviceId };
         const captured = JSON.stringify(requireCustomerSignaturePhone(securityStore, scope));
         const grant=staffRequest?verifyCurrentAuthenticatedGrant(body):null;
+        if (standby && grant?.role !== "director") throw new PairedTlsRequestError("CUSTOMER_PORTAL_FORBIDDEN", "매장 원장으로 로그인해 주세요.", 403);
         if(staffRequest&&!['director','therapist'].includes(grant.role))throw new PairedTlsRequestError('CUSTOMER_PORTAL_FORBIDDEN','현재 매장 직원으로 확인해 주세요.',403);
         const assertCurrent = () => {
           if (JSON.stringify(requireCustomerSignaturePhone(securityStore, scope)) !== captured) {
@@ -1150,7 +1159,7 @@ export async function startPairedSyntheticTlsServer({
           customerSignatureService.observeDevicePresentation(body.devicePresentation,{...scope,assertCurrent});
         }
         const data = await customerSignatureService.handle(body.request.action, payload, { ...scope, actorId: grant?.staffId??null, role: grant?.role??null,
-          authGrantId:staffRequest?body.requestAuthGrantId:null,platform: "android", assertCurrent });
+          authGrantId:staffRequest?body.requestAuthGrantId:null,platform: "android", assertCurrent, ...(standby ? { localStandby: true } : {}) });
         assertCurrent();
         writeJson(response, 200, customerSignatureEnvelope(customerSignatureService, signed.deviceId, data));
         return;
@@ -1182,8 +1191,8 @@ export async function startPairedSyntheticTlsServer({
         return;
       }
 
-      if (staffField && request.url === "/staff/v1/field" && !request.headers.origin) {
-        const signed = signedEnvelope(await readJsonBody(request, 384 * 1024), "/staff/v1/field");
+      if (staffField && request.url === fieldPath && !request.headers.origin) {
+        const signed = signedEnvelope(await readJsonBody(request, 384 * 1024), fieldPath);
         assertOk(securityStore.verifySignedRequest(signed));
         writeJson(response, 200, await staffField.handle(signed.body, signed.deviceId));
         return;
@@ -1368,6 +1377,9 @@ export async function startPairedSyntheticTlsServer({
         return;
       }
 
+      if (localAssigned && (url.pathname === CHART_LIVE_PATH || url.pathname === "/edit/v1/session")) {
+        throw new PairedTlsRequestError("FIELD_ACCESS_DENIED", "직원 차팅에서 담당 차트를 열어 주세요.", 403);
+      }
       if (url.pathname === CHART_LIVE_PATH) {
         const {body, grant} = verifyAuthenticatedSession(privateWrapper ?? await readJsonBody(request), CHART_LIVE_PATH);
         if (body.request && Object.hasOwn(body.request, 'scope')) {

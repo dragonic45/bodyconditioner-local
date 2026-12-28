@@ -1,10 +1,10 @@
 [package]
 name = "bodyconditioner-charting-demo"
-version = "0.3.100"
+version = "0.3.103"
 description = "Body Conditioner charting demo client"
 authors = ["Body Conditioner"]
-license = ""
-repository = ""
+license-file = "../../LICENSE"
+repository = "https://github.com/dragonic45/bodyconditioner-local"
 edition = "2021"
 rust-version = "1.77.2"
 
@@ -19,6 +19,7 @@ pc-validation = []
 pc-public = []
 pc-field-visit-development = ["pc-validation"]
 pc-store-development = []
+pc-local-only = []
 
 [build-dependencies]
 tauri-build = { version = "=2.6.3", features = ["codegen"] }

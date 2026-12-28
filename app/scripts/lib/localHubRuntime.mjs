@@ -7,6 +7,30 @@ export const speechModules = new Set([
   'liveCaptionAssets.js', 'liveCaptionWorker.js', 'qwenDecoder.js', 'utteranceCut.js',
 ]);
 
+// Old LAN stages may still contain services removed from this edition.
+const retiredSources = [
+  'server/local-hub/storePaymentMethodRegistrationBridge.js',
+  'server/local-hub/storeSubscriptionSiteBridge.js',
+  'server/local-hub/storeSupportSiteBridge.js',
+  'server/local-hub/centralEmailEntryBridge.js',
+  'server/local-hub/centralSocialEntryBridge.js',
+  'server/local-hub/newStorePcInstallation.js',
+  'scripts/lib/releaseVerificationJobs.mjs',
+  'server/headquarters/releaseVerificationNative.js',
+];
+
+export function localHubSourcePlan(files) {
+  const paths = new Set();
+  const seen = new Set(retiredSources.map(name => name.toLowerCase()));
+  for (const name of files) {
+    const key = name.toLowerCase();
+    if (seen.has(key)) throw new Error('Duplicate or retired local hub source: ' + name);
+    seen.add(key);
+    paths.add(name);
+  }
+  return paths;
+}
+
 // The source check and the copy step must use the same module contents.
 // Keep the recording API and the TLS route identifier without starting a
 // speech worker or shipping the private relay connector.
@@ -48,6 +72,7 @@ export async function assertLocalHubStage(runtimeRoot) {
   }
   await checkTree(runtimeRoot);
   const forbidden = [
+    ...retiredSources,
     'chart-speech', 'private-tunnel', 'server/local-hub/entry-config', 'server/headquarters/start.mjs',
     'src/domain/liveCaption.js', ...Array.from(speechModules, name => 'server/local-hub/' + name),
   ];

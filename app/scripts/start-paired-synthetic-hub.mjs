@@ -571,6 +571,8 @@ async function main() {
         const firstPort = tlsServers[0]?.port ?? port;
         tlsServers.push(await startPairedSyntheticTlsServer({
           hub,
+          localAssigned: LOCAL_RUNTIME && !DESKTOP_CHANNEL.publicRelease && !DESKTOP_CHANNEL.validation
+            && options.realmId === DESKTOP_CHANNEL.storeRealm,
           staffFieldEnabled: (LOCAL_RUNTIME || process.env.BC_STORE_DIRECT_OFFICE === "1") && !DESKTOP_CHANNEL.publicRelease
             && !DESKTOP_CHANNEL.validation && options.realmId === DESKTOP_CHANNEL.storeRealm,
           mobileWorkroomHub,
@@ -727,6 +729,7 @@ async function main() {
         });
       }
       qrPage = await startPairingQrPage({
+        localAssigned: LOCAL_RUNTIME && options.realmId === DESKTOP_CHANNEL.storeRealm,
         pairingBootstrap: offer?.pairingBootstrap,
         expiresAt: offer?.expiresAt,
         hubEndpoint: offer ? tlsServer.endpoint : undefined,
@@ -745,7 +748,9 @@ async function main() {
       }
 
       console.log("[BC paired synthetic TLS 허브]");
-      console.log("경고: 합성 데이터만 사용할 수 있습니다. 실고객 이름·전화번호·상담·차팅 기록 입력 금지.");
+      console.log(LOCAL_RUNTIME && options.realmId === DESKTOP_CHANNEL.storeRealm
+        ? "로컬판에서 등록한 기기의 담당 차트만 직원 차팅으로 보냅니다."
+        : "경고: 합성 데이터만 사용할 수 있습니다. 실고객 이름·전화번호·상담·차팅 기록 입력 금지.");
       console.log(`Realm: ${tlsServer.realmId}`);
       console.log(`Endpoint: ${tlsServer.endpoint}`);
       console.log(`QR 연결 화면: ${qrPage.url}`);

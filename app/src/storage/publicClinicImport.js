@@ -29,7 +29,7 @@ function authorize(context) {
   context.assertCurrent();
   if (context.realmId !== storeRealm || context.deviceKind !== "desktop_client" || !validId(context.deviceId)
     || context.actor?.authenticated !== true || getStaffWorkRole(context.actor) !== "director" || !validId(context.actor.storeId)) {
-    fail("PUBLIC_IMPORT_AUTH", "구독판 매장 PC의 관리자로 로그인한 뒤 가져와 주세요.");
+    fail("PUBLIC_IMPORT_AUTH", "매장 PC의 관리자로 로그인한 뒤 가져와 주세요.");
   }
   assertShopWriteAllowed(dataStores);
 }
@@ -83,10 +83,10 @@ function project(archive, storeId) {
     fail("PUBLIC_IMPORT_FORMAT", "무료 공개판에서 만든 암호화 보관 파일을 선택해 주세요.");
   }
   if (archive.client.storeId !== storeId) {
-    fail("PUBLIC_IMPORT_STORE", "보관 파일과 현재 구독판의 매장이 다릅니다. 기록을 가져올 매장으로 로그인해 주세요.");
+    fail("PUBLIC_IMPORT_STORE", "보관 파일과 이 PC의 매장이 다릅니다. 기록을 가져올 매장으로 로그인해 주세요.");
   }
   if (archive.client.version > CLINIC_DB_VERSION) {
-    fail("PUBLIC_IMPORT_NEWER", "더 새로운 버전에서 만든 보관 파일입니다. 구독판을 업데이트해 주세요.");
+    fail("PUBLIC_IMPORT_NEWER", "더 새로운 버전에서 만든 보관 파일입니다. 이 PC의 앱을 업데이트해 주세요.");
   }
   const stores = new Map(archive.client.stores.map(store => [store.name, store]));
   const rows = new Map(dataStores.map(name => [name, checkedRecords(stores, name)]));
@@ -162,11 +162,11 @@ export async function preparePublicClinicImport(db, archive, context) {
         ]);
         assertUnrestricted(targetMeta, storeRealm, storeId, ids);
         if (cleanup.some(target => ids.has(target.customerId))) {
-          fail("PUBLIC_IMPORT_RESTRICTED", "구독판에서 삭제하거나 정리한 고객의 이전 기록은 가져올 수 없습니다.");
+          fail("PUBLIC_IMPORT_RESTRICTED", "이 PC에서 삭제하거나 정리한 고객의 이전 기록은 가져올 수 없습니다.");
         }
         const targetMetaIds = new Set(targetMeta.map(row => row.id));
         if (visitGroups.some(({ key }) => targetMetaIds.has(key))) {
-          fail("PUBLIC_IMPORT_CONFLICT", "구독판에 같은 동반 방문 기록이 있습니다. 기존 기록을 확인해 주세요.");
+          fail("PUBLIC_IMPORT_CONFLICT", "이 PC에 같은 동반 방문 기록이 있습니다. 기존 기록을 확인해 주세요.");
         }
         authorize(context);
         if (previous) {
@@ -177,13 +177,13 @@ export async function preparePublicClinicImport(db, archive, context) {
           }
         } else {
           if (storeId === DEFAULT_STORE_ID && (targetCustomers.length || recordKeys.some(keys => keys.length))) {
-            fail("PUBLIC_IMPORT_LOCAL_TARGET", "로컬 매장의 자료는 아직 고객·차팅이 없는 구독판 업무 공간으로 가져와 주세요.");
+            fail("PUBLIC_IMPORT_LOCAL_TARGET", "로컬 매장의 자료는 아직 고객·차팅이 없는 매장 업무 공간으로 가져와 주세요.");
           }
           const present = [targetCustomers.map(customer => customer.id), ...recordKeys].map(keys => new Set(keys));
           const identities = new Set(targetCustomers.filter(customer => customer.storeId === storeId).map(customerIdentity).filter(Boolean));
           if (dataStores.some((name, index) => rows.get(name).some(row => present[index].has(row.key)))
             || rows.get(S.customers).some(({ value }) => identities.has(customerIdentity(value)))) {
-            fail("PUBLIC_IMPORT_CONFLICT", "구독판에 같은 고객이나 기록이 있습니다. 어느 자료도 덮어쓰지 않았습니다.");
+            fail("PUBLIC_IMPORT_CONFLICT", "이 PC에 같은 고객이나 기록이 있습니다. 어느 자료도 덮어쓰지 않았습니다.");
           }
           for (const [name, records] of rows) {
             const store = transaction.objectStore(name);

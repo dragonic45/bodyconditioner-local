@@ -16,11 +16,12 @@ import '@fontsource/noto-sans-kr/600.css';
 import '@fontsource/noto-sans-kr/700.css';
 import './src/styles.css';
 import './src/foldable.css';
+import './src/staffFieldEntry.css';
 const root=createRoot(document.querySelector('#root'));
 const owner={id:'director-1',name:'가상 원장',role:'director',storeId:'s',localCredentialAvailable:true};
 const staff={id:'sim-b',name:'가상 직원',role:'therapist',storeId:'s',localCredentialAvailable:true};
 const roster=[owner,staff,{...staff,id:'sim-c',name:'다른 매장',storeId:'s2'},
- {...staff,name:'제외 대상',id:'sim-d',pcPinAvailable:false},{...staff,name:'퇴사자',id:'sim-e',employmentState:'departed'},
+ {...staff,name:'태블릿 직원',id:'sim-d',pcPinAvailable:false},{...staff,name:'퇴사자',id:'sim-e',employmentState:'departed'},
  {...staff,id:'sim-h',name:'관리자',role:'hq'}];
 const f=window.f={trace:[],entered:[],blocked:[],selected:[],roster,refresh:[]};
 const forbidden=async()=>{f.blocked.push('unexpected');throw Error('unexpected')};
@@ -46,10 +47,17 @@ const props={storageReady:true,previousStaffId:'director-1',staffDirectoryStatus
   prepareSocialActor:forbidden,automaticLoginApi:forbidden,socialApi:forbidden,readEmailStatus:forbidden,
   onMember:forbidden,onStaffField:mode=>{
     f.selected.push(mode);
-    if(f.lab)root.render(<StaffFieldWorkspace invoke={f.lab.invoke} prepare={mode==='prepare'} onExit={()=>f.render({})}/>);
+    if(f.lab)root.render(<StaffFieldWorkspace invoke={f.lab.invoke} prepare={mode==='prepare'} terminal={!!f.terminal}
+      localStoreId={props.pairedHubStatus.storeId} refreshStaffDirectory={f.terminal?undefined:props.refreshStaffDirectory}
+      onExit={()=>f.render({})}/>);
   },
   onRequestHostExit:()=>{f.exited=true},
-  refreshStaffDirectory:async opts=>{f.refresh.push(opts?.source||'local');if(!f.first&&!f.state&&!props.staffMembers.length) f.render({staffMembers:[owner]})},
+  refreshStaffDirectory:async opts=>{
+    f.refresh.push(opts?.source||'local');
+    if(f.directory)return f.directory(opts);
+    if(!f.first&&!f.state&&!props.staffMembers.length) f.render({staffMembers:[owner]});
+    return props.staffMembers;
+  },
   authenticateStaff:async({staffId,pin,mode})=>{
     f.trace.push([staffId,pin==='628391',mode]);
     if(f.hold)await new Promise(r=>f.release=r);
@@ -82,7 +90,7 @@ before(async()=>{
 after(async()=>browser?.close());
 const btn=(p,name)=>p.getByRole('button',{name,exact:true});
 async function start(t,opts={},width=1024,assets=local){
-  const p=await browser.newPage({offline:true,viewport:{width,height:width===1024?600:width<600?800:720},locale:'ko-KR'});
+  const p=await browser.newPage({offline:true,hasTouch:opts.platform==='android',viewport:{width,height:width===1024?600:width<600?800:720},locale:'ko-KR'});
   const errors=[];
   p.setDefaultTimeout(3000);
   p.on('pageerror',e=>errors.push(e.name));
@@ -171,19 +179,29 @@ test('등록 상태 오류, 복구 대기, 기존 직원 충돌로 최초 생성
   assert.deepEqual(await p.evaluate(()=>f.trace),['status','status','status']);
 });
 
+const toggleStaff=p=>p.getByRole('button',{name:/^직원 선택/});
+const staffList=p=>p.getByRole('group',{name:'직원 명단'});
+async function tapStaff(p,name) {
+  assert.equal(await p.locator('.lan-signin select, dialog, [role=dialog], [popover]').count(),0);
+  await toggleStaff(p).tap();
+  await staffList(p).getByRole('button',{name}).tap();
+  assert.equal(await toggleStaff(p).getAttribute('aria-expanded'),'false');
+  assert.match(await toggleStaff(p).innerText(),name);
+}
+
 test('등록된 휴대폰, PC 미연결 시 기존 담당 차트와 명시 PIN만 사용',async t=>{
   const p=await start(t,{platform:'android',device:{networkConnected:false,actorId:'director-1'}},360);
   await screen(p,'android-360');
   await btn(p,'직원 차팅').click();await btn(p,'매장에서 준비').click();
   await btn(p,'PC 연동 로그인').click();
-  const select=p.getByRole('combobox');
-  assert.equal(await select.inputValue(),'');
-  await select.selectOption('sim-b');await p.getByLabel('내 PIN 6자리').fill('628391');
+  assert.match(await toggleStaff(p).innerText(),/본인을 선택하세요/);
+  await tapStaff(p,/가상 직원/);await p.getByLabel('내 PIN 6자리').fill('628391');
   await screen(p,'android-360-pin');
   await btn(p,'업무 시작으로').click();
   await btn(p,'PC 연동 로그인').click();
-  assert.equal(await select.inputValue(),'');assert.equal(await p.getByLabel('내 PIN 6자리').inputValue(),'');
-  await select.selectOption('sim-b');await p.getByLabel('내 PIN 6자리').fill('628391');
+  assert.match(await toggleStaff(p).innerText(),/본인을 선택하세요/);
+  assert.equal(await p.getByLabel('내 PIN 6자리').inputValue(),'');
+  await tapStaff(p,/가상 직원/);await p.getByLabel('내 PIN 6자리').fill('628391');
   await btn(p,'업무 시작').click();
   await p.waitForFunction(()=>f.entered.length===1);
   assert.deepEqual(await p.evaluate(()=>[f.trace,f.selected,f.refresh,f.entered]),[[['sim-b',true,'local']],['local','prepare'],['local','local'],['sim-b']]);
@@ -193,12 +211,92 @@ test('등록 태블릿, PIN 재확인은 PC로만 요청하고 다른 직원 결
   const p=await start(t,{platform:'android'},1280);
   await screen(p,'android-1280');
   await btn(p,'PC 연동 로그인').click();
-  await p.getByRole('combobox').selectOption('sim-b');
+  await tapStaff(p,/가상 직원/);
   await btn(p,'PC에서 바꾼 PIN 확인').click();
   await p.evaluate(()=>{f.wrong=true});
   await p.getByLabel('내 PIN 6자리').fill('628391');
   await btn(p,'업무 시작').click();await p.getByRole('alert').waitFor();
   assert.deepEqual(await p.evaluate(()=>[f.trace,f.entered]),[[['sim-b',true,'online']],[]]);
+});
+
+test('Android 태블릿의 직원 명단은 같은 화면에서 키보드로 선택하고 닫을 수 있다',async t=>{
+  const p=await start(t,{platform:'android',settings:{onStaffField:null}},1280);
+  const toggle=toggleStaff(p), list=staffList(p), pin=p.getByLabel('내 PIN 6자리');
+  const windows=[];
+  p.on('popup',()=>windows.push('popup'));
+  assert.equal(await p.locator('select').count(),0);
+  assert.ok(await pin.isDisabled());
+  const closedY=(await pin.boundingBox()).y;
+  await toggle.focus();
+  await p.keyboard.press('Enter');
+  await list.waitFor();
+  assert.equal(await list.locator('[aria-pressed=true]').count(),0);
+  assert.equal(await list.getByText(/다른 매장|퇴사자|관리자/).count(),0);
+  assert.ok((await pin.boundingBox()).y>closedY);
+  assert.equal(await list.evaluate(el=>getComputedStyle(el).position),'static');
+  await p.keyboard.press('ArrowDown');
+  assert.ok(await list.getByRole('button').first().evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('End');
+  assert.ok(await list.getByRole('button').last().evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('ArrowUp');
+  assert.ok(await list.getByRole('button').nth(1).evaluate(el=>el===document.activeElement));
+  await screen(p,'tablet-inline-1280');
+  await p.keyboard.press('Escape');
+  assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+  assert.ok(await pin.isDisabled());
+  await p.keyboard.press('Space');
+  await p.keyboard.press('Home');
+  const name=await list.getByRole('button').first().innerText();
+  await p.keyboard.press('Enter');
+  assert.equal(await toggle.innerText(),name);
+  assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('Tab');
+  assert.ok(await pin.evaluate(el=>el===document.activeElement));
+  await pin.fill('628391');
+  await toggle.tap();
+  assert.equal(await list.locator('[aria-pressed=true]').count(),1);
+  await list.getByRole('button',{name:/가상 원장/}).tap();
+  assert.equal(await pin.inputValue(),'');
+  assert.ok(await btn(p,'업무 시작').isDisabled());
+  assert.deepEqual(await p.evaluate(()=>[f.trace,f.entered]),[[],[]]);
+  assert.deepEqual(windows,[]);
+});
+
+test('Android 작은 폭에서 반복 터치·명단 교체 후 PIN과 늦은 결과를 다른 직원에게 넘기지 않음',async t=>{
+  const p=await start(t,{platform:'android',settings:{onStaffField:null}},360);
+  const toggle=toggleStaff(p), pin=p.getByLabel('내 PIN 6자리');
+  await p.evaluate(()=>f.render({staffMembers:[...f.roster,...Array.from({length:18},(_,i)=>({
+    ...f.roster[1],id:'extra-'+i,name:'가상긴이름'.repeat(i===0 ? 14 : 6)+i
+  }))]}));
+  await toggle.tap();
+  const list=staffList(p);
+  assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight && el.scrollWidth<=el.clientWidth));
+  assert.ok(await list.getByRole('button').evaluateAll(rows=>rows.every(row=>
+    row.getBoundingClientRect().height>=48 && row.clientHeight>=row.scrollHeight)));
+  await screen(p,'phone-inline-360');
+  await list.getByRole('button',{name:/가상긴이름/}).first().tap();
+  assert.ok(await toggle.evaluate(b=>b.clientHeight>=b.scrollHeight && b.clientWidth>=b.scrollWidth));
+  await tapStaff(p,/가상 직원/);
+  for (let i=0;i<3;i++) {
+    await tapStaff(p,/가상 원장/);
+    await tapStaff(p,/가상 직원/);
+  }
+  await pin.fill('628391');
+  await p.evaluate(()=>f.render({staffMembers:[f.roster[0]]}));
+  await p.waitForFunction(()=>document.querySelector('input[type=password]').disabled);
+  assert.equal(await pin.inputValue(),'');
+  assert.match(await toggle.innerText(),/본인을 선택하세요/);
+  await tapStaff(p,/가상 원장/);
+  await p.evaluate(()=>{f.hold=true});
+  await pin.fill('628391');
+  await btn(p,'업무 시작').tap();
+  await p.waitForFunction(()=>!!f.release);
+  assert.ok(await toggle.isDisabled());
+  await p.evaluate(()=>f.render({staffMembers:[f.roster[1]]}));
+  await p.getByText('본인을 선택하세요').waitFor();
+  await p.evaluate(()=>f.release());
+  await btn(p,'업무 시작').waitFor();
+  assert.deepEqual(await p.evaluate(()=>[f.trace,f.entered]),[[['director-1',true,'local']],[]]);
 });
 
 test('미등록·권한 확인·고객 모드·등록 해제·로그아웃 중 모두 차단',async t=>{
@@ -266,6 +364,107 @@ test('기존 Android 개발판은 개인 회원 및 기존 PIN 경로 유지',as
   await p.waitForFunction(()=>f.privateRead);
   assert.ok(await p.locator('.staff-pin-field input').isDisabled());
   assert.deepEqual(await p.evaluate(()=>f.entered),[]);
+});
+
+const fieldDevice={platform:'android',field:true,device:{storeId:'store',realmId:'qa-field',deviceId:'lab'}};
+const fieldPin=p=>p.getByLabel('직원 PIN',{exact:true});
+async function mockDirectory(p){
+  await p.evaluate(()=>{
+    const a={id:'qa-s1',displayName:'가상 직원',role:'therapist',storeId:'store',employmentState:'active'};
+    f.directory=async opts=>{
+      if(opts.source!=='hub'||!opts.throwOnError) throw Error('wrong directory');
+      return [a,{...a,id:'other',displayName:'다른 직원'},...f.roster,
+        {...a,id:'left',employmentState:'departed'},{...a,id:'del',deletedAt:'2026-01-01'},
+        {...a,id:'hq',role:'hq'}];
+    };
+    const original=f.lab.invoke;
+    f.opens=[];
+    f.lab.invoke=(cmd,args)=>{
+      if(args.input.action==='open')f.opens.push([args.input.staffId,args.input.local]);
+      return original(cmd,args);
+    };
+  });
+}
+
+test('매장에서 준비 · 직원 ID 선택 후 PIN 1회로 담당 차트, 같은 보관함 이름으로 오프라인 열기',async t=>{
+  const p=await start(t,fieldDevice,360);
+  await mockDirectory(p);
+  assert.match(await p.locator('body').innerText(),/장부·설문/);
+  await btn(p,'매장에서 준비').tap();
+  await toggleStaff(p).tap();
+  assert.equal(await staffList(p).getByRole('button').count(),2);
+  assert.equal(await p.locator('select,dialog,[role=dialog]').count(),0);
+  assert.ok(await fieldPin(p).isDisabled());
+  assert.match(await p.locator('.sf-help').innerText(),/담당 차트와 내 초안만 최대 8시간/);
+  assert.match(await p.locator('.sf-caption').innerText(),/화면 잠금/);
+  assert.ok(await p.locator('.sf-shell').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await screen(p,'field-prepare-360');
+  await staffList(p).getByRole('button',{name:/다른 직원/}).tap();
+  await fieldPin(p).fill('112233');
+  await tapStaff(p,/가상 직원/);
+  assert.equal(await fieldPin(p).inputValue(),'');
+  await fieldPin(p).fill('203040');
+  await p.locator('.sf-submit').tap();
+  await p.getByText('가상 담당 고객',{exact:true}).waitFor();
+  assert.deepEqual(await p.evaluate(()=>[f.opens,f.lab.written,f.entered,f.trace]),[[['qa-s1',false]],1,[],[]]);
+  await btn(p,'로그인 화면으로').click();
+  await btn(p,'직원 차팅').tap();
+  assert.equal(await toggleStaff(p).count(),0);
+  await p.getByLabel('직원 ID 또는 이름').fill('가상 직원');
+  await fieldPin(p).fill('203040');
+  await fieldPin(p).press('Enter');
+  await p.getByText('가상 담당 고객',{exact:true}).waitFor();
+  assert.deepEqual(await p.evaluate(()=>[f.opens,f.refresh,f.lab.online]),[[['qa-s1',false],['가상 직원',true]],['hub'],false]);
+});
+
+test('매장에서 준비 · 수동 전환과 늦은 명단, 다시 선택과 복귀, 키보드 입력',async t=>{
+  const p=await start(t,fieldDevice,1280);
+  await mockDirectory(p);
+  await p.evaluate(()=>{
+    const original=f.directory;
+    f.directory=opts=>new Promise(resolve=>{f.release=()=>{f.directory=original;resolve(original(opts))}});
+  });
+  await btn(p,'매장에서 준비').click();
+  await btn(p,'직원 ID 또는 이름 직접 입력').click();
+  await p.getByLabel('직원 ID 또는 이름').fill('qa-s1');
+  await fieldPin(p).fill('203040');
+  await p.evaluate(()=>f.release());
+  assert.equal(await fieldPin(p).inputValue(),'203040');
+  await btn(p,'직원 명단 다시 보기').click();
+  await toggleStaff(p).press('Enter');
+  await toggleStaff(p).press('ArrowDown');
+  await screen(p,'field-prepare-1280');
+  await p.keyboard.press('Enter');
+  assert.equal(await fieldPin(p).inputValue(),'');
+  await fieldPin(p).fill('203040');
+  await btn(p,'기기에서 열기').click();
+  assert.equal(await fieldPin(p).inputValue(),'');
+  assert.equal(await p.getByLabel('직원 ID 또는 이름').inputValue(),'');
+  await btn(p,'로그인 화면으로').click();
+  await btn(p,'PC 연동 로그인').click();
+  assert.match(await toggleStaff(p).innerText(),/본인을 선택하세요/);
+  assert.deepEqual(await p.evaluate(()=>[f.opens,f.trace]),[[],[]]);
+});
+
+test('매장에서 준비 · 조회 오류 시 직접 입력 유지, 다른 직원의 명단 응답은 열지 않음',async t=>{
+  const p=await start(t,fieldDevice,360);
+  await mockDirectory(p);
+  await p.evaluate(()=>{const orig=f.directory; f.directory=()=>{f.directory=orig;throw Error('private')}});
+  await p.evaluate(()=>{
+    const original=f.lab.invoke;
+    f.lab.invoke=(cmd,args)=>original(cmd,args.input.action==='open'?{input:{...args.input,staffId:'qa-s1'}}:args);
+  });
+  await btn(p,'매장에서 준비').click();
+  await p.getByText(/명단을 불러오지 못했습니다/).waitFor();
+  await p.getByLabel('직원 ID 또는 이름').fill('qa-s1');
+  await fieldPin(p).fill('203040');
+  await btn(p,'직원 명단 다시 보기').click();
+  await tapStaff(p,/다른 직원/);
+  await fieldPin(p).fill('203040');
+  await p.locator('.sf-submit').click();
+  await p.getByRole('alert').filter({hasText:/직원 권한/}).waitFor();
+  assert.equal(await p.getByText('가상 담당 고객',{exact:true}).count(),0);
+  await p.waitForFunction(()=>f.lab.owner===null);
 });
 
 test('등록 기기에서 기존 직원 ID·PIN으로 준비한 뒤 오프라인 재진입, 화면 이탈 잠금',async t=>{

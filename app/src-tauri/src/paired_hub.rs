@@ -1277,7 +1277,7 @@ fn validate_customer_signature_input(input: &Value, mobile: bool) -> Result<(), 
                 && matches!(request["operation"].as_str(), Some("unlock" | "check" | "lock" | "status" | "staff-ledger-search" | "staff-ledger-read" | "staff-ledger-save")),
             Some("terminal-cancel") => request.as_object().is_some_and(|v| v.len()==3) && valid_id(&request["id"]) && valid_id(&request["requestId"]),
             Some("staff-return" | "customer-home") => request.as_object().is_some_and(|v| v.len()==3) && valid_id(&request["id"]) && valid_id(&request["requestId"]),
-            Some("customer-next") => request.as_object().is_some_and(|v| v.len()==2) && valid_id(&request["requestId"]),
+            Some("customer-next" | "customer-standby") => request.as_object().is_some_and(|v| v.len()==2) && valid_id(&request["requestId"]),
             Some("submit-intake") => request.as_object().is_some_and(|v| v.len()==4)
                 && valid_id(&request["id"]) && valid_id(&request["requestId"]) && request["form"].is_object(),
             Some("submit") => request.as_object().is_some_and(|v| (v.len() == 6 || (v.len() == 7 && v.contains_key("decision"))) &&
@@ -2211,6 +2211,9 @@ fn known_native_error_code(message: &str) -> Option<&'static str> {
         "FIELD_DRAWING_INVALID",
         "FIELD_ACCESS_DENIED",
         "FIELD_LOGIN_FAILED",
+        "FIELD_LOCK_REQUIRED",
+        "CUSTOMER_PORTAL_DEVICE_BUSY",
+        "CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED",
         "FIELD_LOCAL_EXPIRED",
         "FIELD_NOT_PREPARED",
         "FIELD_STORE_UNAVAILABLE",
@@ -3202,6 +3205,10 @@ mod tests {
         read["request"]["action"] = json!("clear");
         assert!(validate_staff_field(&read).is_err());
         assert_eq!(native_plugin_error("[FIELD_NOT_PREPARED] - FIELD_NOT_PREPARED")["code"], "FIELD_NOT_PREPARED");
+        for reason in ["FIELD_LOCK_REQUIRED", "[FIELD_LOCK_REQUIRED] - FIELD_LOCK_REQUIRED"] {
+            assert_eq!(native_plugin_error(reason)["code"], "FIELD_LOCK_REQUIRED");
+        }
+        assert_eq!(native_plugin_error("FIELD_LOCK_REQUIRED_OTHER")["code"], "NATIVE_PLUGIN_ERROR");
         assert_eq!(native_plugin_error("[ASSIGNED_TOO_LARGE] - ASSIGNED_TOO_LARGE")["code"], "ASSIGNED_TOO_LARGE");
     }
 
@@ -3258,8 +3265,8 @@ mod tests {
     }
 
     #[test]
-    fn customer_terminal_bridge_only_accepts_receipted_home_or_blank_next_requests() {
-        for request in [json!({"action":"customer-home","id":"assigned","requestId":"home"}), json!({"action":"customer-next","requestId":"next"})] {
+    fn customer_terminal_bridge_limits_standby_home_and_next_requests_to_mobile() {
+        for request in [json!({"action":"customer-home","id":"assigned","requestId":"home"}), json!({"action":"customer-next","requestId":"next"}), json!({"action":"customer-standby","requestId":"standby"})] {
             assert!(validate_customer_signature_input(&json!({"request":request}), true).is_ok());
             assert!(validate_customer_signature_input(&json!({"request":request}), false).is_err());
             for key in ["actorId", "deviceId", "customerId", "expected"] {

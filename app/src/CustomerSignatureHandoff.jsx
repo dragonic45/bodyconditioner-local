@@ -23,6 +23,8 @@ export function useCustomerSignatureHandoff({ status, staffReady, dirty, recordi
   const [handoff, setHandoff] = useState(null), [pending, setPending] = useState(null);
   const [customerOnly,setCustomerOnly]=useState(false),[customerHome,setCustomerHome]=useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [standbyError, setStandbyError] = useState('');
+  const standbyRequest = useRef(null);
   const client = useMemo(() => createCustomerSignatureClient({ getStatus: () => native.current, ...(invoke ? { invoke } : {}) }), [invoke]);
   const enabled = status?.nativeAvailable === true && status.platform === 'android' && status.paired === true;
   const protect = useCallback((value, verifiedHome = false) => {
@@ -78,6 +80,67 @@ export function useCustomerSignatureHandoff({ status, staffReady, dirty, recordi
       settle(null);
     }
   }, [bridge, client, protect, receive]);
+
+  // Switch to the empty customer home. No document, submission, or receipt is created.
+  const standby = useCallback(async () => {
+    if (opening.current || paused.current || activeRef.current || (inFlight.current && !reading.current)) return;
+    const actor = latest.current.status;
+    const same = value => ['realmId', 'storeId', 'deviceId', 'actorId', 'localActorId', 'benefitSessionGeneration']
+      .every(key => actor?.[key] === value?.[key]);
+    let left = document.hidden;
+    const visible = () => { if (document.hidden) left = true; };
+    const ready = () => mounted.current && !paused.current && !activeRef.current && !left
+      && latest.current.staffReady && !latest.current.dirty && !latest.current.recording
+      && same(latest.current.status);
+    if (!ready() || pending?.id) {
+      setStandbyError(pending?.id ? '이미 준비된 고객 요청을 먼저 확인해 주세요.' : '작성 중인 내용을 저장하고 녹음을 끝낸 뒤 다시 눌러 주세요.');
+      return;
+    }
+    const poll = reading.current;
+    let timer;
+    document.addEventListener('visibilitychange', visible);
+    opening.current = true; setBusy(true); setStandbyError('');
+    try {
+      if (poll) {
+        const fresh = await Promise.race([poll, new Promise(resolve => { timer = setTimeout(() => resolve(null), 3000); })]);
+        if (fresh?.customerHandoffActive !== false || fresh.pendingHandoff?.id) {
+          if (mounted.current) setStandbyError('연결 상태와 고객 요청을 확인한 뒤 다시 눌러 주세요.');
+          return;
+        }
+      }
+      native.current = await bridge.getStatus();
+      if (native.current?.customerHandoffActive === true) { protect(true); return; }
+      if (!ready() || !same(native.current)) {
+        if (mounted.current) setStandbyError('직원 계정과 작성 중인 내용을 확인한 뒤 다시 눌러 주세요.');
+        return;
+      }
+      if (!standbyRequest.current || !same(standbyRequest.current.actor)) {
+        standbyRequest.current = { actor, id: crypto.randomUUID() };
+      }
+      const data = await client.standby(standbyRequest.current.id);
+      standbyRequest.current = null;
+      if (mounted.current) receive(data);
+    } catch (failure) {
+      // If the native gate persisted before the reply was lost, never show a staff screen on retry.
+      try {
+        native.current = await bridge.getStatus();
+        if (native.current?.customerHandoffActive === true) { protect(true); return; }
+      } catch { /* keep the current protection */ }
+      const code = failure?.code ?? failure;
+      if (mounted.current) setStandbyError(code === 'FIELD_LOCK_REQUIRED'
+        ? '안드로이드 설정에서 기기 화면 잠금을 확인해 주세요. 직원 PIN은 앱에서만 사용합니다.'
+        : code === 'CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED'
+          ? '매장 PC와 태블릿 양쪽에 같은 원장 계정으로 로그인해 주세요.'
+          : code === 'CUSTOMER_PORTAL_DEVICE_BUSY'
+            ? '진행 중인 고객 업무를 마쳐 주세요.'
+            : '고객 화면이 열리지 않았습니다. 기기를 건네지 말고 PC 버전과 원장 로그인, 매장 Wi-Fi를 확인해 주세요.');
+    } finally {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', visible);
+      opening.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }, [bridge, client, pending?.id, protect, receive]);
 
   const begin = useCallback(async () => {
     if (opening.current || !pending?.id || paused.current || (inFlight.current && !reading.current)) return;
@@ -183,7 +246,7 @@ export function useCustomerSignatureHandoff({ status, staffReady, dirty, recordi
     catch (failure) { setError(failure.message || '직원 확인 후 다시 시도해 주세요. 매장 PC에서도 고객 화면을 종료할 수 있습니다.'); }
     finally { inFlight.current = false; setBusy(false); }
   };
-  return { active: active || status?.customerHandoffActive === true, handoff, pending, busy, error, begin, refresh, returnToStaff,
+  return { active: active || status?.customerHandoffActive === true, handoff, pending, busy, error, begin, standby, standbyError, refresh, returnToStaff,
     customerOnly,customerHome,fieldHome:status?.staffFieldHome === true && status?.customerHandoffActive === true && !handoff,
     returnToCustomerHome,startNext,terminalClient:client,terminalApi,api: { submit,submitIntake } };
 }

@@ -1,3 +1,4 @@
+import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
 import { IS_VALIDATION } from "./domain/appChannel.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppVersion } from "./AppVersion.jsx";
@@ -105,6 +106,16 @@ function StateNotice({ presentation, title = null, actions = null }) {
 }
 
 function SafetyBoundary({ cloudMode = false }) {
+  if (LOCAL_DISTRIBUTION && !cloudMode) return (
+    <aside className="device-safety-boundary" aria-label="직원 차팅 연결">
+      <ShieldCheck size={23} weight="duotone" />
+      <div>
+        <span>매장 Wi-Fi · 직원 차팅</span>
+        <strong>직원이 직접 사용할 기기만 승인하세요</strong>
+        <p>등록한 휴대폰이나 태블릿에서 화면 잠금을 설정하고 ‘매장에서 준비’를 선택하세요. 본인 PIN으로 확인한 담당 차트만 최대 8시간 보관합니다. PC에는 선택한 초안만 추가됩니다.</p>
+      </div>
+    </aside>
+  );
   return (
     <aside className="device-safety-boundary" aria-label="기술검증 안전 경계">
       <ShieldCheck size={23} weight="duotone" />
@@ -520,7 +531,7 @@ function DesktopPairingQrCard() {
                   <div><dt>갱신</dt><dd>{remainingLabel}</dd></div>
                 </dl>
                 <button type="button" onClick={() => loadQr({ refresh: true })} disabled={loading}><ArrowsClockwise size={16} /> 새 QR 발급</button>
-                <small>합성 데이터 연결 검증 전용 · QR 원문과 보안 키는 화면 밖에 별도로 저장하지 않습니다.</small>
+                <small>{LOCAL_DISTRIBUTION ? "이 PC와 매장 기기의 확인 문구를 대조하세요. 등록 QR은 공유하지 마세요." : "합성 데이터 연결 검증 전용 · QR 원문과 보안 키는 화면 밖에 별도로 저장하지 않습니다."}</small>
               </div>
             </div>
           )}
@@ -1136,7 +1147,9 @@ export function DeviceOperationsPanel({
             key: "unconfigured",
             tone: "neutral",
             label: "관리자 태블릿 제한",
-            detail: "고객 기록 비교는 ‘고객별 상태’에서 진행합니다. 원작성 권한 검토는 실장·원장 또는 본사 계정이 필요합니다. 기기 등록·해지와 백업·복원은 별도의 관리자 기능입니다.",
+            detail: LOCAL_DISTRIBUTION
+              ? "‘고객별 상태’에서 기기별 기록을 비교하세요. 원작성 권한 검토와 기기 등록·해지, 백업·복원은 매장 관리자에게 요청하세요."
+              : "고객 기록 비교는 ‘고객별 상태’에서 진행합니다. 원작성 권한 검토는 실장·원장 또는 본사 계정이 필요합니다. 기기 등록·해지와 백업·복원은 별도의 관리자 기능입니다.",
           }}
         />
         {!ready && <ConnectionPreparation loading={loading} />}
@@ -1232,7 +1245,9 @@ export function DeviceOperationsPanel({
 
       <footer className="device-panel-footer">
         <Info size={18} />
-        <span>평소 매장 Wi-Fi로 기록을 주고받습니다. 보조 전용망은 필요할 때 한 번만 허용합니다. DAS 백업·복원은 후속 버전 범위이며, 현재 검증판에는 실제 고객정보를 입력하지 않습니다.</span>
+        <span>{LOCAL_DISTRIBUTION
+          ? "직원 차팅에서 준비한 담당 차트는 최대 8시간 열 수 있습니다. 휴대기기의 초안은 매장 Wi-Fi에서 선택해 PC에 반영하세요."
+          : "평소 매장 Wi-Fi로 기록을 주고받습니다. 보조 전용망은 필요할 때 한 번만 허용합니다. DAS 백업·복원은 후속 버전 범위이며, 현재 검증판에는 실제 고객정보를 입력하지 않습니다."}</span>
       </footer>
       <span className="device-live-region" aria-live="polite">{liveMessage}</span>
     </section>

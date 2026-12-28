@@ -19,12 +19,13 @@ function deny(code = 'ASSIGNED_CHART_DENIED', statusCode = 403) {
   throw Object.assign(new Error(code), { code, statusCode });
 }
 
-function authorize({hub, securityStore, grant, body, staffPrivateOnly, now}) {
+function authorize({hub, securityStore, grant, body, staffPrivateOnly, now, localAssigned}) {
   const at = +now();
   const {deviceId, requestActorId:staffId, requestAuthGrantId:authGrantId, storeId, realmId} = body;
   if (![deviceId, staffId, authGrantId, storeId, realmId].every(id) || !Number.isFinite(at)
     || hub.boundary?.syntheticDataOnly !== true || hub.realmId !== realmId || securityStore.realmId !== realmId
-    || body.syntheticDataOnly !== true || body.realCustomerDataAllowed !== false || body.contractVersion !== 1) deny();
+    || body.syntheticDataOnly !== !localAssigned || body.realCustomerDataAllowed !== localAssigned
+    || body.contractVersion !== (localAssigned ? 2 : 1)) deny();
   const input = {deviceId, staffId, authGrantId, storeId};
   const current = staffPrivateOnly ? securityStore.verifyStaffPrivateGrant(input) : securityStore.verifyAuthGrant(input);
   const device = securityStore.getDeviceAuthorizationBinding(deviceId);
@@ -38,7 +39,7 @@ function authorize({hub, securityStore, grant, body, staffPrivateOnly, now}) {
       || proof.deviceId !== deviceId || proof.storeId !== storeId || proof.role !== staff.role
       || proof.grantEpoch !== device.grantEpoch || !(time(proof.issuedAt) <= at && time(proof.expiresAt) > at)) deny();
   }
-  return {realmId, storeId, staffId, deviceId, at, role:staff.role, displayName:staff.displayName || staffId,
+  return {realmId, storeId, staffId, deviceId, at, localAssigned, role:staff.role, displayName:staff.displayName || staffId,
     authVersion:staff.authVersion, grantEpoch:device.grantEpoch, authorityInstanceId:device.authorityInstanceId,
     deviceFingerprint:device.publicKeyFingerprint ?? null,
     until:Math.min(at + 8 * 3600000, time(grant.expiresAt), time(current.expiresAt))};
@@ -183,14 +184,18 @@ function preview(context, actor, input) {
 
 // Entry only after the paired TLS handler has verified the signed envelope and nonce.
 export function exchangeAssignedCharts({hub, securityStore, body, grant, staffPrivateOnly = false, now = Date.now,
-  allowAssignedImport = false, assertFieldCurrent = null}) {
+  allowAssignedImport = false, assertFieldCurrent = null, localAssigned = false}) {
+  if (localAssigned) {
+    if (localAssigned !== true || staffPrivateOnly || typeof assertFieldCurrent !== 'function') deny();
+    assertFieldCurrent();
+  }
   const {scope, ...input} = body.request;
   const {version, customerId, sessionId, sequence} = input;
   const listing = scope === 'assigned-charts-v1';
   if (scope === 'assigned-import-v1') {
     // Only listener-owned capabilities count. Never accept switches from the signed request body.
     if (allowAssignedImport !== true || (staffPrivateOnly !== true && typeof assertFieldCurrent !== 'function')) deny();
-    const context = {hub, securityStore, grant, staffPrivateOnly, now, body};
+    const context = {hub, securityStore, grant, staffPrivateOnly, now, localAssigned, body};
     return importAssignedChart({hub, request:input, current() {
       if (!staffPrivateOnly) assertFieldCurrent();
       const actor = authorize(context);
@@ -204,11 +209,11 @@ export function exchangeAssignedCharts({hub, securityStore, body, grant, staffPr
     || (listing ? customerId !== 'assigned' || Object.keys(input).length !== 4
       : scope !== 'assigned-preview-v1' || !id(customerId) || customerId === 'assigned')) deny('INVALID_ASSIGNED_REQUEST', 400);
   const {realmId, storeId, deviceId, requestActorId, requestAuthGrantId, syntheticDataOnly, realCustomerDataAllowed, contractVersion} = body;
-  const context = {hub, securityStore, grant, staffPrivateOnly, now,
+  const context = {hub, securityStore, grant, staffPrivateOnly, now, localAssigned,
     body:{realmId,storeId,deviceId,requestActorId,requestAuthGrantId,syntheticDataOnly,realCustomerDataAllowed,contractVersion}};
   const actor = authorize(context);
   const output = {ok:true,version,realmId,storeId,customerId,sessionId,sequence,
-    syntheticDataOnly:true,realCustomerDataAllowed:false,staffId:actor.staffId};
+    syntheticDataOnly:!localAssigned,realCustomerDataAllowed:localAssigned,staffId:actor.staffId};
   if (!listing) {
     preview(context, actor, input);
     return {...output, previews:[]};

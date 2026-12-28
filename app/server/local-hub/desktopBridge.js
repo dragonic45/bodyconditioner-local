@@ -54,8 +54,6 @@ import { createDailyCloseCustody } from "./offlineOnly.js";
 import { createCloseRedeliveryInbox } from "./offlineOnly.js";
 import { createCloseRedeliveryWorker } from "./offlineOnly.js";
 import { createDirectoryGateway } from "./offlineOnly.js";
-import { createReleaseVerificationJobs } from "../../scripts/lib/releaseVerificationJobs.mjs";
-import { isReleaseVerificationNativeAction } from "../headquarters/releaseVerificationNative.js";
 import { createReleaseTransferJobs } from "../../scripts/lib/releaseTransferJobs.mjs";
 import { isReleaseTransferNativeAction } from "../headquarters/releaseTransferNative.js";
 import { createPcEnrollmentEntry } from "./offlineOnly.js";
@@ -63,13 +61,8 @@ import { preparePcEnrollmentStateDirectory } from "../headquarters/pcEnrollmentS
 import { createPcEnrollmentIssuerEntry, createProtectedPcEnrollmentIssuerLoader, defaultPcEnrollmentIssuerConfigPath } from "./offlineOnly.js";
 import { createDirectoryAuthorityFollower } from "./offlineOnly.js";
 import { exchangeEmployeeDocuments } from "./offlineOnly.js";
-import { exchangeStoreTrial } from "./offlineOnly.js";
-import { exchangeStoreSubscription } from "./offlineOnly.js";
-import { createStorePaymentMethodRegistrationBridge } from "./storePaymentMethodRegistrationBridge.js";
-import { createStoreSubscriptionSiteBridge } from "./storeSubscriptionSiteBridge.js";
-import { createStoreSupportSiteBridge } from "./storeSupportSiteBridge.js";
-import { exchangeStorePlanGrant } from "./offlineOnly.js";
 import { exchangeStoreWorkEntitlement } from "../headquarters/storeWorkEntitlementNative.js";
+import { exchangeStorePlanGrant, exchangeStoreTrial } from "./offlineOnly.js";
 import { STORE_RELEASE_POLICY } from '../../src/domain/storeReleasePolicy.js';
 import { storeWorkEntitlementEvidenceState } from "../../src/domain/storeWorkEntitlement.js";
 import { assertStoreBusinessHardEntitlement, storeHardFeaturesForBusinessRequest } from "../../src/domain/storeBusinessHardEntitlement.js";
@@ -78,11 +71,9 @@ import { createFirstRunRecovery } from "./firstRunRecovery.js";
 import { createStoreSelfRegistrationBridge } from "./storeSelfRegistrationBridge.js";
 import { createPcSignInCustody } from "./pcSignInJournal.js";
 import { createCentralSocialLoginStorage } from "./centralSocialLoginStorage.js";
-import { createCentralEmailEntryBridge } from "./centralEmailEntryBridge.js";
 import { createCentralSocialLoginBridge } from "./centralSocialLoginBridge.js";
 import { createMobileCentralLoginBridge } from "./mobileCentralLoginBridge.js";
 import { customerSignatureDevices, customerSignatureEnvelope, requireCustomerSignaturePhone } from "./customerSignatureRuntime.js";
-import { createCentralSocialEntryBridge } from "./centralSocialEntryBridge.js";
 import { createCentralAccountClosureBridge } from "./centralAccountClosureBridge.js";
 import { createManagedEmployeeAccessFiles } from "./managedEmployeeAccessFiles.js";
 import { createManagedStaffPayStatementFiles } from "./managedStaffPayStatementFiles.js";
@@ -113,10 +104,7 @@ export const DESKTOP_BRIDGE_COMMANDS = Object.freeze([
   "first-owner-status",
   "create-first-owner",
   "first-run-recovery",
-  "store-self-registration",
-  "central-email-entry",
   "social-login",
-  "social-entry",
   "account-closure",
   "device-sync-status",
   "device-sync-request",
@@ -141,12 +129,6 @@ export const DESKTOP_BRIDGE_COMMANDS = Object.freeze([
   "customer-signature-exchange",
   "customer-data-request-edit-plan",
   "customer-data-request-native-result",
-  "store-trial-exchange",
-  "store-subscription-exchange",
-  "store-payment-method-registration",
-  "store-subscription-site",
-  "store-support-site",
-  "store-plan-exchange",
   "store-work-entitlement-exchange",
   "store-work-entitlement-status",
   "store-device-usage-status",
@@ -192,6 +174,12 @@ export const DESKTOP_BRIDGE_COMMANDS = Object.freeze([
   "authority-service-status",
 ]);
 
+// Preserve the denial contract for old clients without advertising removed commands.
+const RETIRED_COMMANDS = new Set([
+  "store-self-registration", "central-email-entry", "social-entry",
+  "store-trial-exchange", "store-subscription-exchange", "store-plan-exchange",
+  "store-payment-method-registration", "store-subscription-site", "store-support-site",
+]);
 const COMMAND_SET = new Set(DESKTOP_BRIDGE_COMMANDS);
 
 // The LAN package has no issuer, account adoption, subscription, or remote
@@ -479,7 +467,7 @@ function assertRpcShape(body) {
     throw new DesktopBridgeRequestError("INVALID_REQUEST", "PC 브리지 RPC 계약 경계가 올바르지 않습니다.");
   }
   const action = String(body.action ?? "").trim();
-  if (!COMMAND_SET.has(action)) {
+  if (!COMMAND_SET.has(action) && !RETIRED_COMMANDS.has(action)) {
     throw new DesktopBridgeRequestError("UNKNOWN_COMMAND", "지원하지 않는 PC 브리지 명령입니다.");
   }
   const payload = body.payload ?? {};
@@ -600,11 +588,7 @@ export async function startDesktopBridgeServer({
   directoryCredentials = null,
   emailSessionProtection = undefined,
   socialLoginStorage = undefined,
-  socialEntryExchange = undefined,
-  socialEntryRequestStorage = undefined,
   accountClosureStorage = undefined,
-  releaseVerificationConfigurationPath = null,
-  releaseVerificationJobs = null,
   releaseTransferJobs = null,
   releaseTransferAllowedStorageOrigins = [],
   loadSajuTrialProvider,
@@ -626,7 +610,7 @@ export async function startDesktopBridgeServer({
     throw new TypeError("Local charting accepts only a standalone store hub");
   }
   const firstRunRecovery = createFirstRunRecovery({ securityStore, archiveService, headquarters, recoveryTrial });
-  const headquartersActions = new Set(["status", "first-owner-status", "create-first-owner", "staff-directory", "central-email-entry", "social-login",
+  const headquartersActions = new Set(["status", "first-owner-status", "create-first-owner", "staff-directory", "social-login",
     "authenticate", "authenticate-account", "email-login", "administrator-identity", "logout", "manage-staff", "business-exchange", "archive", "app-session-status", "suite-activity"]);
   if (benefitService && benefitService.realmId !== hub.realmId) throw new TypeError("Benefit service Realm mismatch");
   if (customerSignatureService && (customerSignatureService.realmId !== hub.realmId || customerSignatureService.storeId !== storeId)) {
@@ -682,99 +666,6 @@ export async function startDesktopBridgeServer({
   let boundPort = port;
   let appSessions = null;
   let authorityServices = null;
-  let paymentMethodRegistrationBridge = null;
-  let subscriptionSiteBridge = null;
-  let supportSiteBridge = null;
-  const storePlanExchange = async (request, requesterDeviceId, assertCurrent) => {
-    if (headquarters || recoveryTrial) throw new DesktopBridgeRequestError("HQ_STORE_PLAN_FORBIDDEN", "현재 매장 직원을 확인해주세요.", 403);
-    const data = await exchangeStorePlanGrant({ request, requesterDeviceId, securityStore, identity, localStoreId: storeId,
-      getConnection: () => directoryCredentials?.authorityConnection?.(), now, assertCurrent: () => {
-        const grant = assertCurrent();
-        if (!["director", "therapist"].includes(getStaffWorkRole(grant)) || grant.storeId !== storeId) throw new DesktopBridgeRequestError("HQ_STORE_PLAN_FORBIDDEN", "현재 매장 직원을 확인해주세요.", 403);
-        if (connectionRestartRequired) throw new DesktopBridgeRequestError("HQ_CONNECTION_RESTART_REQUIRED", "프로그램을 다시 열어주세요.");
-        return grant;
-      } });
-    return { ok: true, contractVersion: 1, realmId: hub.realmId, storeId, syntheticDataOnly: true, realCustomerDataAllowed: false, data };
-  };
-  const storeSubscriptionExchange = async (request, requesterDeviceId, assertCurrent) => {
-    if (headquarters || recoveryTrial) throw new DesktopBridgeRequestError("HQ_STORE_SUBSCRIPTION_DIRECTOR_REQUIRED", "현재 매장관리자로 확인해주세요.", 403);
-    const data = await exchangeStoreSubscription({ request, requesterDeviceId, securityStore, identity, localStoreId: storeId,
-      getConnection: () => directoryCredentials?.authorityConnection?.(), now, assertCurrent: () => {
-        const grant = assertCurrent();
-        if (getStaffWorkRole(grant) !== "director" || grant.storeId !== storeId) throw new DesktopBridgeRequestError("HQ_STORE_SUBSCRIPTION_DIRECTOR_REQUIRED", "현재 매장관리자로 확인해주세요.", 403);
-        if (connectionRestartRequired) throw new DesktopBridgeRequestError("HQ_CONNECTION_RESTART_REQUIRED", "프로그램을 다시 열어주세요.");
-        return grant;
-      } });
-    return { ok: true, contractVersion: 1, realmId: hub.realmId, storeId, syntheticDataOnly: true, realCustomerDataAllowed: false, data };
-  };
-  const currentPaymentRegistrationScope = () => {
-    const current = authorizedSession();
-    if (!current) throw new DesktopBridgeRequestError("AUTH_REQUIRED", "PC 인증이 필요합니다.", 401);
-    if (getStaffWorkRole(current.requestGrant) !== "director" || current.requestGrant.storeId !== storeId || headquarters || recoveryTrial) throw new DesktopBridgeRequestError("HQ_STORE_SUBSCRIPTION_DIRECTOR_REQUIRED", "매장관리자로 확인해주세요.", 403);
-    if (connectionRestartRequired) throw new DesktopBridgeRequestError("HQ_CONNECTION_RESTART_REQUIRED", "프로그램을 다시 시작해주세요.");
-    return { realmId: hub.realmId, storeId: current.requestGrant.storeId, deviceId: identity.deviceId,
-      actorId: current.requestGrant.staffId, authorizationId: current.attributionGrant.authGrantId, generation: sessionGeneration, requestGrant: current.requestGrant };
-  };
-  paymentMethodRegistrationBridge = createStorePaymentMethodRegistrationBridge({ host: DESKTOP_BRIDGE_HOST, getPort: () => boundPort, now: () => Number(now()),
-    getScope: () => currentPaymentRegistrationScope(),
-    confirmRegistration: request => storeSubscriptionExchange({ action: "confirmPaymentMethodRegistration", ...request }, identity.deviceId, () => currentPaymentRegistrationScope().requestGrant) });
-  const storePaymentMethodRegistration = async input => {
-    if (Object.keys(input).sort().join() !== "expected,request") throw new DesktopBridgeRequestError("HQ_STORE_PAYMENT_METHOD_REGISTRATION_INVALID", "카드 등록 요청을 확인해주세요.");
-    const scope = currentPaymentRegistrationScope();
-    requireBenefitBinding(input.expected, { realmId: hub.realmId, storeId: scope.storeId, deviceId: identity.deviceId,
-      actorId: scope.actorId, authorizationId: scope.authorizationId, generation: scope.generation });
-    const result = await paymentMethodRegistrationBridge.handleRpc(input.request);
-    if (result?.ok === true && result.contractVersion === 1) return result;
-    return { ok: true, contractVersion: 1, realmId: hub.realmId, storeId, syntheticDataOnly: true, realCustomerDataAllowed: false, data: result };
-  };
-  const storeTrialExchange = async (request, requesterDeviceId, assertCurrent) => {
-    if (headquarters || recoveryTrial) throw new DesktopBridgeRequestError("HQ_STORE_TRIAL_DIRECTOR_REQUIRED", "현재 매장관리자로 확인해주세요.", 403);
-    const data = await exchangeStoreTrial({ request, requesterDeviceId, securityStore, identity, localStoreId: storeId,
-      getConnection: () => directoryCredentials?.authorityConnection?.(), now, assertCurrent: () => {
-        const grant = assertCurrent();
-        if (getStaffWorkRole(grant) !== "director" || grant.storeId !== storeId) throw new DesktopBridgeRequestError("HQ_STORE_TRIAL_DIRECTOR_REQUIRED", "현재 매장관리자로 확인해주세요.", 403);
-        if (connectionRestartRequired) throw new DesktopBridgeRequestError("HQ_CONNECTION_RESTART_REQUIRED", "프로그램을 다시 열어주세요.");
-        return grant;
-      } });
-    return { ok: true, contractVersion: 1, realmId: hub.realmId, storeId, syntheticDataOnly: true, realCustomerDataAllowed: false, data };
-  };
-  const currentSubscriptionSiteScope = () => {
-    if (appSessions && !appSessions.suiteStatus().authenticated) throw new DesktopBridgeRequestError("AUTH_REQUIRED", "PC 관리자 잠금을 먼저 풀어주세요.", 401);
-    return currentPaymentRegistrationScope();
-  };
-  subscriptionSiteBridge = createStoreSubscriptionSiteBridge({ getPort: () => boundPort, getScope: currentSubscriptionSiteScope, now,
-    exchange: async (action, request, expected) => {
-      const result = await handleCommand(action, { expected, ...(request === undefined ? {} : { request }) });
-      return result.data;
-    } });
-  // Local identity and central session are both captured. Browser requests never
-  // supply an account, destination, central credential, or native capability.
-  const currentSupportSiteScope = async () => {
-    const local = currentSubscriptionSiteScope();
-    const expected = Object.fromEntries(["realmId", "storeId", "deviceId", "actorId", "authorizationId", "generation"].map(key => [key, local[key]]));
-    const access = await (directoryCredentials?.getAccess ?? getDirectoryAccess)?.(expected);
-    const latest = currentSubscriptionSiteScope();
-    requireBenefitBinding(expected, Object.fromEntries(Object.keys(expected).map(key => [key, latest[key]])));
-    const account = access?.master ? access.masterAccount : access?.account;
-    const targetStoreId = access?.master ? access.masterAccess?.actingStoreId : account?.storeId;
-    if (!access || !account || !targetStoreId || !access.sessionToken
-      || (access.master ? access.masterAccess?.effectiveRole !== "director" : account.role !== "director"))
-      throw new DesktopBridgeRequestError("HQ_DIRECTORY_LOGIN_REQUIRED", "현재 매장의 본사 연결을 확인해주세요.", 401);
-    return { ...expected, organizationId: access.organizationId, destinationId: access.destinationId,
-      centralAccountId: account.id, centralStoreId: targetStoreId, centralAuthorizationVersion: account.authorizationVersion,
-      centralSessionFingerprint: createHash("sha256").update(access.sessionToken).digest("hex") };
-  };
-  supportSiteBridge = createStoreSupportSiteBridge({ getPort: () => boundPort, getScope: currentSupportSiteScope, now,
-    exchange: async (request, scope) => {
-      const expected = Object.fromEntries(["realmId", "storeId", "deviceId", "actorId", "authorizationId", "generation"].map(key => [key, scope[key]]));
-      const result = await handleCommand("business-exchange", { expected, request: { action: "directory.business", storeId: scope.storeId,
-        expectedDirectory: { organizationId: scope.organizationId, accountId: scope.centralAccountId,
-          authorizationVersion: scope.centralAuthorizationVersion, destinationId: scope.destinationId }, request } });
-      const { scope: origin, ...data } = result;
-      if (origin?.schema !== "BC-HQ-BUSINESS-SCOPE-1" || origin.organizationId !== scope.organizationId || origin.storeId !== scope.centralStoreId)
-        throw new DesktopBridgeRequestError("HQ_BUSINESS_SCOPE_CHANGED", "매장의 본사 연결이 바뀌었습니다.", 401);
-      return data;
-    } });
   function storeWorkEntitlementProofArgs(grant, requesterDeviceId) {
     const local = { deviceId: identity.deviceId, requesterDeviceId, localStoreId: storeId, authGrantId: grant.authGrantId };
     const binding = securityStore.directoryAuthorityFollowState?.(local);
@@ -798,7 +689,11 @@ export async function startDesktopBridgeServer({
   }
 
   function assertPublicDesktopAction(action, input) {
-    if (LOCAL_RUNTIME && !allowsLanCommand(action, input)) {
+    if (RETIRED_COMMANDS.has(action)
+        || (action === "business-exchange" && typeof input?.request?.action === "string"
+          && input.request.action.startsWith("directory.releaseVerification."))
+        || (action === "social-login" && input?.action === "resume-entry")
+        || (LOCAL_RUNTIME && !allowsLanCommand(action, input))) {
       throw new DesktopBridgeRequestError("EDITION_ACTION_UNAVAILABLE", "로컬 차팅에서 지원하지 않는 작업입니다.", 403);
     }
     if (DESKTOP_CHANNEL.publicRelease && !publicDesktopBridgeAllows(action, input)
@@ -990,10 +885,8 @@ export async function startDesktopBridgeServer({
     return { ...input, authGrantId: authorizedSession()?.requestGrant.authGrantId, deviceId: identity.deviceId, localStoreId: context.binding.storeId };
   };
   let pcEnrollmentEntry = null, pcEnrollmentIssuer = null;
-  const managedReleaseVerificationJobs = headquarters
-    ? releaseVerificationJobs ?? createReleaseVerificationJobs({ configurationPath: releaseVerificationConfigurationPath }) : null;
   const managedReleaseTransferJobs = releaseTransferJobs ?? createReleaseTransferJobs({ directory: resolve(dirname(identityPath), "release-transfer"),
-    verificationConfigurationPath: headquarters ? releaseVerificationConfigurationPath : null, allowedStorageOrigins: releaseTransferAllowedStorageOrigins });
+    allowedStorageOrigins: releaseTransferAllowedStorageOrigins });
   const getPcEnrollmentEntry = () => {
     if (!pcEnrollmentEntry) pcEnrollmentEntry = (async () => {
       const directory = dirname(identityPath), stateDirectory = await preparePcEnrollmentStateDirectory(directory);
@@ -1002,7 +895,6 @@ export async function startDesktopBridgeServer({
     return pcEnrollmentEntry;
   };
   const directoryGateway = createDirectoryGateway({ getAccess: getDirectoryAccess, credentials: directoryCredentials,
-    releaseVerificationJobs: managedReleaseVerificationJobs,
     releaseTransferJobs: managedReleaseTransferJobs,
     getAuthorityStatus: () => directoryAuthorityFollower?.status() ?? null,
     staffEnrollment: headquarters ? null : async (mode, input, request, remote, context) => {
@@ -1069,7 +961,6 @@ export async function startDesktopBridgeServer({
   const headquartersSetup = createHeadquartersConnectionSetup({ directory: dirname(identityPath), now: () => new Date(now()).getTime(),
     getAdoptedConnection: ({ localStoreId }) => headquarters ? null : securityStore.directoryAuthorityFollowState({ deviceId: identity.deviceId, localStoreId }),
     onInstalled: async (client, { central }) => {
-    subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
     if (central) {
       // One explicit restart picks one receiver/queue mode for this process.
       // Do not mix an old human session or legacy sender with the new receiver.
@@ -1105,32 +996,6 @@ export async function startDesktopBridgeServer({
   const registeredStorage = purpose => pcSignIn ? createCentralSocialLoginStorage({
     directory: dirname(identityPath), realmId: hub.realmId, deviceId: identity.deviceId, custody: pcSignIn, purpose,
   }) : undefined;
-  const emailEntry = createCentralEmailEntryBridge({ directory: dirname(identityPath), identity, securityStore, storeId,
-    requestStorage: pcSignIn ?? undefined,
-    connectionSetup: headquartersSetup, now: () => new Date(now()).getTime(), getGeneration: () => sessionGeneration,
-    isRestartRequired: () => connectionRestartRequired,
-    assertAvailable: () => { if (recoveryTrial) throw new DesktopBridgeRequestError("HQ_CENTRAL_EMAIL_UNAVAILABLE", "복원 확인을 마친 뒤 진행해주세요."); },
-    assertNewStore: () => {
-      if (headquarters) throw new DesktopBridgeRequestError("HQ_CENTRAL_EMAIL_NEW_PC_REQUIRED", "본사 계정은 기존 본사 관리자의 초대로 추가합니다.");
-      selfRegistration.assertNoPending();
-      const state = hub.getDiagnostics();
-      if (state.operationCount !== 0 || state.changeCount !== 0 || state.conflictCount !== 0)
-        throw new DesktopBridgeRequestError("HQ_SELF_REGISTRATION_NOT_EMPTY", "기존 매장 자료는 새 가입으로 바꾸지 않습니다.");
-    } });
-  const socialEntry = createCentralSocialEntryBridge({ directory: dirname(identityPath), identity, securityStore, storeId,
-    ...(socialEntryExchange ? { exchange: socialEntryExchange } : {}),
-    requestStorage: socialEntryRequestStorage ?? pcSignIn ?? undefined,
-    connectionSetup: headquartersSetup, now: () => new Date(now()).getTime(), getGeneration: () => sessionGeneration,
-    isRestartRequired: () => connectionRestartRequired,
-    assertAvailable: () => {
-      if (headquarters || recoveryTrial) throw new DesktopBridgeRequestError("HQ_CENTRAL_SOCIAL_ENTRY_UNAVAILABLE", "새 매장 PC에서 진행해주세요.", 403);
-    },
-    assertNewStore: () => {
-      selfRegistration.assertNoPending(); emailEntry.assertNoPending();
-      const state = hub.getDiagnostics();
-      if (state.operationCount !== 0 || state.changeCount !== 0 || state.conflictCount !== 0)
-        throw new DesktopBridgeRequestError("HQ_SELF_REGISTRATION_NOT_EMPTY", "기존 매장 자료는 새 가입으로 바꾸지 않습니다.");
-    } });
   const administratorBrowser = createAdministratorIdentityBrowser({ getPort: () => boundPort, getGeneration: () => sessionGeneration,
     now: () => new Date(now()).getTime() });
   const administratorConnection = () => {
@@ -1268,7 +1133,6 @@ export async function startDesktopBridgeServer({
       context.assertCurrent(); securityStore.endMobileCentralStaffSessions?.(context.staffId);
       endEmailSession(currentSession, false); emailSessions?.clear();
       administratorIdentity.invalidate(); retainedCentralGrant = null; directoryCredentials?.forgetForExit();
-      paymentMethodRegistrationBridge?.reset(); subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
       lanApprovalSession?.invalidateForManagerChange(); releaseCurrentStoreDeviceLease('account-closure');
       centralLoginEpoch++; sessionGeneration++; currentSession = null; appSessions.invalidateAll();
       await socialLogin.invalidate();
@@ -1391,8 +1255,6 @@ export async function startDesktopBridgeServer({
       endEmailSession();
       if (verified.errorCode === "AUTH_GRANT_EXPIRED" && !currentSession.master) retainCentralSession();
       else forgetCentralSession();
-      paymentMethodRegistrationBridge?.reset();
-      subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
       releaseCurrentStoreDeviceLease("auth-invalid");
       sessionGeneration += 1;
       currentSession = null;
@@ -1435,8 +1297,6 @@ export async function startDesktopBridgeServer({
     if (!refreshed.ok) {
       endMasterSession("session-expired");
       directoryCredentials?.invalidate();
-      paymentMethodRegistrationBridge?.reset();
-      subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
       releaseCurrentStoreDeviceLease("session-expired");
       sessionGeneration += 1;
       currentSession = null;
@@ -1453,8 +1313,6 @@ export async function startDesktopBridgeServer({
     endEmailSession();
     endMasterSession("lock");
     retainCentralSession();
-    paymentMethodRegistrationBridge?.reset();
-    subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
     releaseCurrentStoreDeviceLease("lock");
     sessionGeneration += 1;
     currentSession = null;
@@ -1748,8 +1606,8 @@ export async function startDesktopBridgeServer({
           if (!grants.ok) throw new DesktopBridgeRequestError(grants.errorCode, "다시 로그인해주세요.", 403);
           if (currentSession?.loginSession?.sessionId !== saved.proof.sessionId) endEmailSession(currentSession, false);
           endMasterSession("automatic-local-work"); directoryCredentials?.forgetForExit(); retainedCentralGrant = null;
-          administratorIdentity.invalidate(); paymentMethodRegistrationBridge?.reset();
-          subscriptionSiteBridge?.reset(); supportSiteBridge?.reset(); lanApprovalSession?.invalidateForManagerChange();
+          administratorIdentity.invalidate();
+          lanApprovalSession?.invalidateForManagerChange();
           releaseCurrentStoreDeviceLease("automatic-local-work"); sessionGeneration += 1; appSessions.invalidateAll();
           currentSession = { ...grants, localWork: true, loginSession: { sessionId: saved.proof.sessionId, token: saved.proof.token },
             pcSessionHours: saved.sessionHours, requestExpiresInMs: remaining };
@@ -1838,17 +1696,13 @@ export async function startDesktopBridgeServer({
         ...securityStore.getFirstOwnerStatus(),
         ...await firstRunRecovery.status(),
         selfRegistration: LOCAL_RUNTIME || headquarters || recoveryTrial ? { enabled: false, pending: false } : selfRegistration.availability(),
-        emailEntry: LOCAL_RUNTIME || recoveryTrial ? { enabled: false, pending: false } : { ...emailEntry.availability(), signupAllowed: !headquarters },
-        socialEntry: LOCAL_RUNTIME || headquarters || recoveryTrial ? { enabled: false, pending: false } : socialEntry.availability(),
+        emailEntry: { enabled: false, pending: false },
+        socialEntry: { enabled: false, pending: false },
         networkReadiness: networkReadinessBody(),
       };
     }
     if (action === "create-first-owner") {
-      if (!LOCAL_RUNTIME) {
-        socialEntry.assertNoPending();
-        emailEntry.assertNoPending();
-        selfRegistration.assertNoPending();
-      }
+      if (!LOCAL_RUNTIME) selfRegistration.assertNoPending();
       if (typeof securityStore.createFirstOwner !== "function") {
         throw new DesktopBridgeRequestError("FIRST_OWNER_BOOTSTRAP_UNAVAILABLE", "최초 책임자 설정을 사용할 수 없습니다.", 503);
       }
@@ -1859,14 +1713,9 @@ export async function startDesktopBridgeServer({
       }));
     }
     if (action === "first-run-recovery") {
-      if (!LOCAL_RUNTIME) { socialEntry.assertNoPending(); selfRegistration.assertNoPending(); emailEntry.assertNoPending(); }
+      if (!LOCAL_RUNTIME) selfRegistration.assertNoPending();
       return firstRunRecovery.handle(input);
     }
-    if (action === "store-self-registration") { socialEntry.assertNoPending(); emailEntry.assertNoPending(); return firstRunRecovery.createOwner(() => selfRegistration.handle(input)); }
-    if (action === "central-email-entry") { socialEntry.assertNoPending(); return firstRunRecovery.createOwner(() => emailEntry.handle(input)); }
-    if (action === "social-entry") return directOfficeEnabled
-      ? socialEntry.handleSetup(input, firstRunRecovery)
-      : firstRunRecovery.createOwner(() => socialEntry.handle(input));
     if (action === "device-sync-status") {
       if (typeof securityStore.listRemoteSyncRequestDevices !== "function") {
         throw new DesktopBridgeRequestError("DEVICE_SYNC_REQUEST_UNAVAILABLE", "등록 기기 동기화 요청을 사용할 수 없습니다.", 503);
@@ -1937,21 +1786,7 @@ export async function startDesktopBridgeServer({
         { deviceId: identity.deviceId, localStoreId: storeId }, input.input, connection);
     }
     if (action === "administrator-identity") return runAdministratorIdentity(input, signal);
-    if (action === "social-login" && !["finish", "resume-entry"].includes(input?.action)) {
-      const entry = socialEntry.availability();
-      if (entry.entryResumeAvailable === true) {
-        if (input?.action === 'providers' && Object.keys(input).join() === 'action') return {
-          available: true, entry: true, entryResumeAvailable: true,
-          providers: [{ provider: entry.provider, enabled: true }],
-        };
-        if (input?.action === 'status' && Object.keys(input).join() === 'action') return socialEntry.handle(input);
-        // An explicit new identity attempt or cancellation ends the old entry.
-        // A restored registration must not silently revive a previous account.
-        if (input?.action === 'cancel' || input?.action === 'begin') {
-          await socialEntry.handle({ action: 'cancel' });
-          if (input.action === 'cancel') return { available: true, state: 'cancelled' };
-        }
-      }
+    if (action === "social-login" && input?.action !== "finish") {
       if (input?.action === 'cancel') {
         if (Object.keys(input).join() !== 'action') throw new DesktopBridgeRequestError('HQ_CENTRAL_SOCIAL_REQUEST_INVALID', '취소 요청을 확인해주세요.');
         return socialLogin.localCancel();
@@ -2051,8 +1886,6 @@ export async function startDesktopBridgeServer({
         directoryCredentials?.forgetForExit();
         retainedCentralGrant = null;
         administratorIdentity.invalidate();
-        paymentMethodRegistrationBridge?.reset();
-        subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
         lanApprovalSession?.invalidateForManagerChange();
         releaseCurrentStoreDeviceLease("local-work");
         sessionGeneration += 1;
@@ -2093,14 +1926,12 @@ export async function startDesktopBridgeServer({
     }
     if (action === "email-login" || action === "social-login") {
       const social = action === "social-login";
-      const entryResume = social && input?.action === 'resume-entry';
       if (input?.action === "status" && Object.keys(input).join() === "action") return {
         available: !!directoryCredentials?.loginEmail && !recoveryTrial && !connectionRestartRequired, ...emailSessions?.status() };
       const resume = !social && input?.action === "resume";
       if (!emailSessions || !directoryCredentials?.loginEmail || recoveryTrial || connectionRestartRequired
-        || social && (!directoryCredentials?.loginSocial || !['finish', 'resume-entry'].includes(input?.action)
-          || !(entryResume ? Object.keys(input ?? {}).join() === 'action'
-            : ["action", "accountId,action"].includes(Object.keys(input ?? {}).sort().join())))
+        || social && (!directoryCredentials?.loginSocial || input?.action !== "finish"
+          || !["action", "accountId,action"].includes(Object.keys(input ?? {}).sort().join()))
         || !social && (Object.keys(input ?? {}).sort().join() !== (resume ? "action" : "action,centralSessionHours,email,password")
           || !resume && input.action !== "login")) throw new DesktopBridgeRequestError("HQ_EMAIL_LOGIN_UNAVAILABLE", "현재 PC의 중앙 연결을 먼저 확인해주세요.", 403);
       if (emailSigningIn) throw new DesktopBridgeRequestError("HQ_AUTH_BUSY", "로그인을 확인하고 있습니다. 잠시 기다려주세요.", 409);
@@ -2128,7 +1959,6 @@ export async function startDesktopBridgeServer({
         } else endEmailSession();
         administratorIdentity.invalidate(); endMasterSession("email-login");
         currentSession = null; appSessions.invalidateAll(); retainedCentralGrant = null;
-        paymentMethodRegistrationBridge?.reset(); subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
         lanApprovalSession?.invalidateForManagerChange(); releaseCurrentStoreDeviceLease("account-change");
         const centralStoreId = headquarters ? null : followed?.centralStoreId
           ?? (connection?.storeIds?.length === 1 ? connection.storeIds[0] : null);
@@ -2205,13 +2035,10 @@ export async function startDesktopBridgeServer({
             }, { ...loginContext,
               assertCurrent() { loginContext.assertCurrent(); assertSocialCurrent(); } });
         };
-        const result = await centralLoginLane(() => social ? socialLoginLane(() => entryResume
-          ? socialEntry.resumeLogin(completeSocialSession)
-          : socialLogin.handle(input, { completeSession: completeSocialSession }), { assertCurrent, login: true, signal }) : directoryCredentials.loginEmail(resume ? { sessionToken: saved.sessionToken }
+        const result = await centralLoginLane(() => social ? socialLoginLane(() =>
+          socialLogin.handle(input, { completeSession: completeSocialSession }), { assertCurrent, login: true, signal }) : directoryCredentials.loginEmail(resume ? { sessionToken: saved.sessionToken }
           : { email: input.email, password: input.password }, loginContext), { assertCurrent, login: true, signal });
         assertCurrent();
-        // A social entry also has to finish its own durable receipt before a
-        // previous PC login may be returned. A resume never disposes a token.
         const release = !resume && established && replacement && pcRelease
           ? await pcRelease.confirm(pcRelease.take(), { replacement }) : {};
         assertCurrent(); currentSession = established;
@@ -2232,7 +2059,7 @@ export async function startDesktopBridgeServer({
       }
       setCentralSessionHours(input.centralSessionHours ?? DEFAULT_CENTRAL_SESSION_HOURS);
       endMasterSession("account-change");
-      forgetCentralSession(); paymentMethodRegistrationBridge?.reset(); subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
+      forgetCentralSession();
       lanApprovalSession?.invalidateForManagerChange(); releaseCurrentStoreDeviceLease("account-change");
       const authenticateGeneration = ++sessionGeneration;
       currentSession = null; appSessions.invalidateAll();
@@ -2277,8 +2104,6 @@ export async function startDesktopBridgeServer({
       if (retainedCentralGrant?.requestGrant.staffId !== input.staffId || !retainedGrantValid(retainedCentralGrant)) forgetCentralSession();
       endMasterSession("staff-change");
       currentSession = null;
-      paymentMethodRegistrationBridge?.reset();
-      subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
       lanApprovalSession?.invalidateForManagerChange();
       const authenticateGeneration = sessionGeneration + 1;
       sessionGeneration = authenticateGeneration;
@@ -2388,8 +2213,6 @@ export async function startDesktopBridgeServer({
       }
       endMasterSession("logout");
       forgetCentralSession();
-      paymentMethodRegistrationBridge?.reset();
-      subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
       lanApprovalSession?.invalidateForManagerChange();
       releaseCurrentStoreDeviceLease("logout");
       sessionGeneration += 1;
@@ -2559,32 +2382,8 @@ export async function startDesktopBridgeServer({
         data: data ?? { policy: { status: "unavailable", checkedAt: new Date(now()).toISOString(), evidenceState: "unavailable", periodKind: null, periodId: null, periodState: null, periodStartsAt: null, periodEndsAt: null, graceUntil: null, planId: null, settingsRevision: null, capturedAt: null, proofIssuedAt: null, limit: null, errorCode: "HQ_STORE_DEVICE_USAGE_UNAVAILABLE" },
           usage: { status: "unavailable", checkedAt: new Date(now()).toISOString(), counts: null, errorCode: "HQ_STORE_DEVICE_USAGE_UNAVAILABLE" } } };
     }
-    if (action === "store-payment-method-registration") {
-      return storePaymentMethodRegistration(input);
-    }
-    if (action === "store-support-site") {
-      if (Object.keys(input).sort().join() !== "expected,request") throw new DesktopBridgeRequestError("HQ_STORE_SUPPORT_SITE_INVALID", "사이트 연결 요청을 확인해주세요.");
-      const scope = currentSubscriptionSiteScope();
-      requireBenefitBinding(input.expected, { realmId: scope.realmId, storeId: scope.storeId, deviceId: scope.deviceId,
-        actorId: scope.actorId, authorizationId: scope.authorizationId, generation: scope.generation });
-      const data = await supportSiteBridge.start(input.request);
-      // Recheck the renderer's binding after asynchronous central-session capture.
-      const latest = currentSubscriptionSiteScope();
-      try { requireBenefitBinding(input.expected, { realmId: latest.realmId, storeId: latest.storeId, deviceId: latest.deviceId,
-        actorId: latest.actorId, authorizationId: latest.authorizationId, generation: latest.generation }); }
-      catch (error) { supportSiteBridge.reset(); throw error; }
-      return { ok: true, contractVersion: 1, realmId: hub.realmId, storeId, syntheticDataOnly: true, realCustomerDataAllowed: false, data };
-    }
-    if (action === "store-subscription-site") {
-      if (Object.keys(input).sort().join() !== "expected,request") throw new DesktopBridgeRequestError("HQ_STORE_SUBSCRIPTION_SITE_INVALID", "사이트 연결 요청을 확인해주세요.");
-      const scope = currentPaymentRegistrationScope();
-      requireBenefitBinding(input.expected, { realmId: scope.realmId, storeId: scope.storeId, deviceId: scope.deviceId,
-        actorId: scope.actorId, authorizationId: scope.authorizationId, generation: scope.generation });
-      const data = subscriptionSiteBridge.start(input.request);
-      return { ok: true, contractVersion: 1, realmId: hub.realmId, storeId, syntheticDataOnly: true, realCustomerDataAllowed: false, data };
-    }
-    if (action === "store-trial-exchange" || action === "store-subscription-exchange" || action === "store-plan-exchange" || action === "store-work-entitlement-exchange") {
-      const reuse = action === "store-work-entitlement-exchange" && input.preferCurrentProof === true;
+    if (action === "store-work-entitlement-exchange") {
+      const reuse = input.preferCurrentProof === true;
       if (Object.keys(input).sort().join() !== (reuse ? "expected,preferCurrentProof,request" : "expected,request")) throw new DesktopBridgeRequestError("HQ_STORE_TRIAL_INVALID", "매장 이용 요청을 확인해주세요.");
       const assertSession = () => {
         const current = authorizedSession();
@@ -2593,7 +2392,7 @@ export async function startDesktopBridgeServer({
         if (!current) throw new DesktopBridgeRequestError("AUTH_REQUIRED", "직원 인증이 필요합니다.", 401);
         return current.requestGrant;
       };
-      return (action === "store-plan-exchange" ? storePlanExchange : action === "store-work-entitlement-exchange" ? storeWorkEntitlementExchange : action === "store-subscription-exchange" ? storeSubscriptionExchange : storeTrialExchange)(input.request, identity.deviceId, assertSession,
+      return storeWorkEntitlementExchange(input.request, identity.deviceId, assertSession,
         { preferCurrentProof: reuse, localWorkOnly: currentSession?.localWork === true,
           runCentral: task => centralLoginLane(task, { assertCurrent: assertSession, signal }) });
     }
@@ -2729,8 +2528,7 @@ export async function startDesktopBridgeServer({
       if (connectionRestartRequired && input.request.action !== "status" && !input.request.action?.startsWith("connection.")) {
         throw new DesktopBridgeRequestError("HQ_CONNECTION_RESTART_REQUIRED", "작성 내용을 저장한 뒤 프로그램을 전체 종료하고 다시 열어주세요.");
       }
-      if (isReleaseVerificationNativeAction(input.request.action)
-        || isReleaseTransferNativeAction(input.request.action)
+      if (isReleaseTransferNativeAction(input.request.action)
         || ["directory.connection.status", "directory.aiCredits.open", "directory.request", "directory.login", "directory.logout", "directory.password", "directory.master", "directory.recovery.email", "directory.pc.prepare", "directory.pc.enrollment.issue", "directory.link.capture", "directory.link.approve", "directory.authority.preview", "directory.authority.apply", "directory.staff.pin", "directory.social.signupRequests", "directory.store.verification", "directory.websiteAdministration", "directory.business"].includes(input.request.action)) {
         if (["directory.login", "directory.logout"].includes(input.request.action)) { centralLoginEpoch++; administratorIdentity.invalidate(); }
         const epoch = centralLoginEpoch, generation = sessionGeneration;
@@ -3081,11 +2879,8 @@ export async function startDesktopBridgeServer({
         jsonResponse(response, storeServiceResponse.statusCode, storeServiceResponse.body);
         return;
       }
-      if (!LOCAL_RUNTIME && await subscriptionSiteBridge?.handleHttp(request, response)) return;
-      if (!LOCAL_RUNTIME && await supportSiteBridge?.handleHttp(request, response)) return;
       if (!LOCAL_RUNTIME && await selfRegistration.handleHttp(request, response)) return;
       if (!LOCAL_RUNTIME && await administratorIdentity.handleHttp(request, response)) return;
-      if (!LOCAL_RUNTIME && await paymentMethodRegistrationBridge?.handleHttp(request, response)) return;
       if (request.headers.origin) {
         throw new DesktopBridgeRequestError("DESKTOP_BRIDGE_FORBIDDEN", "브라우저 Origin 요청은 허용하지 않습니다.", 403);
       }
@@ -3200,10 +2995,9 @@ export async function startDesktopBridgeServer({
     androidTrialPackageService,
     ...(!LOCAL_RUNTIME ? {
       mobileCentralLoginExchange: (body, deviceId, assertCurrent) => mobileCentralLogin.handle(body, deviceId, assertCurrent),
-      storeTrialExchange,
-      storeSubscriptionExchange,
-      storePaymentMethodRegistration,
-      storePlanExchange,
+      // Unstaged launchers still reference these callbacks. Both fail closed.
+      storeTrialExchange: exchangeStoreTrial,
+      storePlanExchange: exchangeStorePlanGrant,
     } : {}),
     storeWorkEntitlementExchange,
     close: async () => {
@@ -3218,9 +3012,6 @@ export async function startDesktopBridgeServer({
         directoryCredentials?.forgetForExit();
       }
       else directoryCredentials?.invalidate();
-      paymentMethodRegistrationBridge?.reset();
-      subscriptionSiteBridge?.reset(); supportSiteBridge?.reset();
-      managedReleaseVerificationJobs?.close();
       await managedReleaseTransferJobs?.close();
       releaseCurrentStoreDeviceLease("bridge-close");
       await Promise.allSettled([closeRedeliveryWorker?.close(), directoryAuthorityFollower?.close()]);

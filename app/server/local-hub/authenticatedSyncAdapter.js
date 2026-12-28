@@ -356,7 +356,7 @@ async function verifyAuthorityRecoveryResolution(securityStore, operation, bodyO
   return { ok: true, reviewed: true };
 }
 
-export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
+export function createAuthenticatedSyncAdapter({ hub, securityStore, assignedOnly = false } = {}) {
   if (!hub || typeof hub.push !== "function" || typeof hub.pull !== "function") {
     throw new TypeError("createAuthenticatedSyncAdapter에는 push/pull을 제공하는 hub가 필요합니다.");
   }
@@ -378,6 +378,8 @@ export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
     );
   }
 
+  const hasLegacyCopy = assignedOnly ? securityStore.legacyWorkspaceRecipients() : null;
+
   async function pushSigned(signedRequest = {}, { staffPrivate = false } = {}) {
     const { verified, body } = verifySignedBody(securityStore, signedRequest, { path: SIGNED_PUSH_PATH });
     if (!verified.ok) return publicFailure(verified.errorCode);
@@ -385,6 +387,12 @@ export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
     if (!bodyValidation.ok) return bodyValidation;
     const requestGrant = verifyRequestGrant(securityStore, body);
     if (!requestGrant.ok) return publicFailure(requestGrant.errorCode);
+    // Reject the whole batch before recovery, conflict handling or writes.
+    if (assignedOnly && body.operations.some(operation => operation.storeName !== "programs" ||
+        operation.payload?.storeId !== requestGrant.storeId ||
+        (hub.getRecordHead(operation.storeName, operation.recordId)?.payload?.storeId ?? requestGrant.storeId) !== requestGrant.storeId)) {
+      return publicFailure(SYNTHETIC_SECURITY_ERROR_CODES.ROLE_NOT_ALLOWED, "직원 차팅에서 내 초안만 반영할 수 있습니다.");
+    }
     if (staffPrivate && body.operations.some(operation => {
       const head = hub.getRecordHead(operation.storeName, operation.recordId);
       return operation.payload.storeId !== requestGrant.storeId
@@ -566,6 +574,10 @@ export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
     let customerDeviceResultAcknowledgements = [];
     let customerDeviceResultRejections = [];
     const customerBinding = securityStore.getDeviceAuthorizationBinding(body.deviceId);
+    const receiveCustomerControls = !assignedOnly || hasLegacyCopy(customerBinding);
+    if (!receiveCustomerControls && (body.customerDeviceResults?.length || body.customerUseControlAcks?.length)) {
+      return publicFailure(SYNTHETIC_SECURITY_ERROR_CODES.ROLE_NOT_ALLOWED);
+    }
     let customerUseControlAcknowledgements = [], customerUseControlRejections = [];
     if (body.customerUseControlAcks !== undefined) {
       const before = JSON.stringify(customerBinding);
@@ -607,6 +619,7 @@ export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
       afterServerSeq: Number(body.afterServerSeq) || 0,
       limit: body.limit,
       highWatermarkServerSeq: body.highWatermarkServerSeq ?? null,
+      ...(assignedOnly ? {programScope:{storeId:requestGrant.storeId, priorCopy:receiveCustomerControls}} : {}),
     });
     if (staffPrivate) {
       // A realm journal can contain old or foreign rows. Keep the scanned
@@ -617,7 +630,16 @@ export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
         pullResult.customerDataRequests = pullResult.customerDataRequests.filter(item => item.storeId === requestGrant.storeId);
       }
     }
-    const customerUseControls = hub.customerDataUseControls(customerBinding.storeId);
+    if (assignedOnly) {
+      // Never silently re-filter an already paginated reply. That would make
+      // the visible row sequence disagree with the client's acknowledgement.
+      if (pullResult.changes.some(change => change.storeName !== "programs" ||
+          change.payload?.storeId !== requestGrant.storeId)) {
+        return publicFailure(SYNTHETIC_SECURITY_ERROR_CODES.ROLE_NOT_ALLOWED);
+      }
+      if (!receiveCustomerControls) pullResult.customerDataRequests = [];
+    }
+    const customerUseControls = receiveCustomerControls ? hub.customerDataUseControls(customerBinding.storeId) : [];
     const controlledCustomers = new Set(customerUseControls.map(control => control.customerId));
     // Preserve the author's operation identity/digest as provenance only. The
     // old signed body is neither rewritten nor returned through ordinary pull.
@@ -667,9 +689,9 @@ export function createAuthenticatedSyncAdapter({ hub, securityStore } = {}) {
       customerDeviceResultBinding: customerDeviceBindingHash(customerBinding),
       customerDeviceResultAcknowledgements,
       customerDeviceResultRejections,
-      customerDeviceResultRequests: hub.customerDeviceResultRequests(customerBinding),
+      customerDeviceResultRequests: receiveCustomerControls ? hub.customerDeviceResultRequests(customerBinding) : [],
       customerUseControls,
-      customerUseWorkspaces: hub.customerUseWorkspaces(customerBinding.storeId),
+      customerUseWorkspaces: assignedOnly ? [] : hub.customerUseWorkspaces(customerBinding.storeId),
       customerUseControlAcknowledgements,
       customerUseControlRejections,
       syncRequests,

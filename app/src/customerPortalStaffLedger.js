@@ -40,7 +40,7 @@ export async function runStaffLedgerPortal(job, current) {
     const runtime = current.check();
     if (runtime.staffLedgerEnabled !== true || source.platform !== 'android' || terminal && !terminalApproved
       || runtime.actor.role !== 'director' || runtime.actor.storeId !== current.binding.storeId) {
-      throw Object.assign(new Error('같은 매장의 직원용 기기와 구독판 PC에서 매장관리자로 로그인해 주세요.'), { code: 'CUSTOMER_PORTAL_FORBIDDEN' });
+      throw Object.assign(new Error('직원용 기기와 연결된 매장 PC에서 같은 매장의 관리자로 로그인해 주세요.'), { code: 'CUSTOMER_PORTAL_FORBIDDEN' });
     }
     return runtime;
   };

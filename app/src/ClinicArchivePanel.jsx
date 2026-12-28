@@ -39,7 +39,7 @@ export function ClinicArchivePanel({ api, onDirtyChange, restoreOnly = false, on
     if (!file || file.size > Math.ceil(ARCHIVE_MAX_BYTES * 4 / 3) + 4096) throw new Error("보관 파일을 선택하고 크기를 확인해주세요.");
     setProgress("보관 파일을 여는 중");
     if (importing) {
-      if (!apiRef.current.openPublicArchive) throw new Error("구독판 관리자로 다시 로그인한 뒤 가져와 주세요.");
+      if (!apiRef.current.openPublicArchive) throw new Error("매장 PC에서 관리자로 다시 로그인한 뒤 가져와 주세요.");
       const prepared = await apiRef.current.openPublicArchive(await file.text(), password);
       if (mounted.current) {
         archiveRef.current = prepared;

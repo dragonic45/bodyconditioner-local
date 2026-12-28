@@ -15,6 +15,7 @@ const TEXT = {
   PERSONAL_MISSING: '선택한 차트를 찾지 못했습니다. 기기 보관함을 다시 확인해 주세요.',
   FIELD_LOGIN_FAILED: '직원 ID 또는 이름과 6자리 PIN을 확인해 주세요.',
   PIN_LOCKED: 'PIN 입력이 잠시 잠겼습니다. 잠시 후 다시 시도해 주세요.',
+  FIELD_LOCK_REQUIRED: '안드로이드 화면 잠금이 확인되지 않습니다. 기기 설정에서 PIN·패턴·비밀번호로 화면을 잠근 뒤 해제하고 다시 시도해 주세요. 직원 PIN은 앱에서만 사용합니다.',
   FIELD_NOT_PREPARED: '이 직원의 차트가 준비되지 않았습니다. 매장 Wi-Fi에서 먼저 준비해 주세요.',
   FIELD_HUB_UPDATE_REQUIRED: '직원 차팅을 지원하는 매장 PC 버전으로 업데이트한 뒤 다시 준비해 주세요.',
   FIELD_LOCAL_EXPIRED: '이 기기의 이용 시간이 끝났습니다. 매장 Wi-Fi에서 다시 준비해 주세요.',
@@ -48,7 +49,7 @@ async function nativeCall(command, args) {
 // Each attempt owns a different native handle. No credentials or staff views live in the general app store.
 export function createStaffFieldSession({ invoke = nativeCall, onLock, now = Date.now, timeout = 20000 } = {}) {
   const sessionId = crypto.randomUUID();
-  let started = false, closed = false, actor, online, deadline, api;
+  let started = false, closed = false, actor, online, deadline, api, fieldVersion;
   const valid = () => !closed && (deadline == null || now() < deadline);
   const send = (action, values) => invoke('hub_staff_field', { input:{ action, sessionId, ...values } });
   function release() {
@@ -83,6 +84,9 @@ export function createStaffFieldSession({ invoke = nativeCall, onLock, now = Dat
     }
   }
   function verify(reply) {
+    const version = reply.fieldVersion ?? 1;
+    requireLive((version === 1 || version === 2) && (fieldVersion === undefined || fieldVersion === version));
+    fieldVersion = version;
     requireLive(reply.sessionId === sessionId && reply.online === online &&
       ['id','displayName','role','storeId','deviceId','realmId'].every(key =>
         typeof reply.actor?.[key] === 'string' && reply.actor[key].trim() &&
@@ -165,7 +169,7 @@ export function createStaffFieldSession({ invoke = nativeCall, onLock, now = Dat
       const reply = await call('open', { staffId, pin, local, ...(workspaceId ? {workspaceId} : {}) });
       verify(reply);
       actor = Object.freeze({ ...reply.actor });
-      api = createAssignedVault({ actor, assertCurrent: valid, now,
+      api = createAssignedVault({ actor, assertCurrent: valid, now, localAssigned: fieldVersion === 2,
         vault: request => call('vault', { request }), exchange: request => call('exchange', { request }) });
       // An online sign-in must durably replace the assignment before showing even one cached name.
       if (online) await api.refresh();

@@ -1,9 +1,16 @@
+import { LOCAL_DISTRIBUTION } from "../domain/appEdition.js";
 import { useEffect, useRef, useState } from 'react';
 import { ProgramDesignWorkspace } from './ProgramDesignWorkspace.jsx';
 import { createStoreProgramCopyClient } from './storeProgramCopyClient.js';
 import { createAdviceSummaryClient } from '../ai-advice/adviceSummaryClient.js';
 
-export function StoreProgramDesign({ directory, actor, active = true, programCopyApi, ...props }) {
+export function StoreProgramDesign(props) {
+  return LOCAL_DISTRIBUTION
+    ? <ProgramDesignWorkspace {...props} edition="store" programCopyApi={null} adviceSummaryClient={null} programCopyConnection={null} />
+    : <ConnectedProgramDesign {...props} />;
+}
+
+function ConnectedProgramDesign({ directory, actor, active = true, programCopyApi, ...props }) {
   const api = useRef(directory); api.current = directory;
   const [client, setClient] = useState(null);
   const [check, setCheck] = useState(null), [attempt, setAttempt] = useState(0);

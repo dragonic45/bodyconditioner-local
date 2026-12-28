@@ -1,3 +1,4 @@
+import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
 import { useState } from "react";
 import { Camera, ShieldCheck, WarningCircle, UserCircle, CaretRight } from "@phosphor-icons/react";
 import { LanConnectionApproval } from "./LanConnectionApproval.jsx";
@@ -53,7 +54,7 @@ export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false,
       <button className="secondary-button" type="button" disabled={blocked || lanBusy || typeof pairPairedHubFromQr !== "function"} onClick={scan}><Camera size={18} />{busy ? "QR 확인 중" : "PC 연결 QR 스캔"}</button>
       {qrErrorMessage && <p role="alert">{qrErrorMessage}</p>}
     </details>
-    <div className="paired-setup-boundary"><ShieldCheck size={18} /><span>시험용 설치본 · 실제 고객정보 입력 금지</span></div>
+    <div className="paired-setup-boundary"><ShieldCheck size={18} /><span>{LOCAL_DISTRIBUTION ? "매장 Wi-Fi에서 PC에 등록한 뒤 직원 차팅에서 본인 PIN으로 담당 차트를 준비하세요." : "시험용 설치본 · 실제 고객정보 입력 금지"}</span></div>
   </section></main>;
 }
 

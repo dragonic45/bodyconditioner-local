@@ -1,6 +1,6 @@
 {
   "name": "prototype",
-  "version": "0.3.163",
+  "version": "0.3.166",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "notices:desktop": "node scripts/build-desktop-notices.mjs",
     "tauri:build:local": "tauri build --config src-tauri/tauri.local.windows.conf.json --bundles nsis",
     "check:hub": "node scripts/stage-paired-hub-runtime.mjs --local-only --check",
-    "test": "node --test tests/local-lan-hub.test.mjs tests/local-lan-hub-v2.test.mjs tests/local-lan-speech.test.mjs tests/local-lan-android.test.mjs",
+    "test": "node --test tests/local-lan-hub.test.mjs tests/local-lan-hub-v2.test.mjs tests/local-lan-speech.test.mjs tests/local-lan-android.test.mjs tests/connected-business-props.test.mjs",
     "build:android:web": "vite build --mode store-local --outDir dist/client",
     "test:ui": "node --test tests/local-lan-login-browser.test.mjs tests/local-lan-recording-browser.test.mjs"
   },

@@ -71,9 +71,9 @@ internal class StaffFieldSession(
       if (privatePath != null) {
         fieldCheck(body.opt("action") == "exchange")
         privatePath(body.getJSONObject("request"))
-      } else post(body.put("contractVersion",1).put("realmId",scope.realm).put("storeId",scope.store)
-        .put("deviceId",scope.device).put("syntheticDataOnly",true)
-        .put("realCustomerDataAllowed",false).put("sessionId",sid))
+      } else post(body.put("contractVersion",if (scope.localAssigned) 2 else 1).put("realmId",scope.realm).put("storeId",scope.store)
+        .put("deviceId",scope.device).put("syntheticDataOnly",!scope.localAssigned)
+        .put("realCustomerDataAllowed",scope.localAssigned).put("sessionId",sid))
     } catch (error: StaffFieldFailure) {
       validate()
       if (error.code in setOf("ASSIGNED_CHART_DENIED","DEVICE_REVOKED","FIELD_ACCESS_DENIED","FIELD_LOGIN_FAILED","PIN_LOCKED")) {
@@ -83,8 +83,8 @@ internal class StaffFieldSession(
     }
     validate()
     fieldCheck(result.opt("ok") == true && result.opt("realmId") == scope.realm &&
-      result.opt("storeId") == scope.store && result.opt("syntheticDataOnly") == true &&
-      result.opt("realCustomerDataAllowed") == false)
+      result.opt("storeId") == scope.store && result.opt("syntheticDataOnly") == !scope.localAssigned &&
+      result.opt("realCustomerDataAllowed") == scope.localAssigned)
     return result
   }
 
@@ -107,7 +107,7 @@ internal class StaffFieldSession(
       val sent = clock()
       val reply = send(request,name)
       fieldCheck(reply.opt("sessionId") == sid && reply.opt("deviceId") == scope.device &&
-        reply.opt("authorityInstanceId") == scope.authority && reply.opt("fieldVersion") == 1 &&
+        reply.opt("authorityInstanceId") == scope.authority && reply.opt("fieldVersion") == (if (scope.localAssigned) 2 else 1) &&
         name in listOf(reply.fieldText("staffId"),reply.fieldText("displayName")))
       if (account != null) fieldCheck(account.matches(reply), "FIELD_MEMBER_MISMATCH")
       ticket = reply.fieldText("ticket",43).also { fieldCheck(it.matches(Regex("[A-Za-z0-9_-]{43}"))) }
@@ -129,6 +129,7 @@ internal class StaffFieldSession(
     actor.remove("staffId")
     return JSONObject().put("ok",true).put("sessionId",sid).put("actor",actor)
       .put("online",online).put("expiresAt",fieldIso(row.getLong("until")))
+      .put("fieldVersion", if (scope.localAssigned) 2 else 1)
   }
 
   fun exchange(request: JSONObject): JSONObject {

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.content.Intent
 import android.content.res.Configuration
 import android.view.View
+import android.view.WindowManager
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
@@ -29,6 +30,7 @@ class MainActivity : TauriActivity() {
   private val customerHandoffListener: () -> Unit = { runOnUiThread { customerBack.isEnabled = customerHandoff.active() } }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    if (BuildConfig.BC_LOCAL_ONLY) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     customerBack.isEnabled = customerHandoff.active()

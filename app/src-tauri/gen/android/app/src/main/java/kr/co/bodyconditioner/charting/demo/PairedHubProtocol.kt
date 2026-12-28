@@ -840,7 +840,7 @@ internal object PairedHubProtocol {
   }
 
   fun allowlistedErrorCode(errorCode: String, path: String? = null, httpStatus: Int? = null): String? {
-    if (path == "/staff/v1/field") return when (httpStatus) {
+    if (path == "/staff/v1/field" || path == "/staff/v2/field") return when (httpStatus) {
       401, 403 -> errorCode.takeIf { it in setOf("DEVICE_REVOKED","FIELD_LOGIN_FAILED","FIELD_ACCESS_DENIED","ASSIGNED_CHART_DENIED","FIELD_MEMBER_MISMATCH") }
       400 -> errorCode.takeIf { it in setOf("INVALID_ASSIGNED_REQUEST","INVALID_ASSIGNED_DRAWING") }
       409 -> errorCode.takeIf { it in setOf("FIELD_BUSY","ASSIGNED_IMPORT_CONFLICT") }

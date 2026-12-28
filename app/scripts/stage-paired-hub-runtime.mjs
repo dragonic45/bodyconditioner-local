@@ -11,7 +11,7 @@ import { QR_UPSTREAM_LICENSE } from "./lib/thirdPartyNotices.mjs";
 import { pinAndroidApkTools, verifyAndroidApkSignature } from "./lib/androidApkVerification.mjs";
 import { createPayrollBasisReleaseAsset } from "./lib/staffPayrollBasisRelease.mjs";
 import { STAFF_PAYROLL_BASIS_ASSET } from "../src/domain/headquartersPayrollBasis.js";
-import { assertLocalHubStage, localHubOverrides, speechModules } from "./lib/localHubRuntime.mjs";
+import { localHubSourcePlan, assertLocalHubStage, localHubOverrides, speechModules } from "./lib/localHubRuntime.mjs";
 
 const nodeMajor = Number.parseInt(process.versions.node.split(".")[0], 10);
 const args = process.argv.slice(2);
@@ -98,10 +98,8 @@ const serverFiles = [
   "bookingSourceStore.js",
   "bookingSyncService.js",
   "centralAccountClosureBridge.js",
-  "centralEmailEntryBridge.js",
   "centralEmailEntryStorage.js",
   "centralLoginLane.js",
-  "centralSocialEntryBridge.js",
   "centralSocialLoginBridge.js",
   "centralSocialLoginStorage.js",
   "chartLiveRelay.js",
@@ -146,7 +144,6 @@ const serverFiles = [
   "mobileCentralLoginBridge.js",
   "mobileWorkroomHub.js",
   "nearbyDiscoveryServer.js",
-  "newStorePcInstallation.js",
   "offlineOnly.js",
   "pairedTlsServer.js",
   "pairingQrPage.js",
@@ -164,10 +161,7 @@ const serverFiles = [
   "staffFieldAccess.js",
   "staffHttpsRelay.js",
   "staffPinRecovery.js",
-  "storePaymentMethodRegistrationBridge.js",
   "storeSelfRegistrationBridge.js",
-  "storeSubscriptionSiteBridge.js",
-  "storeSupportSiteBridge.js",
   "syntheticSecurityStore.js",
   "windowsSignInRegistry.js",
   "workroomAuthorityClient.js",
@@ -185,7 +179,6 @@ const headquartersFiles = [
   "employeeBackupPrivateStorage.js",
   "pcEnrollmentStorage.js",
   "releaseTransferNative.js",
-  "releaseVerificationNative.js",
   "releaseVerificationProof.js",
   "serverCertificateRenewal.js",
   "storageInspection.js",
@@ -213,7 +206,6 @@ const scriptLibraryFiles = [
   "releaseTransferJobs.mjs",
   "releaseVerification.mjs",
   "releaseVerificationJobCustody.mjs",
-  "releaseVerificationJobs.mjs",
   "releaseVerificationProducer.mjs",
   "staffPayrollBasisManifest.mjs",
   "staffPayrollBasisRelease.mjs",
@@ -540,7 +532,7 @@ async function stageNodeModule(packageName) {
 // Literal dynamic imports and the explicitly listed background worker are
 // included; this reads source/package metadata and never imports business code.
 async function verifySourceDependencies() {
-  const planned = new Set([
+  const planned = localHubSourcePlan([
     ...stagedServers.map(name => `server/local-hub/${name}`),
     ...headquartersFiles.map(name => `server/headquarters/${name}`),
     ...integrationFiles.map(name => `server/integrations/${name}`),
@@ -553,6 +545,7 @@ async function verifySourceDependencies() {
     "scripts/start-paired-synthetic-hub.mjs",
   ]);
   const packages = new Set([...runtimeNodeModules, "qrcode-generator"]);
+  if (packages.size !== runtimeNodeModules.length + 1) throw new Error("Duplicate paired-hub runtime package");
   for (const name of planned) {
     if (name === "scripts/lib/windowsAuthenticodeVerification.ps1" || ["scripts/recovery-helper-ui/index.html", "scripts/recovery-helper-ui/style.css"].includes(name)) {
       const file = join(projectRoot, name), info = await lstat(file);

@@ -25,7 +25,9 @@ function requiredStaff(securityStore, storeId, input) {
 // A signed, registered LAN device and an independent employee login are both
 // required. The general request grant stays on the PC. The short-lived opaque
 // ticket is valid only on this listener for the explicitly listed operations.
-export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isIdle }) {
+export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isIdle, localAssigned = false }) {
+  const fieldVersion = localAssigned ? 2 : 1;
+  const policy = Object.freeze({syntheticDataOnly: !localAssigned, realCustomerDataAllowed: localAssigned});
   const sessions = new Map();
   const pending = new Set();
   let closed = false;
@@ -78,7 +80,7 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
       if (body.member === true) bound.membership = membershipFor(bound,grant.authGrantId);
       const ticket = randomBytes(32).toString('base64url');
       sessions.set(deviceId, { ...bound, grantEpoch: device.grantEpoch, requestId: grant.authGrantId, ticket });
-      return { ...bound, ok: true, fieldVersion: 1, ticket, syntheticDataOnly: true, realCustomerDataAllowed: false };
+      return { ...bound, ok: true, fieldVersion, ticket, ...policy };
     } finally { pending.delete(deviceId); }
   }
 
@@ -100,9 +102,9 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
     }
     try {
       const grant = assertFieldCurrent();
-      return await exchangeAssignedCharts({ hub, securityStore, grant, now, allowAssignedImport:true, assertFieldCurrent, body: {
-        contractVersion: 1, realmId, storeId, deviceId, request, requestActorId: state.staffId,
-        requestAuthGrantId: state.requestId, syntheticDataOnly: true, realCustomerDataAllowed: false,
+      return await exchangeAssignedCharts({ hub, securityStore, grant, now, allowAssignedImport:true, assertFieldCurrent, localAssigned, body: {
+        contractVersion: fieldVersion, realmId, storeId, deviceId, request, requestActorId: state.staffId,
+        requestAuthGrantId: state.requestId, ...policy,
       } });
     } catch (error) {
       if (['RESPONSE_TOO_LARGE', 'INVALID_ASSIGNED_REQUEST', 'INVALID_ASSIGNED_DRAWING',
@@ -118,7 +120,8 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
     async handle(body, signedDeviceId) {
       if (!body || closed || hub.boundary?.syntheticDataOnly !== true || !id(body.realmId)
         || body.realmId !== hub.realmId || body.realmId !== securityStore.realmId
-        || body.contractVersion !== 1 || body.syntheticDataOnly !== true || body.realCustomerDataAllowed !== false
+        || body.contractVersion !== fieldVersion || body.syntheticDataOnly !== policy.syntheticDataOnly
+        || body.realCustomerDataAllowed !== policy.realCustomerDataAllowed || (localAssigned && Object.hasOwn(body, 'member'))
         || !id(body.storeId) || !id(body.deviceId) || body.deviceId !== signedDeviceId || !uniqueId(body.sessionId)
         || !['open','exchange'].includes(body.action)) fail();
       const opening = body.action === 'open';

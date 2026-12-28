@@ -490,6 +490,14 @@ export function createLocalHub({
       ORDER BY server_seq ASC
       LIMIT ?
     `),
+    // Filter before LIMIT. A client advances to the last row it actually
+    // received, never to the last hidden customer in the shared journal.
+    pullStorePrograms: db.prepare(`
+      SELECT server_seq, change_json FROM change_log
+      WHERE realm_id = ? AND server_seq > ? AND server_seq <= ?
+        AND store_name = 'programs' AND json_extract(change_json, '$.payload.storeId') = ?
+      ORDER BY server_seq ASC LIMIT ?
+    `),
     operationCount: db.prepare("SELECT COUNT(*) AS count FROM operations WHERE realm_id = ?"),
     changeCount: db.prepare("SELECT COUNT(*) AS count FROM change_log WHERE realm_id = ?"),
     conflictCount: db.prepare("SELECT COUNT(*) AS count FROM conflicts WHERE realm_id = ?"),
@@ -1848,6 +1856,7 @@ export function createLocalHub({
     afterServerSeq = 0,
     limit = LOCAL_HUB_DEFAULT_PULL_LIMIT,
     highWatermarkServerSeq = null,
+    programScope = null,
   } = {}) {
     if (requestedRealmId !== realmId) {
       throw new LocalHubRequestError(
@@ -1864,10 +1873,24 @@ export function createLocalHub({
       1,
       Math.min(LOCAL_HUB_MAX_PULL_LIMIT, Number(limit) || LOCAL_HUB_DEFAULT_PULL_LIMIT),
     );
-    const rows = statements.pull.all(realmId, after, highWatermark, safeLimit + 1);
+    const rows = programScope
+      ? statements.pullStorePrograms.all(realmId, after, highWatermark, programScope.storeId, safeLimit + 1)
+      : statements.pull.all(realmId, after, highWatermark, safeLimit + 1);
     const pageRows = rows.slice(0, safeLimit);
     const cleanupEvidence = cleanupSyncEvidence(pageRows.map(row => parseJson(row.change_json)), { pullRows: pageRows });
     const changes = cleanupEvidence.values;
+    if (programScope?.priorCopy === true) {
+      // Legacy registrations may need cleanup notices even when this page
+      // contains no programs. Keep those separate from the visible cursor.
+      const through = rows.length > safeLimit ? changes.at(-1).serverSeq : highWatermark;
+      const receipts = db.prepare(`SELECT * FROM customer_data_request_receipts
+        WHERE realm_id=? AND store_id=? AND server_seq>? AND server_seq<=? ORDER BY server_seq`)
+        .all(realmId, programScope.storeId, after, through);
+      for (const row of receipts) cleanupEvidence.customerDataRequests.push(createCustomerDataRequestSyncBundle({
+        realmId, request:parseJson(row.request_fingerprint), receipt:publicCustomerDataRequestReceipt(row),
+        includeManagedSalesCopies:true,
+      }));
+    }
     return {
       contractVersion: DEVICE_SYNC_CONTRACT_VERSION,
       realmId,

@@ -1,3 +1,4 @@
+import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
 import { WorkbookExportButton } from './WorkbookExportButton.jsx';
 import { cashWorkbook } from './domain/businessWorkbookReports.js';
 import { isStaffManager } from './staffRoute.js';
@@ -185,10 +186,10 @@ export function CashLedgerPage({ api, actor, customers, visits = [], salesLedger
           <div className="cash-ledger-views" aria-label="상세 장부 보기">
             <button type="button" aria-pressed={view === 'comparison'} disabled={busy || tossBusy || !!pending.current} onClick={() => chooseView('comparison')}>판매·수납 대조</button>
             {api?.load && <button type="button" aria-pressed={view === 'daily-comparison'} disabled={!active || busy || tossBusy || !!pending.current} onClick={() => chooseView('daily-comparison')}>일일 수납 대조</button>}
-            {api?.toss?.load && <button type="button" aria-pressed={view === 'toss-comparison'} disabled={!active || busy || tossBusy || !!pending.current} onClick={() => chooseView('toss-comparison')}>토스 내역 대조</button>}
-            {api?.tossLive?.load && <button type="button" aria-pressed={view === 'toss-live-comparison'} disabled={!active || busy || tossBusy || !!pending.current} onClick={() => chooseView('toss-live-comparison')}>토스 실제 내역 대조</button>}
-            {api?.toss && <button type="button" aria-pressed={view === 'toss'} disabled={busy || tossBusy || !!pending.current} onClick={() => chooseView('toss')}>토스 수납 도착함</button>}
-            {api?.summary && <button type="button" aria-pressed={view === 'summary'} disabled={busy || tossBusy || !!pending.current} onClick={() => chooseView('summary')}>본사 합계 전달</button>}
+            {!LOCAL_DISTRIBUTION && api?.toss?.load && <button type="button" aria-pressed={view === 'toss-comparison'} disabled={!active || busy || tossBusy || !!pending.current} onClick={() => chooseView('toss-comparison')}>토스 내역 대조</button>}
+            {!LOCAL_DISTRIBUTION && api?.tossLive?.load && <button type="button" aria-pressed={view === 'toss-live-comparison'} disabled={!active || busy || tossBusy || !!pending.current} onClick={() => chooseView('toss-live-comparison')}>토스 실제 내역 대조</button>}
+            {!LOCAL_DISTRIBUTION && api?.toss && <button type="button" aria-pressed={view === 'toss'} disabled={busy || tossBusy || !!pending.current} onClick={() => chooseView('toss')}>토스 수납 도착함</button>}
+            {!LOCAL_DISTRIBUTION && api?.summary && <button type="button" aria-pressed={view === 'summary'} disabled={busy || tossBusy || !!pending.current} onClick={() => chooseView('summary')}>본사 합계 전달</button>}
           </div>
         </details>
       </div>
@@ -211,12 +212,12 @@ export function CashLedgerPage({ api, actor, customers, visits = [], salesLedger
     {view === 'visits' && loaded && !error && <StoreVisitLedger customers={localCustomers} visits={visits} charges={storeCharges} actor={actor} from={from} to={to} customerId={filter} storeName={storeName} canPrint={canPrintStoreLedger} locked={!active || busy || tossBusy || !!pending.current}
       onOpen={target => { setSettlementTarget(target); chooseView('settlement'); }} />}
 
-    {view === 'toss' && api?.toss && <TossReceiptInbox key={scope} api={api.toss} actor={actor} customers={customers} visits={visits} active={active} onBusyChange={setTossBusy} onLedgerChanged={entries => {
+    {!LOCAL_DISTRIBUTION && view === 'toss' && api?.toss && <TossReceiptInbox key={scope} api={api.toss} actor={actor} customers={customers} visits={visits} active={active} onBusyChange={setTossBusy} onLedgerChanged={entries => {
       sequence.current += 1; setLoading(false); setRows(entries); setLoadedScope(scope); setError('');
     }} />}
     {api?.load && <div hidden={view !== 'daily-comparison'}><DailyCashComparison key={scope} read={api.load} actor={actor} active={active && view === 'daily-comparison'} onBusyChange={setTossBusy} /></div>}
-    {view === 'toss-comparison' && api?.toss?.load && <TossReceiptComparison key={scope} read={api.toss.load} actor={actor} active={active} onBusyChange={setTossBusy} />}
-    {view === 'toss-live-comparison' && api?.tossLive?.load && <TossLiveComparison key={scope} api={api.tossLive} actor={actor} customers={localCustomers} visits={visits} cashEntries={rows} active={active} onBusyChange={setTossBusy}
+    {!LOCAL_DISTRIBUTION && view === 'toss-comparison' && api?.toss?.load && <TossReceiptComparison key={scope} read={api.toss.load} actor={actor} active={active} onBusyChange={setTossBusy} />}
+    {!LOCAL_DISTRIBUTION && view === 'toss-live-comparison' && api?.tossLive?.load && <TossLiveComparison key={scope} api={api.tossLive} actor={actor} customers={localCustomers} visits={visits} cashEntries={rows} active={active} onBusyChange={setTossBusy}
       onOpenSettlement={api?.settlement ? (customerId, visitId) => { if (!active || busy || tossBusy || settlementDirty || edited || pending.current) return; setSettlementTarget({ customerId, visitId }); setView('settlement'); } : undefined} onLedgerChanged={entries => {
       sequence.current += 1; setLoading(false); setRows(entries); setLoadedScope(scope); setError('');
     }} />}
@@ -236,7 +237,7 @@ export function CashLedgerPage({ api, actor, customers, visits = [], salesLedger
       initialCustomerId={settlementTarget?.customerId || initialCustomerId || filter} initialVisitId={settlementTarget ? settlementTarget.visitId : initialVisitId} initialEntry={settlementTarget?.entry} onNavigate={onNavigate} onCustomerChange={selectDetailedCustomer}
       onCashSaved={saved => { sequence.current += 1; setLoading(false); setRows(old => [saved, ...old.filter(row => row.id !== saved.id)]); setError(''); }}
       active={active && (api?.ledger ? view === 'settlement-detail' : view === 'settlement')} onBusyChange={api?.ledger ? setDetailedBusy : setTossBusy} onDirtyChange={api?.ledger ? setDetailedDirty : setSettlementDirty} /></div>}
-    {view === 'summary' && api?.summary && <CashSummaryTransfer key={scope} api={api.summary} actor={actor} active={active} onBusyChange={setTossBusy} />}
+    {!LOCAL_DISTRIBUTION && view === 'summary' && api?.summary && <CashSummaryTransfer key={scope} api={api.summary} actor={actor} active={active} onBusyChange={setTossBusy} />}
     {view === 'comparison' && <section className="cash-comparison" aria-label="고객별 판매·수납 대조">
       <p>선택 고객의 내부 판매와 실제 수납·환급을 방문별로 대조합니다. <strong>차이는 미수금이나 남은 이용권이 아닙니다.</strong> 판매는 원판매일, 수납·환급은 각 기록 날짜를 기준으로 합니다. 취소·정정은 원기록의 연결 관계를 반영합니다.</p>
       {!selectedCustomer && <p>위의 조회 고객에서 한 명을 선택해주세요. 매장 전체 판매 집계는 기존 관리기록 통계에서 확인합니다.</p>}

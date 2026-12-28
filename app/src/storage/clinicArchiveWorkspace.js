@@ -112,7 +112,7 @@ export function createFirstRunArchiveApi(request, edition, onScheduled) {
     async inspect(serialized, password) {
       const archive = await inspectClinicArchive(serialized, password, edition);
       if (edition === "store" && !PUBLIC_DISTRIBUTION && isPublicClinicArchive(archive)) {
-        throw new Error("무료판 자료는 구독판에서 매장 관리자로 로그인한 뒤 ‘설정 → 자료 보관·복구 → 무료판 자료 가져오기’에서 이어 쓰세요.");
+        throw new Error("이전 무료판 자료는 매장 PC에서 관리자로 로그인한 뒤 ‘설정 → 자료 보관·복구 → 무료판 자료 가져오기’에서 이어 쓰세요.");
       }
       return archive;
     },

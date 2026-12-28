@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, LockKey, WifiHigh } from '@phosphor-icons/react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, CaretDown, Check, LockKey, WifiHigh } from '@phosphor-icons/react';
 import { StoreLoginFrame } from './StoreLoginFrame.jsx';
 import { getActiveLoginStaffMembers, getRetryCountdownSeconds, getStaffRoleLabel, normalizePinInput } from './staffIdentityUi.js';
 import { getMobilePinPreparation } from './localOperationUi.js';
@@ -111,6 +111,66 @@ function PcEntry(props) {
   return <><NewStore busy={busy} create={create} /><Exit {...props} busy={busy}/></>;
 }
 
+// Keep the Android roster in the WebView. A native select opens a separate
+// platform window on some tablets. Moving focus must never choose an actor.
+export function MobileStaffPicker({ roster, selected, busy, choose }) {
+  const listId = useId();
+  const trigger = useRef(null);
+  const list = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const disabled = busy || !roster.length;
+  const open = expanded && !disabled;
+  useEffect(() => { if (disabled) setExpanded(false); }, [disabled]);
+
+  function close() {
+    setExpanded(false);
+    trigger.current?.focus();
+  }
+  function navigate(event) {
+    if (!open || event.altKey || event.ctrlKey || event.metaKey) return;
+    const buttons = Array.from(list.current.children);
+    const index = buttons.indexOf(event.target);
+    let next;
+    switch (event.key) {
+      case 'Escape': event.preventDefault(); event.stopPropagation(); close(); return;
+      case 'Home': next = 0; break;
+      case 'End': next = buttons.length - 1; break;
+      case 'ArrowDown': next = Math.min(index + 1, buttons.length - 1); break;
+      case 'ArrowUp': next = index < 0 ? buttons.length - 1 : index - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    (buttons[next] ?? trigger.current)?.focus();
+  }
+
+  return <div className="lan-staff-picker" onKeyDown={navigate}
+    onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+    }}>
+    <span id={listId + '-label'}>직원 선택</span>
+    <button ref={trigger} type="button" aria-expanded={open} aria-controls={listId}
+      aria-labelledby={listId + '-label ' + listId + '-value'} disabled={disabled}
+      onClick={() => setExpanded(value => !value)}>
+      <span id={listId + '-value'}>{selected ? selected.name + ' · ' + getStaffRoleLabel(selected.role) : '본인을 선택하세요'}</span>
+      <CaretDown aria-hidden="true"/>
+    </button>
+    <div id={listId} className="lan-staff-list" role="group" aria-label="직원 명단" hidden={!open} ref={list}>
+      {open && roster.map(row => <button key={row.id} type="button" aria-pressed={row.id === selected?.id}
+        onClick={() => { if (row.id !== selected?.id) choose(row.id); close(); }}>
+        <span>{row.name} · {getStaffRoleLabel(row.role)}</span>
+        {row.id === selected?.id && <Check aria-hidden="true" weight="bold"/>}
+      </button>)}
+    </div>
+  </div>;
+}
+
+export function mobileLoginRoster(staffMembers, storeId, currentDeviceId = '') {
+  return getActiveLoginStaffMembers(staffMembers.filter(row =>
+    ['therapist', 'director'].includes(row.role) && !row.deletedAt &&
+    storeId && (row.storeId ?? row.defaultStoreId) === storeId),
+    '', currentDeviceId, { pairedMode: true });
+}
+
 function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId, staffDirectoryError,
   refreshStaffDirectory, authenticateStaff, onAuthenticated, onLoginInteractionChange, previousStaffId,
   storeLabel, onBack, onRequestHostExit }) {
@@ -124,10 +184,8 @@ function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId,
   const [now, tick] = useState(() => new Date());
   const remaining = getRetryCountdownSeconds(lockedUntil, now);
   const inflight = useRef(false);
-  const roster = getActiveLoginStaffMembers(staffMembers.filter(row =>
-    ['therapist', 'director'].includes(row.role) && !row.deletedAt && (mobile || row.pcPinAvailable !== false)
-    && device.storeId && (row.storeId ?? row.defaultStoreId) === device.storeId),
-    '', currentDeviceId, { pairedMode: true });
+  const roster = mobileLoginRoster(mobile ? staffMembers : staffMembers.filter(row => row.pcPinAvailable !== false),
+    device.storeId, currentDeviceId);
   const selected = roster.find(row => row.id === id);
   const available = !!selected && (mobile || !staffDirectoryError);
   const identity = available ? JSON.stringify([id, selected.role, selected.authVersion]) : null;
@@ -195,11 +253,12 @@ function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId,
   return <>
     <header><h1>직원 로그인</h1><p>{storeLabel ? storeLabel + ' · ' : ''}본인 이름과 역할을 확인하세요.</p></header>
     <form onSubmit={submit}>
-      <label>직원 선택<select value={available ? id : ''} disabled={busy || !roster.length || (!mobile && !!staffDirectoryError)}
+      {mobile ? <MobileStaffPicker roster={roster} selected={selected} busy={busy} choose={choose} />
+        : <label>직원 선택<select value={available ? id : ''} disabled={busy || !roster.length || !!staffDirectoryError}
         onChange={event => choose(event.target.value)}>
         <option value="">본인을 선택하세요</option>
         {roster.map(row => <option key={row.id} value={row.id}>{row.name} · {getStaffRoleLabel(row.role)}</option>)}
-      </select></label>
+      </select></label>}
       {(!roster.length || staffDirectoryError) && <p role="status">{mobile && roster.length ? '기기에 보관된 명단입니다.' : '직원 명단을 다시 확인해 주세요.'}</p>}
       {mobile && available && <p>{preparation.required ? '매장 PC와 같은 네트워크에서 현재 PIN을 확인하세요.' : '이 기기에서 PIN을 확인합니다.'}</p>}
       <PinInput label="내 PIN 6자리" value={pin} change={setPin} disabled={!available || !!remaining || busy}/>
@@ -221,12 +280,13 @@ function MobileEntry(props) {
   const [pc, open] = useState(false);
   if (!props.onStaffField || pc) return <StaffPin {...props} onBack={props.onStaffField && (() => open(false))} />;
   return <>
-    <header><h1>오늘의 업무 시작</h1><p>등록된 기기에서 본인 직원 ID와 PIN으로 시작하세요.</p></header>
+    <header><h1>오늘의 업무 시작</h1><p>본인 PIN으로 시작하세요. 기기 화면 잠금을 설정해 주세요.</p></header>
     <button className="lan-primary" type="button" onClick={() => props.onStaffField('local')}><LockKey aria-hidden="true"/>직원 차팅</button>
-    <p>PC 없이 준비한 담당 차트와 내 초안을 엽니다.</p>
+    <p>기기 보관함에서 내 담당 차트와 초안을 엽니다. PC 없이도 사용할 수 있습니다.</p>
     <button type="button" onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>매장에서 준비</button>
-    <p>처음 사용하거나 이용 시간이 끝나면 매장 PC에서 담당 차트를 받으세요.</p>
+    <p>처음이거나 이용 시간이 끝났다면 매장 PC에서 준비하세요. 담당 차트와 내 초안만 최대 8시간 보호 보관합니다.</p>
     <button type="button" onClick={() => open(true)}>PC 연동 로그인</button>
+    <p>장부·설문 등 권한이 있는 매장 업무를 엽니다.</p>
   </>;
 }
 

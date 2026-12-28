@@ -2040,6 +2040,15 @@ export function createSyntheticSecurityStore({
     return {actorId:staff.staff_id,pcDeviceId:sourceDeviceId,sessionRevision:current.sessionRevision};
   }
 
+  // A mobile caller cannot supply a PC identity, actor, or store label for a new terminal.
+  function customerStandbyPcContext({ deviceId, localStoreId, actorId }) {
+    const sourceDeviceId = pcCurrentSessionReader?.()?.sourceDeviceId;
+    if (!sourceDeviceId || !actorId) return null;
+    const owner = customerTerminalPcContext({ sourceDeviceId, deviceId, localStoreId });
+    if (!owner || owner.actorId !== actorId) return null;
+    return { ...owner, storeName: getFirstOwnerStatus().storeName ?? "" };
+  }
+
   // Registration is independent of login. An optional existing PC author
   // mapping can only be returned after this same person signs in on the phone.
   function approveSignedInMobileAccount({ deviceId, sessionId }) {
@@ -3235,6 +3244,27 @@ export function createSyntheticSecurityStore({
     return { deviceId: row.device_id, realmId, storeId: normalizeStoreId(row.store_id), platform: row.platform,
       status: row.status, grantEpoch: Number(row.grant_epoch), publicKeyFingerprint: row.fingerprint,
       authorityInstanceId: authorityInstanceId() };
+  }
+
+  // Before accepting the first assigned-only LAN connection, remember which
+  // registrations could already have an ordinary workspace copy. New devices
+  // must not learn unrelated customer IDs through restriction/erasure receipts.
+  // Keep this snapshot across restarts. Never infer prior custody from a client.
+  function legacyWorkspaceRecipients() {
+    const key = "local-assigned-prior-devices-v1";
+    const get = db.prepare("SELECT value FROM security_meta WHERE key=?");
+    const identity = d => JSON.stringify([d.realmId, d.storeId, d.deviceId, d.publicKeyFingerprint]);
+    if (!get.get(key)) {
+      const existing = db.prepare("SELECT device_id FROM devices WHERE realm_id=? AND platform IN ('android','foldable') AND status='active'")
+        .all(realmId).map(row => identity(getDeviceAuthorizationBinding(row.device_id)));
+      db.prepare("INSERT OR IGNORE INTO security_meta (key, value) VALUES (?, ?)").run(key, JSON.stringify(existing));
+    }
+    const previous = JSON.parse(get.get(key).value);
+    if (!Array.isArray(previous) || !previous.every(value => typeof value === 'string')) {
+      throw new Error("LOCAL_DEVICE_SCOPE_UNAVAILABLE");
+    }
+    const retained = new Set(previous);
+    return binding => !!binding && retained.has(identity(binding));
   }
 
   // Internal request roster: revoked registrations remain evidence that a copy
@@ -5036,7 +5066,9 @@ export function createSyntheticSecurityStore({
     verifyFieldCreditGrant,
     hasStaffPrivateAccess,
     customerTerminalPcContext,
+    customerStandbyPcContext,
     listCustomerRequestKnownDevices,
+    legacyWorkspaceRecipients,
     acquireStoreDeviceLease,
     renewStoreDeviceLease,
     readStoreDeviceUsageStatus,

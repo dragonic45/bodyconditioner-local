@@ -90,6 +90,33 @@ export function createCustomerSignatureRuntime({ hub, securityStore, benefitServ
     presentDevices:devices=>presentations.decorate(devices),
     readTabletRecordingReceipt:input=>input?.storeId===storeId?intake.readTabletRecordingReceipt(input):null,
     async handle(action,input,context){
+      if (action === 'customer-standby') {
+        if (!context?.localStandby || context.platform !== 'android' || context.role !== 'director'
+          || context.realmId !== hub.realmId || context.storeId !== storeId || !context.authGrantId
+          || !context.actorId || typeof context.assertCurrent !== 'function') {
+          signatureFail('CUSTOMER_PORTAL_FORBIDDEN', '등록한 태블릿에서 매장 원장으로 로그인해 주세요.');
+        }
+        const checkedOwner = () => {
+          context.assertCurrent();
+          const owner = securityStore.customerStandbyPcContext?.({
+            deviceId:context.deviceId, localStoreId:storeId, actorId:context.actorId,
+          });
+          if (!owner?.pcDeviceId || owner.actorId !== context.actorId || !owner.sessionRevision) {
+            signatureFail('CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED', '매장 PC와 태블릿에서 같은 원장으로 로그인해 주세요.');
+          }
+          return owner;
+        };
+        const owner = checkedOwner();
+        if (!terminal.staffFieldIdle(context.deviceId) || !terminalLedger.staffFieldIdle(context.deviceId)) {
+          signatureFail('CUSTOMER_PORTAL_DEVICE_BUSY', '진행 중인 고객 업무를 먼저 마쳐 주세요.');
+        }
+        return intake.prepareStandby(input, {...context, assertCurrent() {
+          const live = checkedOwner();
+          if (live.pcDeviceId !== owner.pcDeviceId || live.sessionRevision !== owner.sessionRevision) {
+            signatureFail('CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED', '매장 PC 로그인을 다시 확인해 주세요.');
+          }
+        }}, owner);
+      }
       if(action==='terminal-ledger-approve')return terminalLedger.approve(input,context);
       if(action==='terminal-ledger-password')return terminalLedger.managePassword(input,context);
       if(action==='terminal-ledger-work')return terminalLedger.handle(input,context);

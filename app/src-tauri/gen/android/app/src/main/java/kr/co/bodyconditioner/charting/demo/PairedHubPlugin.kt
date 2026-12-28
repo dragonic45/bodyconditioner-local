@@ -116,6 +116,11 @@ private const val MAX_RESPONSE_BYTES = 1024 * 1024
 private val fieldVisitDevelopmentApk = BuildConfig.APPLICATION_ID == "kr.co.bodyconditioner.charting.demo.fieldvisitdev"
 private val HUB_PORT = if (fieldVisitDevelopmentApk) 43281 else 43181
 private val HUB_DISCOVERY_PORT = if (fieldVisitDevelopmentApk) 43283 else 43183
+private val unsupportedStoreRoutes = setOf(
+  "/store-trial/v1/exchange", "/store-plan/v1/exchange", "/store-close-requests/v1/exchange",
+  "/store-work-entitlement/v1/exchange", "/store-device-lease/v1/renew",
+  "/store-device-lease/v1/release", "/store-device-usage/v1/status",
+)
 private const val FIELD_VISIT_DEVELOPMENT_REALM = "demo-paired-fold-validation"
 
 private fun allowsFieldVisitPairing(realmId: String) =
@@ -173,12 +178,6 @@ private val BLE_PROVISIONING_PAYLOAD_UUID = UUID.fromString("8d9a5f11-6a2f-4b3a-
   ),
 ])
 class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
-  private data class PreparedSignedHubPost(
-    val offer: PairedHubProtocol.PairingOffer,
-    val path: String,
-    val envelope: JSONObject,
-    val signed: JSONObject,
-  )
   private val shopPresence = ShopPresenceGuard.get(activity)
   private val customerHandoff = CustomerSignatureHandoffStore.get(activity)
   @Volatile private var signaturePresentationBinding:CustomerSignatureHandoffPolicy.Binding?=null
@@ -235,11 +234,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   private val localAuthExecutor = Executors.newSingleThreadExecutor { task ->
     Thread(task, "bc-local-auth").apply { isDaemon = true }
   }
-  private val accountLoginExecutor = Executors.newSingleThreadExecutor { task ->
-    Thread(task, "bc-mobile-account-login").apply { isDaemon = true }
-  }
-  @Volatile private var mobileDirectAccountMode = false
-  @Volatile private var mobileSocialGeneration: Long? = null
   @Volatile private var nearbyPairingSession: NearbyPairingSession? = null
   @Volatile private var pendingStoreNetworkPairing: PendingStoreNetworkPairing? = null
   @Volatile private var storeNetworkLease: StoreNetworkLease? = null
@@ -324,6 +318,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   override fun onDestroy() {
+    customerStandbyAttempt.getAndSet(null)?.let { customerHandoff.policy.cancelStandby(it) }
     stopLiveCaption()
     (activity as? MainActivity)?.staffFieldGate?.close()
     (activity as? MainActivity)?.memberWorkspace?.dispose()
@@ -652,289 +647,17 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     )
   }
 
-  private fun beginCentralAuthentication(): Long {
-    val generation = beginAuthenticationAttempt()
-    synchronized(authStateLock) {
-      requireAuthenticationAttemptCurrent(generation)
-      offlineAuthStore.endCentralSession()
-      localAuthorization = null
-      clearAuthenticationState(preserveLastActor = true)
-      runCatching { generalQueue?.pauseForAuthBoundary("AUTH_REQUIRED") }
-    }
-    return generation
-  }
-
+  // Retain command names for older frontends. No account exchange or browser launch.
   @Command
   fun hubEmailLogin(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val input = invoke.getArgs().getJSONObject("input")
-      when (input.getString("action")) {
-        // Pairing establishes a trusted device, never the identity of its operator.
-        "pc-current-status", "pc-current-adopt" -> throw HubException("HQ_PC_CURRENT_SESSION_UNAVAILABLE")
-        "status" -> {
-          ensureAuthenticationEntryAllowed(allowExpiredCentral = true)
-          val current = currentCentralAuthorization()?.let { auth ->
-            JSONObject().put("displayName", auth.displayName).put("email", offlineAuthStore.centralSessionEmail() ?: JSONObject.NULL)
-              .put("expiresAt", Instant.ofEpochMilli(auth.centralSessionExpiresAt!!).toString())
-          }
-          invoke.resolve(JSObject().put("configured", true).put("current", current ?: JSONObject.NULL).put("accounts", JSONArray()))
-        }
-        "resume" -> {
-          val generation = beginAuthenticationAttempt()
-          localAuthExecutor.execute {
-            try {
-              val authorization = synchronized(authStateLock) {
-                requireAuthenticationAttemptCurrent(generation)
-                val saved = currentCentralAuthorization() ?: throw HubException("HQ_EMAIL_SESSION_EXPIRED")
-                stopVoiceForActorSwitch(saved.staffId)
-                clearAuthenticationState(preserveLastActor = true)
-                if (!prefs.edit().putString("lastActorId", saved.staffId).putString("attributionAuthGrantId", saved.id)
-                    .putBoolean("centralSessionActive", true).commit()) {
-                  throw HubException("DEVICE_SECURITY_FAILED")
-                }
-                localAuthorization = saved
-                saved
-              }
-              runCatching { generalQueue?.authenticationRestored() }
-              shopPresence.authorizationChanged()
-              invoke.resolve(JSObject.fromJSONObject(buildLocalAuthPublicResult(authorization).put("ok", true)))
-            } catch (error: Exception) { reject(invoke, "HQ_AUTH_LOGIN_REQUIRED", error) }
-          }
-        }
-        "login" -> {
-          require(input.optString("email").length in 3..254 && input.optString("password").length in 1..128) { "HQ_AUTH_REQUEST_INVALID" }
-          val generation = beginCentralAuthentication()
-          val scope = synchronized(authStateLock) { MobileCentralSessionPolicy.socialScope(currentProfile()) }
-          fun requireCurrent() {
-            requireAuthenticationAttemptCurrent(generation)
-            MobileCentralSessionPolicy.requireSocialCurrent(generation, prefs.getLong("authGeneration", 0), scope,
-              MobileCentralSessionPolicy.socialScope(currentProfile()))
-          }
-          mobileSocialGeneration = null
-          runNetworkCommand(invoke, "HQ_AUTH_LOGIN_REQUIRED") {
-            try {
-              requireCurrent()
-              val response = centralLoginPost("email", input, assertCurrent = ::requireCurrent)
-              invoke.resolve(JSObject.fromJSONObject(acceptCentralAuthentication(response, generation, input.optString("email"))))
-            } finally { input.remove("password") }
-          }
-        }
-        else -> throw HubException("HQ_AUTH_REQUEST_INVALID")
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_AUTH_LOGIN_REQUIRED", error) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   @Command
   fun hubSocialLogin(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val input = invoke.getArgs().getJSONObject("input")
-      val action = input.getString("action")
-      require(action in setOf("providers", "begin", "status", "open-browser", "finish", "cancel", "beginEmailLink", "confirmEmailLink", "resendEmailLink")) {
-        "HQ_AUTH_REQUEST_INVALID"
-      }
-      val direct = synchronized(authStateLock) {
-        ensureAuthenticationEntryAllowed(allowExpiredCentral = true, readOnly = true)
-        mobileDirectAccountMode || directAccountApprovals().isNotEmpty() &&
-          (lastPinnedNetwork?.let(::isReadyWifiNetwork) != true || lastVerifiedAuthorityInstanceId != prefs.getString("authorityInstanceId", null))
-      }
-      if (direct) { runDirectAccountLogin(invoke, input); return }
-      val readOnly = MobileCentralSessionPolicy.socialRead(action)
-      val generation = when (action) {
-        "begin" -> beginCentralAuthentication().also { selected -> synchronized(authStateLock) {
-          requireAuthenticationAttemptCurrent(selected)
-          if (!prefs.edit().putBoolean("mobileSocialObservationAllowed", true).commit()) throw HubException("DEVICE_SECURITY_FAILED")
-          mobileSocialGeneration = selected
-        } }
-        "cancel" -> beginAuthenticationAttempt().also { mobileSocialGeneration = null }
-        else -> synchronized(authStateLock) {
-          ensureAuthenticationEntryAllowed(allowExpiredCentral = true, readOnly = readOnly)
-          MobileCentralSessionPolicy.socialGeneration(action, prefs.getLong("authGeneration", 0), mobileSocialGeneration)
-        }
-      }
-      val scope = synchronized(authStateLock) {
-        requireAuthenticationAttemptCurrent(generation, readOnly = readOnly)
-        MobileCentralSessionPolicy.socialScope(currentProfile())
-      }
-      fun requireCurrent() {
-        requireAuthenticationAttemptCurrent(generation, readOnly = readOnly)
-        MobileCentralSessionPolicy.requireSocialCurrent(generation, prefs.getLong("authGeneration", 0), scope,
-          MobileCentralSessionPolicy.socialScope(currentProfile()))
-      }
-      runNetworkCommand(invoke, "HQ_CENTRAL_SOCIAL_LOGIN_REQUIRED") {
-        try {
-          requireCurrent()
-          val response = centralLoginPost("social", input, flushLogouts = !readOnly, assertCurrent = ::requireCurrent)
-          requireCurrent()
-          if (action == "status") synchronized(authStateLock) {
-            requireCurrent()
-            mobileSocialGeneration = MobileCentralSessionPolicy.observedSocialGeneration(response.optString("state"), generation,
-              prefs.getLong("authGeneration", 0), mobileSocialGeneration, prefs.getBoolean("mobileSocialObservationAllowed", true))
-          }
-          if (action == "finish" && response.has("offlineAuthorization")) {
-            val result = acceptCentralAuthentication(response, generation)
-            mobileSocialGeneration = null
-            invoke.resolve(JSObject.fromJSONObject(result))
-          } else {
-            response.optString("nativeOpenUrl").takeIf { !readOnly && it.isNotBlank() }?.let { raw ->
-              val url = MobileCentralSessionPolicy.authorizationUrl(raw, response.optString("provider", input.optString("provider")))
-              requireCurrent()
-              activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-            val public = JSONObject()
-            for (key in listOf("available", "providers", "state", "provider", "expiresAt", "code", "verification", "accounts", "memberships", "selectionRequired", "signupOptions")) {
-              if (response.has(key)) public.put(key, response.get(key))
-            }
-            invoke.resolve(JSObject.fromJSONObject(public))
-          }
-        } finally { input.remove("code") }
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_CENTRAL_SOCIAL_LOGIN_REQUIRED", error) }
-  }
-
-  private fun directAccountApprovals(): List<JSONObject> {
-    val key = existingSigningKeyPairForRecovery()
-    return offlineAuthStore.accountApprovals(currentProfile(), MobileAccountLoginProtocol.keyHash(key.public.encoded),
-      prefs.getString("authorityInstanceId", null))
-  }
-
-  private fun runDirectAccountLogin(invoke: Invoke, input: JSONObject) {
-    val action = input.getString("action"); val readOnly = MobileCentralSessionPolicy.socialRead(action)
-    val generation = when (action) {
-      "begin" -> beginAuthenticationAttempt().also { selected -> synchronized(authStateLock) {
-        prefs.edit().putBoolean("mobileSocialObservationAllowed", true).commit()
-        mobileSocialGeneration = selected; mobileDirectAccountMode = true
-      } }
-      "cancel" -> beginAuthenticationAttempt().also { mobileSocialGeneration = null }
-      else -> synchronized(authStateLock) { ensureAuthenticationEntryAllowed(allowExpiredCentral = true, readOnly = readOnly)
-        MobileCentralSessionPolicy.socialGeneration(action, prefs.getLong("authGeneration", 0), mobileSocialGeneration) }
-    }
-    val profile = currentProfile(); val scope = MobileCentralSessionPolicy.socialScope(profile)
-    fun requireCurrent() {
-      requireAuthenticationAttemptCurrent(generation, readOnly = readOnly)
-      MobileCentralSessionPolicy.requireSocialCurrent(generation, prefs.getLong("authGeneration", 0), scope,
-        MobileCentralSessionPolicy.socialScope(currentProfile()))
-    }
-    accountLoginExecutor.execute {
-      try {
-        requireCurrent()
-        val key = existingSigningKeyPairForRecovery()
-        val client = MobileAccountLoginClient(directAccountApprovals(), profile.deviceId, publicKeyPem(key),
-          sign = { text -> MobileAccountLoginProtocol.rawP256Signature(PairedHubProtocol.base64UrlDecode(signBase64Url(text, key.private))) },
-          load = { offlineAuthStore.accountOperation(profile) }, save = { value -> synchronized(authStateLock) {
-            requireCurrent(); offlineAuthStore.storeAccountOperation(profile, value)
-          } })
-        if (action == "finish") {
-          val selected = client.select(input.getString("accountId"))
-          val author = synchronized(authStateLock) {
-            requireCurrent()
-            require(directAccountApprovals().any { it.getJSONObject("approval").getString("approvalId") == selected.getJSONObject("approval").getString("approvalId") }) {
-              "HQ_MOBILE_ACCOUNT_APPROVAL_INVALID"
-            }
-            val fresh = offlineAuthStore.acceptAccountProof(selected.getJSONObject("approval"), selected.getJSONObject("proof"), profile,
-              selected.getString("displayName"), System.currentTimeMillis(), SystemClock.elapsedRealtime(),
-              Settings.Global.getInt(activity.contentResolver, Settings.Global.BOOT_COUNT, -1))
-            stopVoiceForActorSwitch(fresh.staffId)
-            clearAuthenticationState(preserveLastActor = true)
-            if (!prefs.edit().putString("lastActorId", fresh.staffId).putString("attributionAuthGrantId", fresh.id)
-                .putBoolean("centralSessionActive", true).remove("pcCurrentSessionRevision").commit()) throw HubException("DEVICE_SECURITY_FAILED")
-            localAuthorization = fresh; mobileSocialGeneration = null
-            offlineAuthStore.storeAccountOperation(profile, null)
-            fresh
-          }
-          shopPresence.authorizationChanged()
-          invoke.resolve(JSObject.fromJSONObject(buildLocalAuthPublicResult(author).put("ok", true)))
-        } else {
-          val response = client.call(action, input).put("emailLinkSupported", false)
-          requireCurrent()
-          if (action == "status") synchronized(authStateLock) {
-            mobileSocialGeneration = MobileCentralSessionPolicy.observedSocialGeneration(response.optString("state"), generation,
-              prefs.getLong("authGeneration", 0), mobileSocialGeneration, prefs.getBoolean("mobileSocialObservationAllowed", true))
-          }
-          response.optString("nativeOpenUrl").takeIf { !readOnly && it.isNotBlank() }?.let { url ->
-            requireCurrent(); activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-          }
-          response.remove("nativeOpenUrl")
-          invoke.resolve(JSObject.fromJSONObject(response))
-        }
-      } catch (error: Exception) { reject(invoke, "HQ_MOBILE_ACCOUNT_UNAVAILABLE", error) }
-    }
-  }
-
-  private fun centralLoginPost(action: String, input: JSONObject, flushLogouts: Boolean = true, assertCurrent: (() -> Unit)? = null): JSONObject {
-    assertCurrent?.invoke()
-    if (flushLogouts) flushPendingCentralLogouts()
-    assertCurrent?.invoke()
-    val profile = currentProfile()
-    return signedPost(currentOffer(), "/auth/v1/central-login", JSONObject()
-      .put("realmId", profile.realmId).put("deviceId", profile.deviceId).put("action", action)
-      .put("input", input).put("syntheticDataOnly", true), centralAssertCurrent = assertCurrent)
-  }
-
-  private fun flushPendingCentralLogouts() {
-    if (BuildConfig.BC_LOCAL_ONLY) return
-    val profile = currentProfile()
-    for (id in offlineAuthStore.pendingCentralLogouts(profile)) {
-      val response = signedPost(currentOffer(), "/auth/v1/central-login", JSONObject()
-        .put("realmId", profile.realmId).put("deviceId", profile.deviceId).put("action", "email")
-        .put("input", JSONObject().put("action", "logout").put("offlineAuthorizationId", id)).put("syntheticDataOnly", true))
-      if (response.optString("state") != "idle" || response.optBoolean("authenticated", true)) throw HubException("HQ_AUTH_LOGOUT_FAILED")
-      // A late acknowledgment removes only this ended proof, never a new session.
-      offlineAuthStore.acknowledgeCentralLogout(id)
-    }
-  }
-
-  private fun acceptCentralAuthentication(response: JSONObject, generation: Long, email: String? = null): JSONObject {
-    require(response.isNull("pcCurrentSessionRevision")) { "HQ_PC_CURRENT_SESSION_UNAVAILABLE" }
-    val profile = currentProfile()
-    val grant = PairedHubProtocol.requestGrant(response, profile)
-    val result = PairedHubProtocol.buildAuthPublicResult(response, profile)
-    val expiresAt = Instant.parse(response.getString("centralSessionExpiresAt")).toEpochMilli()
-    require(Instant.parse(grant.expiresAt).toEpochMilli() <= expiresAt) { "HQ_EMAIL_SESSION_INVALID" }
-    val offline = response.getJSONObject("offlineAuthorization")
-    require(offline.getString("staffId") == result.getString("actorId") && offline.getString("role") == result.getString("role")) {
-      "INVALID_OFFLINE_AUTHORIZATION"
-    }
-    synchronized(authStateLock) {
-      requireAuthenticationAttemptCurrent(generation)
-      response.optJSONObject("accountApproval")?.let { approved ->
-        val checked = MobileAccountLoginProtocol.approval(approved, profile,
-          MobileAccountLoginProtocol.keyHash(existingSigningKeyPairForRecovery().public.encoded))
-        val mapping = checked.getJSONObject("mapping")
-        require(mapping.getString("localStaffId") == offline.getString("staffId") && mapping.getString("role") == offline.getString("role")
-          && mapping.getLong("localStaffAuthVersion") == offline.getLong("authVersion")) { "HQ_MOBILE_ACCOUNT_APPROVAL_INVALID" }
-        offlineAuthStore.storeAccountApproval(checked, profile, checked.getString("deviceKeyHash"), result.optString("displayName", offline.getString("displayName")))
-      }
-      val author = offlineAuthStore.storeCentralSession(offline, expiresAt, profile,
-        System.currentTimeMillis(), SystemClock.elapsedRealtime(), Settings.Global.getInt(activity.contentResolver, Settings.Global.BOOT_COUNT, -1), email)
-      require(author.staffId == result.getString("actorId") && author.role == result.getString("role")) { "INVALID_OFFLINE_AUTHORIZATION" }
-      stopVoiceForActorSwitch(author.staffId)
-      try {
-        encryptAndStoreGrant(JSONObject().put("authGrantId", grant.authGrantId).put("expiresAt", grant.expiresAt)
-          .put("authenticatedAt", Instant.now().toString()))
-        if (!prefs.edit().putString("actorId", author.staffId).putString("lastActorId", author.staffId)
-          .putString("actorRole", author.role).putString("attributionAuthGrantId", author.id)
-          .putString("grantExpiresAt", grant.expiresAt).putString("lastHubVerifiedAt", Instant.now().toString())
-          .remove("pcCurrentSessionRevision")
-          .putBoolean("centralSessionActive", true).commit()) throw HubException("DEVICE_SECURITY_FAILED")
-        localAuthorization = author
-      } catch (error: Exception) {
-        offlineAuthStore.clearCentralSession(); localAuthorization = null
-        clearAuthenticationState(preserveLastActor = true); throw error
-      }
-      result.put("ok", true).put("displayName", author.displayName).put("attributionAuthGrantId", author.id)
-        .put("authorizationSource", "paired-native-pin").put("localAuthenticated", true)
-        .put("localActorId", author.staffId).put("localActorRole", author.role).put("localAuthorizationId", author.id)
-        .put("benefitSessionGeneration", prefs.getLong("authGeneration", 0))
-        .put("benefitCurrentAuthorityVerified", offlineAuthStore.currentBenefitAuthorityVerified(author, profile))
-        .put("authMode", "online").put("expiresAt", Instant.ofEpochMilli(expiresAt).toString())
-        .put("centralSessionExpiresAt", Instant.ofEpochMilli(expiresAt).toString())
-        .put("localCredentialAvailable", false)
-    }
-    runCatching { generalQueue?.authenticationRestored() }
-    shopPresence.authorizationChanged()
-    return result
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   @Command
@@ -1668,7 +1391,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       stopLiveCaption()
       val requestedReason = invoke.getArgs().optString("reason", "explicit_logout")
       val reason = if (requestedReason == "idle_lock") "idle_lock" else "explicit_logout"
-      runCatching { scheduleStoreDeviceLeaseRelease(reason) }
       synchronized(authStateLock) {
         val localActor = localAuthorization?.staffId
         val nextGeneration = LocalAuthSessionPolicy.nextGeneration(prefs.getLong("authGeneration", 0))
@@ -1686,7 +1408,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           .apply { if (localActor != null) putString("lastActorId", localActor) }
           .commit()
         if (!pendingSaved) throw HubException("DEVICE_SECURITY_FAILED")
-        mobileSocialGeneration = null
         offlineAuthStore.endCentralSession()
         AppointmentWidgetProvider.clear(activity)
         invalidateLanApprovalAttemptLocally()
@@ -1700,9 +1421,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         if (!completed) throw HubException("DEVICE_SECURITY_FAILED")
       }
       invoke.resolve(buildStatusResult())
-      // Local logout is already durable. Offline failure leaves the bounded
-      // encrypted pending IDs for the next login/request, without delaying UI.
-      dispatchNetworkAction(false, { flushPendingCentralLogouts() }, { _ -> })
     } catch (error: Exception) {
       reject(invoke, "LOGOUT_FAILED", error)
     }
@@ -1766,6 +1484,106 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     signaturePresentationBinding=if(response.opt("devicePresentationSupported")==true) binding else null
   }
 
+  // Only the registered director's current online PIN session can place the
+  // device in customer standby. Never resume an offline grant for this action.
+  private fun standbyGrant(binding: CustomerSignatureHandoffPolicy.Binding): String {
+    if (!BuildConfig.BC_LOCAL_ONLY || assignedOnly || !LocalLanPolicy.fieldPackage(activity.packageName, BuildConfig.DEBUG))
+      throw HubException("CUSTOMER_SIGNATURE_MOBILE_ACTION_FORBIDDEN")
+    ensureAuthenticationEntryAllowed(readOnly = true)
+    val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (!manager.isDeviceSecure) throw HubException("FIELD_LOCK_REQUIRED")
+    if (manager.isDeviceLocked || manager.isKeyguardLocked || !fieldActivity.fieldForeground ||
+      activity.isFinishing || activity.isDestroyed || !activity.hasWindowFocus()) throw HubException("AUTH_REQUIRED")
+    val author = localAuthorization ?: throw HubException("AUTH_REQUIRED")
+    val profile = currentProfile()
+    LocalStoreWorkProtocol.requireStaff(author, profile, HUB_PORT)
+    if (author.role != "director" || staffPrivateSession != null || customerSignatureBinding() != binding ||
+      prefs.getBoolean("lanDirectoryVerificationPending", false) || prefs.getBoolean("centralSessionActive", false) ||
+      prefs.contains("pcCurrentSessionRevision") || offlineAuthStore.authorityRecoveryState() != null ||
+      !offlineAuthStore.currentBenefitAuthorityVerified(author, profile) || !hasActiveGrant())
+      throw HubException("CUSTOMER_PORTAL_FORBIDDEN")
+    val grant = decryptGrant()
+    LocalStoreWorkProtocol.requireOnlineGrant(author, prefs.getString("actorId", null),
+      prefs.getString("actorRole", null), prefs.getString("attributionAuthGrantId", null),
+      prefs.getString("grantExpiresAt", null), grant)
+    shopPresence.requireVisible()
+    if (fieldActivity.staffFieldGate.occupied() || fieldActivity.memberWorkspace.occupied() ||
+      liveCaptionMicrophone.active() || liveCaptionPermission.get() || pendingVoiceStartFence != null ||
+      tabletCaptionWait != null || voiceStore.status().optJSONObject("recording") != null)
+      throw HubException("FIELD_BUSY")
+    return grant.getString("authGrantId")
+  }
+
+  private val customerStandbyAttempt = java.util.concurrent.atomic.AtomicReference<CustomerSignatureHandoffPolicy.Standby?>()
+
+  override fun onPause() {
+    customerStandbyAttempt.getAndSet(null)?.let { customerHandoff.policy.cancelStandby(it) }
+    super.onPause()
+  }
+
+  private fun customerStandby(invoke: Invoke, request: JSONObject, binding: CustomerSignatureHandoffPolicy.Binding) {
+    val policy = customerHandoff.policy
+    val expected: JSONObject
+    val fence: AuthBoundNetworkRequestPolicy.Fence
+    val attempt: CustomerSignatureHandoffPolicy.Standby
+    synchronized(authStateLock) {
+      val grantId = standbyGrant(binding)
+      expected = currentBenefitBinding()
+      fence = captureAuthBoundNetworkFence(currentProfile(), requestActorId(), grantId, expected.getLong("generation"))
+      attempt = policy.reserveStandby(binding, request)
+      customerStandbyAttempt.set(attempt)
+    }
+    fun release() {
+      policy.cancelStandby(attempt)
+      customerStandbyAttempt.compareAndSet(attempt, null)
+    }
+    fun requireCurrent() {
+      policy.requireStandby(attempt, binding)
+      requireAuthBoundNetworkFence(fence)
+      BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
+      if (standbyGrant(binding) != fence.authGrantId) throw HubException("AUTH_SESSION_SUPERSEDED")
+    }
+    val accepted = dispatchNetworkAction(allowStoreNetworkSwitch = false, action = {
+      synchronized(authStateLock) { requireCurrent() }
+      val body = addSignaturePresentation(JSONObject().put("contractVersion", 1).put("realmId", binding.realmId)
+        .put("storeId", binding.storeId).put("deviceId", binding.deviceId)
+        .put("request", JSONObject().put("action", "customer-standby").put("requestId", attempt.requestId))
+        .put("requestActorId", fence.actorId).put("requestAuthGrantId", fence.authGrantId), binding)
+      val response = signedPost(currentOffer(), CustomerSignatureHandoffPolicy.PATH, body, fence)
+      val data: JSONObject
+      val pending: List<HttpsURLConnection>
+      val generationSaved: Boolean
+      synchronized(authStateLock) {
+        requireCurrent()
+        // Commit the native cover first. Even a subsequent error or lost JS
+        // acknowledgement must never reopen the previous employee workspace.
+        data = policy.acceptStandby(attempt, binding, response)
+        generationSaved = prefs.edit().putLong("authGeneration",
+          LocalAuthSessionPolicy.nextGeneration(fence.generation)).commit()
+        pending = pendingAuthBoundConnections.toList()
+        pendingAuthBoundConnections.clear()
+        acceptSignaturePresentationSupport(binding, response)
+      }
+      finishCustomerBoundary(pending)
+      if (!generationSaved) throw HubException("DEVICE_SECURITY_FAILED")
+      invoke.resolve(JSObject.fromJSONObject(JSONObject(response.toString()).put("data", data)))
+    }) { error ->
+      release()
+      if (error != null) reject(invoke, "CUSTOMER_SIGNATURE_EXCHANGE_FAILED", error)
+    }
+    if (!accepted) {
+      release()
+      throw HubException("CUSTOMER_SIGNATURE_EXCHANGE_FAILED")
+    }
+  }
+
+  private fun finishCustomerBoundary(pending: List<HttpsURLConnection>) {
+    pending.forEach { connection -> runCatching { connection.disconnect() } }
+    stopVoiceCapture("customer_signature_handoff")
+    runCatching { generalQueue?.pauseForAuthBoundary("CUSTOMER_SIGNATURE_HANDOFF_ACTIVE") }
+    shopPresence.authorizationChanged()
+  }
+
   @Command
   @Suppress("DEPRECATION")
   fun hubCustomerSignatureExchange(invoke: Invoke) {
@@ -1774,8 +1592,14 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       require(input.keys().asSequence().toSet() == setOf("request")) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
       val request = input.getJSONObject("request")
       val action = CustomerSignatureHandoffPolicy.validateMobileRequest(request)
+      val observedStandbyRevision = customerHandoff.policy.standbyRevision()
       val binding = customerSignatureBinding()
       customerHandoff.policy.requireBinding(binding)
+      if (action == "customer-standby") {
+        require(raw === input || raw.length() == 1) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
+        customerStandby(invoke, request, binding)
+        return
+      }
       if(action.startsWith("terminal-")) {
         customerHandoff.policy.requireCustomerTerminal(binding)
         if(action=="terminal-request" && request.optString("operation") in setOf("search","select")) customerHandoff.policy.requireCustomerHome(binding)
@@ -1786,6 +1610,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       if (action == "staff-return") {
         customerHandoff.policy.requireSubmission(binding, request.getString("id"))
         val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (BuildConfig.BC_LOCAL_ONLY && !manager.isDeviceSecure) throw HubException("FIELD_LOCK_REQUIRED")
         require(manager.isDeviceSecure) { "CUSTOMER_SIGNATURE_STAFF_CONFIRMATION_REQUIRED" }
         val intent = manager.createConfirmDeviceCredentialIntent("직원 화면으로 돌아가기", "고객에게 받은 기기의 잠금을 확인해 주세요.")
           ?: throw HubException("CUSTOMER_SIGNATURE_STAFF_CONFIRMATION_REQUIRED")
@@ -1824,10 +1649,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           pendingAuthBoundConnections.clear()
           connections
         }
-        pending.forEach { connection -> runCatching { connection.disconnect() } }
-        stopVoiceCapture("customer_signature_handoff")
-        runCatching { generalQueue?.pauseForAuthBoundary("CUSTOMER_SIGNATURE_HANDOFF_ACTIVE") }
-        shopPresence.authorizationChanged()
+        finishCustomerBoundary(pending)
       }
       if (action == "customer-home") customerHandoff.policy.prepareCustomerHome(binding, request.getString("id"))
       if (action == "customer-next") {
@@ -1878,7 +1700,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
             customerHandoff.policy.acceptVerifiedIntakeSubmission(binding,request,response)
           } else if (action == "submit") {
             customerHandoff.policy.acceptVerifiedSubmission(binding, request, response)
-          } else customerHandoff.policy.acceptVerifiedStatus(binding, response, requestedHandoffId)
+          } else customerHandoff.policy.acceptVerifiedStatus(binding, response, requestedHandoffId, observedStandbyRevision)
           acceptSignaturePresentationSupport(binding,response)
           invoke.resolve(JSObject.fromJSONObject(JSONObject(response.toString()).put("data", data)))
         }
@@ -2051,444 +1873,95 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     } catch (_: Exception) { invoke.reject("FIELD_VISIT_MAP_OPEN_FAILED") }
   }
 
+  // Local roles, pairing and session revocation remain independent of billing.
   @Command
   fun closeRequestExchange(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val raw = invoke.getArgs(); val input = raw.optJSONObject("input") ?: raw
-      val request = CloseRequestProtocol.validate(input); val expected = input.getJSONObject("expected")
-      BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-      runNetworkCommand(invoke, "CLOSE_REQUEST_EXCHANGE_FAILED", continueSavedSync = true) {
-        BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-        val profile = currentProfile(); val grant = activeRequestGrant(); val actorId = requestActorId()
-        val fence = captureAuthBoundNetworkFence(profile, actorId, grant.getString("authGrantId"), expected.getLong("generation"))
-        val body = JSONObject().put("contractVersion", 1).put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-          .put("requestActorId", actorId).put("requestAuthGrantId", grant.getString("authGrantId"))
-          .put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("request", request)
-        val response = signedPost(currentOffer(), "/store-close-requests/v1/exchange", body, fence)
-        synchronized(authStateLock) {
-          requireAuthBoundNetworkFence(fence); BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-          require(response.optBoolean("ok") && response.optInt("contractVersion") == 1 && response.optString("realmId") == profile.realmId
-            && response.optString("storeId") == profile.storeId && response.opt("syntheticDataOnly") == true
-            && response.opt("realCustomerDataAllowed") == false) { "INVALID_CLOSE_REQUEST_RESPONSE" }
-          invoke.resolve(JSObject.fromJSONObject(response))
-        }
-      }
-    } catch (error: Exception) { reject(invoke, "CLOSE_REQUEST_EXCHANGE_FAILED", error) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   @Command
   fun storeTrialExchange(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val raw = invoke.getArgs(); val input = raw.optJSONObject("input") ?: raw
-      val request = StoreTrialProtocol.validate(input); val expected = input.getJSONObject("expected")
-      fun current() {
-        BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-        require((localAuthorization?.role ?: prefs.getString("actorRole", null)) == "director") { "HQ_STORE_TRIAL_DIRECTOR_REQUIRED" }
-      }
-      current()
-      runNetworkCommand(invoke, "HQ_CONNECTION_FAILED") {
-        current()
-        val profile = currentProfile()
-        val cacheScope = JSONObject().put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-          .put("spki", profile.spkiSha256).put("authority", prefs.getString("authorityInstanceId", null))
-        fun cached(): JSONObject? {
-          val saved = prefs.getString("storeTrialCache", null)?.let(::JSONObject) ?: return null
-          if (PairedHubProtocol.canonicalJson(saved.getJSONObject("scope")) != PairedHubProtocol.canonicalJson(cacheScope)) return null
-          return StoreTrialProtocol.status(saved.getJSONObject("status"))
-        }
-        fun envelope(view: JSONObject) = JSONObject().put("ok", true).put("contractVersion", 1).put("realmId", profile.realmId)
-          .put("storeId", profile.storeId).put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("data", view)
-        val response = try {
-          val grant = activeRequestGrant(); val actorId = requestActorId()
-          current()
-          val fence = captureAuthBoundNetworkFence(profile, actorId, grant.getString("authGrantId"), expected.getLong("generation"))
-          val body = JSONObject().put("contractVersion", 1).put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-            .put("requestActorId", actorId).put("requestAuthGrantId", grant.getString("authGrantId"))
-            .put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("request", request)
-          signedPost(currentOffer(), StoreTrialProtocol.PATH, body, fence).also { requireAuthBoundNetworkFence(fence) }
-        } catch (error: Exception) {
-          // A failed mutation has an unknown result; only explicit status may
-          // show the last confirmed period. Never replay start automatically.
-          if (request.getString("action") != "status" || !isOfflineDirectoryFallbackAllowed(error)) throw error
-          synchronized(authStateLock) {
-            current(); val saved = cached()
-            envelope(JSONObject().put("freshness", if (saved == null) "unavailable" else "last_confirmed").put("status", saved ?: JSONObject.NULL))
-          }
-        }
-        synchronized(authStateLock) {
-          current()
-          require(response.optBoolean("ok") && response.optInt("contractVersion") == 1 && response.optString("realmId") == profile.realmId
-            && response.optString("storeId") == profile.storeId && response.opt("syntheticDataOnly") == true && response.opt("realCustomerDataAllowed") == false) { "HQ_STORE_TRIAL_INVALID_RESPONSE" }
-          val view = StoreTrialProtocol.view(response.getJSONObject("data"))
-          if (request.getString("action") == "start") require(view.getString("freshness") == "current"
-            && (!view.getJSONObject("status").isNull("trial") || view.getJSONObject("status").getString("phase") == "internal_operation")) { "HQ_STORE_TRIAL_INVALID_RESPONSE" }
-          if (!view.isNull("status")) {
-            val next = StoreTrialProtocol.retain(cached(), view.getJSONObject("status"))
-            require(prefs.edit().putString("storeTrialCache", JSONObject().put("scope", cacheScope).put("status", next).toString()).commit()) { "DEVICE_SECURITY_FAILED" }
-          } else require(cached() == null) { "HQ_STORE_TRIAL_STALE" }
-          invoke.resolve(JSObject.fromJSONObject(response))
-        }
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   @Command
   fun storePlanExchange(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
+  }
+
+  // The local distribution checks an existing employee PIN session only. Never
+  // request, renew or cache an online grant as part of a local write check.
+  private fun localStoreWork(invoke: Invoke, statusOnly: Boolean) {
+    fun deny(error: Exception) {
+      val code = classifyNativeError(error, "AUTH_REQUIRED")
+      invoke.reject(code, code)
+    }
     try {
-      val raw = invoke.getArgs(); val input = raw.optJSONObject("input") ?: raw
-      val request = StorePlanGrantProtocol.validate(input); val expected = input.getJSONObject("expected")
-      fun current() {
-        BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-        val role = localAuthorization?.role ?: prefs.getString("actorRole", null)
-        require(role in setOf("director", "therapist") && (request.getString("action") != "issue" || role == "director")) { "HQ_STORE_PLAN_FORBIDDEN" }
-      }
-      current()
-      runNetworkCommand(invoke, "HQ_CONNECTION_FAILED") {
+      val raw = invoke.getArgs()
+      val expected = LocalStoreWorkProtocol.validate(raw.optJSONObject("input") ?: raw, statusOnly)
+      localAuthExecutor.execute {
         try {
-          current()
-          val profile = currentProfile()
-          val scope = JSONObject().put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-            .put("spki", profile.spkiSha256).put("authority", prefs.getString("authorityInstanceId", null))
-          fun cached(): JSONObject? {
-            val saved = prefs.getString("storePlanProof", null)?.let(::JSONObject) ?: return null
-            if (PairedHubProtocol.canonicalJson(saved.getJSONObject("scope")) != PairedHubProtocol.canonicalJson(scope)) return null
-            return StorePlanGrantProtocol.proof(saved.getJSONObject("proof"))
-          }
-          fun envelope(view: JSONObject) = JSONObject().put("ok", true).put("contractVersion", 1).put("realmId", profile.realmId)
-            .put("storeId", profile.storeId).put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("data", view)
-          val response = try {
-            val grant = activeRequestGrant(); val actorId = requestActorId()
-            current()
-            val fence = captureAuthBoundNetworkFence(profile, actorId, grant.getString("authGrantId"), expected.getLong("generation"))
-            val body = JSONObject().put("contractVersion", 1).put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-              .put("requestActorId", actorId).put("requestAuthGrantId", grant.getString("authGrantId"))
-              .put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("request", request)
-            // Only this existing pinned/authenticated PC channel establishes
-            // provenance. No renderer-supplied proof or trust key is accepted.
-            signedPost(currentOffer(), StorePlanGrantProtocol.PATH, body, fence).also { requireAuthBoundNetworkFence(fence) }
-          } catch (error: Exception) {
-            if (request.getString("action") != "status" || !isOfflineDirectoryFallbackAllowed(error)) throw error
-            synchronized(authStateLock) {
-              current(); val proof = cached()
-              invoke.resolve(JSObject.fromJSONObject(envelope(JSONObject().put("freshness", if (proof == null) "unavailable" else "last_confirmed")
-                .put("evidenceState", if (proof == null) "unavailable" else StorePlanGrantProtocol.evidenceState(proof)).put("proof", proof ?: JSONObject.NULL))))
-            }
-            return@runNetworkCommand
-          }
           synchronized(authStateLock) {
-            current()
-            require(response.optBoolean("ok") && response.optInt("contractVersion") == 1 && response.optString("realmId") == profile.realmId
-              && response.optString("storeId") == profile.storeId && response.opt("syntheticDataOnly") == true && response.opt("realCustomerDataAllowed") == false) { "HQ_STORE_PLAN_INVALID_RESPONSE" }
-            val view = StorePlanGrantProtocol.view(response.getJSONObject("data"))
-            if (request.getString("action") == "issue") require(view.getString("freshness") == "current" && !view.getJSONObject("proof").getJSONObject("payload").isNull("grant")) { "HQ_STORE_PLAN_INVALID_RESPONSE" }
-            if (!view.isNull("proof")) {
-              val proof = view.getJSONObject("proof"); val p = proof.getJSONObject("payload"); val source = p.getJSONObject("source")
-              require(source.getString("realmId") == profile.realmId && source.getString("localStoreId") == profile.storeId
-                && source.getString("authorityInstanceId") == prefs.getString("authorityInstanceId", null)) { "HQ_STORE_PLAN_SCOPE_CHANGED" }
-              if (view.getString("freshness") == "current") require(PairedHubProtocol.canonicalJson(p.getJSONObject("request")) == PairedHubProtocol.canonicalJson(request)) { "HQ_STORE_PLAN_INVALID_RESPONSE" }
-              val next = StorePlanGrantProtocol.retain(cached(), proof)
-              require(prefs.edit().putString("storePlanProof", JSONObject().put("scope", scope).put("proof", next).toString()).commit()) { "DEVICE_SECURITY_FAILED" }
-              view.put("evidenceState", StorePlanGrantProtocol.evidenceState(next))
-            } else require(cached() == null) { "HQ_STORE_PLAN_STALE" }
-            invoke.resolve(JSObject.fromJSONObject(response))
+            ensureAuthenticationEntryAllowed(readOnly = true)
+            val author = localAuthorization ?: throw HubException("AUTH_REQUIRED")
+            val profile = currentProfile()
+            LocalStoreWorkProtocol.requireStaff(author, profile, HUB_PORT)
+            check(LocalLanPolicy.fieldPackage(activity.packageName, BuildConfig.DEBUG) &&
+              !prefs.getBoolean("lanDirectoryVerificationPending", false) &&
+              !prefs.getBoolean("centralSessionActive", false) && !prefs.contains("pcCurrentSessionRevision") &&
+              offlineAuthStore.currentBenefitAuthorityVerified(author, profile)) { "AUTH_REQUIRED" }
+
+            // An explicit offline PIN login clears all of these online fields.
+            if (listOf("actorId", "actorRole", "attributionAuthGrantId", "grantExpiresAt", "grantIv", "encryptedGrant")
+                .any { prefs.contains(it) }) {
+              LocalStoreWorkProtocol.requireOnlineGrant(author, prefs.getString("actorId", null),
+                prefs.getString("actorRole", null), prefs.getString("attributionAuthGrantId", null),
+                prefs.getString("grantExpiresAt", null), decryptGrant())
+            }
+            val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+            check(fieldActivity.fieldForeground && !activity.isFinishing && !activity.isDestroyed &&
+              !manager.isDeviceLocked && !manager.isKeyguardLocked && !fieldActivity.staffFieldGate.occupied() &&
+              !fieldActivity.memberWorkspace.occupied()) { "AUTH_REQUIRED" }
+            shopPresence.requireVisible()
+            val reply = LocalStoreWorkProtocol.reply(expected, currentBenefitBinding())
+            invoke.resolve(JSObject.fromJSONObject(reply))
           }
-        } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+        } catch (error: Exception) { deny(error) }
       }
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    } catch (error: Exception) { deny(error) }
   }
 
   @Command
   fun storeWorkEntitlementExchange(invoke: Invoke) {
-    if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val raw = invoke.getArgs(); val input = raw.optJSONObject("input") ?: raw
-      val request = StoreWorkEntitlementProtocol.validate(input); val expected = input.getJSONObject("expected")
-      fun current() {
-        BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-        val role = localAuthorization?.role ?: prefs.getString("actorRole", null)
-        require(role in setOf("director", "therapist")) { "HQ_STORE_WORK_ENTITLEMENT_FORBIDDEN" }
-      }
-      fun denialCode(error: Exception): String? = (error.message ?: error.javaClass.simpleName).takeIf { it in setOf("HQ_FORBIDDEN", "HQ_STORE_WORK_ENTITLEMENT_FORBIDDEN", "HQ_SOURCE_AUTHORITY_CHANGED", "HQ_STORE_WORK_ENTITLEMENT_REVOKED", "HQ_STORE_WORK_ENTITLEMENT_SCOPE_CHANGED", "HQ_STORE_WORK_ENTITLEMENT_SIGNATURE_INVALID") }
-      current()
-      runNetworkCommand(invoke, "HQ_CONNECTION_FAILED") {
-        try {
-          current()
-          val profile = currentProfile()
-          val scope = StoreWorkEntitlementCachePolicy.baseScope(profile, prefs.getString("authorityInstanceId", null))
-          fun actorScope(): JSONObject = StoreWorkEntitlementCachePolicy.actorScope(
-            scope,
-            requestActorId(),
-            localAuthorization?.role ?: prefs.getString("actorRole", null),
-            localAuthorization?.authVersion,
-          )
-          fun cached(): JSONObject? {
-            val saved = prefs.getString(StoreWorkEntitlementCachePolicy.PROOF_KEY, null)?.let(::JSONObject) ?: return null
-            if (!StoreWorkEntitlementCachePolicy.sameScope(saved, scope)) return null
-            return StoreWorkEntitlementProtocol.proof(saved.getJSONObject("proof"))
-          }
-          fun cachedLocalOperation(): JSONObject? {
-            val saved = prefs.getString(StoreWorkEntitlementCachePolicy.LOCAL_OPERATION_KEY, null)?.let(::JSONObject) ?: return null
-            if (!StoreWorkEntitlementCachePolicy.sameScope(saved, scope)) return null
-            return StoreWorkEntitlementCachePolicy.localOperationView()
-          }
-          fun blocked(): JSONObject? {
-            val actorSaved = prefs.getString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, null)?.let(::JSONObject)
-            StoreWorkEntitlementCachePolicy.matchingActorDenial(actorSaved, actorScope())?.let { return it }
-            val storeSaved = prefs.getString(StoreWorkEntitlementCachePolicy.STORE_DENIAL_KEY, null)?.let(::JSONObject)
-            return storeSaved?.takeIf { StoreWorkEntitlementCachePolicy.sameScope(it, scope) }
-          }
-          fun deviceLeaseBlocked(proof: JSONObject): JSONObject? {
-            val saved = prefs.getString(StoreWorkEntitlementCachePolicy.DEVICE_LEASE_DENIAL_KEY, null)?.let(::JSONObject) ?: return null
-            return saved.takeIf { StoreWorkEntitlementCachePolicy.sameScope(it, StoreWorkEntitlementCachePolicy.deviceLeaseScope(scope, proof)) }
-          }
-          fun rememberDeviceLeaseDenial(proof: JSONObject, code: String = "HQ_STORE_DEVICE_LIMIT_EXCEEDED") {
-            require(prefs.edit()
-              .putString(StoreWorkEntitlementCachePolicy.DEVICE_LEASE_DENIAL_KEY, StoreWorkEntitlementCachePolicy.deviceLeaseDenialRecord(code, scope, proof).toString())
-              .commit()) { "DEVICE_SECURITY_FAILED" }
-          }
-          fun rememberDenial(code: String) {
-            val editor = prefs.edit().remove(StoreWorkEntitlementCachePolicy.LOCAL_OPERATION_KEY)
-            if (StoreWorkEntitlementCachePolicy.denialKey(code) == StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY) {
-              val saved = prefs.getString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, null)?.let(::JSONObject)
-              val record = StoreWorkEntitlementCachePolicy.actorDenialRecord(code, actorScope())
-              editor.putString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, StoreWorkEntitlementCachePolicy.putActorDenial(saved, record).toString())
-            } else {
-              val denialScope = StoreWorkEntitlementCachePolicy.denialScope(code, scope, actorScope())
-              editor.putString(StoreWorkEntitlementCachePolicy.STORE_DENIAL_KEY, JSONObject().put("scope", denialScope).put("code", code).toString())
-            }
-            require(editor.commit()) { "DEVICE_SECURITY_FAILED" }
-          }
-          fun envelope(view: JSONObject) = JSONObject().put("ok", true).put("contractVersion", 1).put("realmId", profile.realmId)
-            .put("storeId", profile.storeId).put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("data", view)
-          try {
-            val grant = activeRequestGrant(); val actorId = requestActorId()
-            current()
-            val fence = captureAuthBoundNetworkFence(profile, actorId, grant.getString("authGrantId"), expected.getLong("generation"))
-            val body = JSONObject().put("contractVersion", 1).put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-              .put("requestActorId", actorId).put("requestAuthGrantId", grant.getString("authGrantId"))
-              .put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("request", request)
-            val response = signedPost(currentOffer(), StoreWorkEntitlementProtocol.PATH, body, fence).also { requireAuthBoundNetworkFence(fence) }
-            synchronized(authStateLock) {
-              current()
-              require(response.optBoolean("ok") && response.optInt("contractVersion") == 1 && response.optString("realmId") == profile.realmId
-                && response.optString("storeId") == profile.storeId && response.opt("syntheticDataOnly") == true && response.opt("realCustomerDataAllowed") == false) { "HQ_STORE_WORK_ENTITLEMENT_INVALID_RESPONSE" }
-              val view = StoreWorkEntitlementProtocol.view(response.getJSONObject("data"))
-              if (!view.isNull("proof")) {
-                val proof = view.getJSONObject("proof"); val p = proof.getJSONObject("payload"); val source = p.getJSONObject("source")
-                require(source.getString("realmId") == profile.realmId && source.getString("localStoreId") == profile.storeId
-                  && source.getString("authorityInstanceId") == prefs.getString("authorityInstanceId", null)) { "HQ_STORE_WORK_ENTITLEMENT_SCOPE_CHANGED" }
-                if (view.getString("freshness") == "current") require(PairedHubProtocol.canonicalJson(p.getJSONObject("request")) == PairedHubProtocol.canonicalJson(request)) { "HQ_STORE_WORK_ENTITLEMENT_INVALID_RESPONSE" }
-                val next = StoreWorkEntitlementProtocol.retain(cached(), proof)
-                val editor = prefs.edit()
-                  .putString(StoreWorkEntitlementCachePolicy.PROOF_KEY, JSONObject().put("scope", scope).put("proof", next).toString())
-                  .remove(StoreWorkEntitlementCachePolicy.LOCAL_OPERATION_KEY)
-                  .remove(StoreWorkEntitlementCachePolicy.STORE_DENIAL_KEY)
-                  .remove(StoreWorkEntitlementCachePolicy.DEVICE_LEASE_DENIAL_KEY)
-                val actorSaved = prefs.getString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, null)?.let(::JSONObject)
-                val nextActorDenials = StoreWorkEntitlementCachePolicy.removeActorDenial(actorSaved, actorScope())
-                if (nextActorDenials == null) editor.remove(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY)
-                else editor.putString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, nextActorDenials.toString())
-                require(editor.commit()) { "DEVICE_SECURITY_FAILED" }
-                view.put("evidenceState", StoreWorkEntitlementProtocol.evidenceState(next))
-              } else if (view.getString("freshness") == "local_operation") {
-                // Only a fresh, scoped, authenticated reply from the registered
-                // PC can replace old commercial evidence with the owner policy.
-                val roleAccess = view.optString("featurePolicy") == StoreWorkEntitlementProtocol.ROLE_FEATURE_POLICY
-                if (!roleAccess) require(cached() == null && blocked() == null) { "HQ_STORE_WORK_ENTITLEMENT_STALE" }
-                val editor = prefs.edit().putString(StoreWorkEntitlementCachePolicy.LOCAL_OPERATION_KEY,
-                  JSONObject().put("scope", scope).put("view", view).toString())
-                if (roleAccess) {
-                  editor.remove(StoreWorkEntitlementCachePolicy.PROOF_KEY)
-                    .remove(StoreWorkEntitlementCachePolicy.STORE_DENIAL_KEY)
-                    .remove(StoreWorkEntitlementCachePolicy.DEVICE_LEASE_DENIAL_KEY)
-                  val actorSaved = prefs.getString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, null)?.let(::JSONObject)
-                  val remaining = StoreWorkEntitlementCachePolicy.removeActorDenial(actorSaved, actorScope())
-                  if (remaining == null) editor.remove(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY)
-                  else editor.putString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, remaining.toString())
-                }
-                require(editor.commit()) { "DEVICE_SECURITY_FAILED" }
-              } else require(cached() == null && cachedLocalOperation() == null) { "HQ_STORE_WORK_ENTITLEMENT_STALE" }
-              invoke.resolve(JSObject.fromJSONObject(response))
-            }
-          } catch (error: Exception) {
-            val code = error.message ?: error.javaClass.simpleName
-            val confirmed = denialCode(error)
-            if (code == "HQ_STORE_DEVICE_LIMIT_EXCEEDED") synchronized(authStateLock) {
-              current()
-              cached()?.let { rememberDeviceLeaseDenial(it, code) }
-            }
-            if (confirmed != null) synchronized(authStateLock) {
-              current()
-              rememberDenial(confirmed)
-            }
-            if (!isOfflineDirectoryFallbackAllowed(error) && code != "HQ_STORE_PAID_CONFIRMATION_PENDING") throw error
-            synchronized(authStateLock) {
-              current(); blocked()?.let { throw IllegalStateException(it.getString("code")) }
-              val proof = cached()
-              if (proof != null) deviceLeaseBlocked(proof)?.let { throw IllegalStateException(it.getString("code")) }
-              val view = StoreWorkEntitlementCachePolicy.fallbackView(proof, code) { cachedLocalOperation() }
-              invoke.resolve(JSObject.fromJSONObject(envelope(view)))
-            }
-            return@runNetworkCommand
-          }
-        } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    if (BuildConfig.BC_LOCAL_ONLY) return localStoreWork(invoke, statusOnly = false)
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
-
 
   @Command
   fun storeWorkEntitlementStatus(invoke: Invoke) {
-    if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val raw = invoke.getArgs(); val input = raw.optJSONObject("input") ?: raw
-      val expected = input.getJSONObject("expected")
-      fun current() {
-        BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-        val role = localAuthorization?.role ?: prefs.getString("actorRole", null)
-        require(role in setOf("director", "therapist")) { "HQ_STORE_WORK_ENTITLEMENT_FORBIDDEN" }
-      }
-      current()
-      synchronized(authStateLock) {
-        current()
-        val profile = currentProfile()
-        val scope = StoreWorkEntitlementCachePolicy.baseScope(profile, prefs.getString("authorityInstanceId", null))
-        fun actorScope(): JSONObject = StoreWorkEntitlementCachePolicy.actorScope(
-          scope,
-          requestActorId(),
-          localAuthorization?.role ?: prefs.getString("actorRole", null),
-          localAuthorization?.authVersion,
-        )
-        fun cached(): JSONObject? {
-          val saved = prefs.getString(StoreWorkEntitlementCachePolicy.PROOF_KEY, null)?.let(::JSONObject) ?: return null
-          if (!StoreWorkEntitlementCachePolicy.sameScope(saved, scope)) return null
-          return StoreWorkEntitlementProtocol.proof(saved.getJSONObject("proof"))
-        }
-        fun cachedLocalOperation(): JSONObject? {
-          val saved = prefs.getString(StoreWorkEntitlementCachePolicy.LOCAL_OPERATION_KEY, null)?.let(::JSONObject) ?: return null
-          if (!StoreWorkEntitlementCachePolicy.sameScope(saved, scope)) return null
-          return StoreWorkEntitlementCachePolicy.localOperationView()
-        }
-        fun blocked(): JSONObject? {
-          val actorSaved = prefs.getString(StoreWorkEntitlementCachePolicy.ACTOR_DENIALS_KEY, null)?.let(::JSONObject)
-          StoreWorkEntitlementCachePolicy.matchingActorDenial(actorSaved, actorScope())?.let { return it }
-          val storeSaved = prefs.getString(StoreWorkEntitlementCachePolicy.STORE_DENIAL_KEY, null)?.let(::JSONObject)
-          return storeSaved?.takeIf { StoreWorkEntitlementCachePolicy.sameScope(it, scope) }
-        }
-        blocked()?.let { throw IllegalStateException(it.getString("code")) }
-        val proof = cached()
-        val view = if (proof != null) {
-          val evidence = StoreWorkEntitlementProtocol.evidenceState(proof)
-          JSONObject().put("freshness", if (evidence == "current") "current" else "last_confirmed").put("evidenceState", evidence).put("proof", proof)
-        } else cachedLocalOperation() ?: JSONObject().put("freshness", "unavailable").put("evidenceState", "unavailable").put("proof", JSONObject.NULL)
-        val response = JSONObject().put("ok", true).put("contractVersion", 1).put("realmId", profile.realmId)
-          .put("storeId", profile.storeId).put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("data", view)
-        invoke.resolve(JSObject.fromJSONObject(response))
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    if (BuildConfig.BC_LOCAL_ONLY) return localStoreWork(invoke, statusOnly = true)
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   @Command
   fun storeDeviceUsageStatus(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val raw = invoke.getArgs(); val input = raw.optJSONObject("input") ?: raw
-      val expected = input.getJSONObject("expected")
-      fun current() {
-        BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-        val role = localAuthorization?.role ?: prefs.getString("actorRole", null)
-        require(role == "director") { "HQ_STORE_TRIAL_DIRECTOR_REQUIRED" }
-      }
-      current()
-      runNetworkCommand(invoke, "HQ_CONNECTION_FAILED") {
-        try {
-          current()
-          val profile = currentProfile(); val grant = activeRequestGrant(); val actorId = requestActorId()
-          val fence = captureAuthBoundNetworkFence(profile, actorId, grant.getString("authGrantId"), expected.getLong("generation"))
-          val body = JSONObject().put("contractVersion", 1).put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-            .put("requestActorId", actorId).put("requestAuthGrantId", grant.getString("authGrantId"))
-            .put("syntheticDataOnly", true).put("realCustomerDataAllowed", false)
-          val response = signedPost(currentOffer(), StoreWorkEntitlementProtocol.DEVICE_USAGE_STATUS_PATH, body, fence).also { requireAuthBoundNetworkFence(fence) }
-          synchronized(authStateLock) {
-            requireAuthBoundNetworkFence(fence); current()
-            require(response.optBoolean("ok") && response.optInt("contractVersion") == 1 && response.optString("realmId") == profile.realmId
-              && response.optString("storeId") == profile.storeId && response.opt("syntheticDataOnly") == true && response.opt("realCustomerDataAllowed") == false) { "HQ_STORE_DEVICE_USAGE_INVALID_RESPONSE" }
-            val data = response.optJSONObject("data") ?: throw IllegalStateException("HQ_STORE_DEVICE_USAGE_INVALID_RESPONSE")
-            val policy = data.optJSONObject("policy") ?: throw IllegalStateException("HQ_STORE_DEVICE_USAGE_INVALID_RESPONSE")
-            require(policy.has("proofIssuedAt")) { "HQ_STORE_DEVICE_USAGE_INVALID_RESPONSE" }
-            if (!policy.isNull("proofIssuedAt")) runCatching { Instant.parse(policy.getString("proofIssuedAt")) }
-              .getOrElse { throw IllegalStateException("HQ_STORE_DEVICE_USAGE_INVALID_RESPONSE") }
-            invoke.resolve(JSObject.fromJSONObject(response))
-          }
-        } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
-
 
   @Command
   fun storeDeviceLeaseRenew(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      currentBenefitBinding()
-      runNetworkCommand(invoke, "HQ_CONNECTION_FAILED") {
-        var fence: AuthBoundNetworkRequestPolicy.Fence? = null
-        var requestLeaseScope: JSONObject? = null
-        try {
-          val profile = currentProfile(); val grant = activeRequestGrant(); val actorId = requestActorId()
-          val scope = StoreWorkEntitlementCachePolicy.baseScope(profile, prefs.getString("authorityInstanceId", null))
-          val saved = synchronized(authStateLock) {
-            currentBenefitBinding()
-            prefs.getString(StoreWorkEntitlementCachePolicy.PROOF_KEY, null)?.let(::JSONObject)?.takeIf { StoreWorkEntitlementCachePolicy.sameScope(it, scope) }
-          } ?: throw HubException("HQ_STORE_DEVICE_LIMIT_REQUIRED")
-          val proof = StoreWorkEntitlementProtocol.proof(saved.getJSONObject("proof"))
-          requestLeaseScope = StoreWorkEntitlementCachePolicy.deviceLeaseScope(scope, proof)
-          fence = captureAuthBoundNetworkFence(profile, actorId, grant.getString("authGrantId"))
-          val body = JSONObject().put("contractVersion", 1).put("realmId", profile.realmId).put("storeId", profile.storeId).put("deviceId", profile.deviceId)
-            .put("requestActorId", actorId).put("requestAuthGrantId", grant.getString("authGrantId"))
-            .put("syntheticDataOnly", true).put("realCustomerDataAllowed", false).put("proof", proof).put("freshness", "last_confirmed")
-          val response = signedPost(currentOffer(), StoreWorkEntitlementProtocol.LEASE_RENEW_PATH, body, fence!!).also { requireAuthBoundNetworkFence(fence!!) }
-          synchronized(authStateLock) {
-            requireAuthBoundNetworkFence(fence!!)
-            require(response.optBoolean("ok") && response.optInt("contractVersion") == 1 && response.optString("realmId") == profile.realmId
-              && response.optString("storeId") == profile.storeId && response.opt("syntheticDataOnly") == true && response.opt("realCustomerDataAllowed") == false) { "HQ_STORE_WORK_ENTITLEMENT_INVALID_RESPONSE" }
-            val currentProof = prefs.getString(StoreWorkEntitlementCachePolicy.PROOF_KEY, null)?.let(::JSONObject)?.takeIf { StoreWorkEntitlementCachePolicy.sameScope(it, scope) }
-              ?.getJSONObject("proof")
-            if (currentProof != null && PairedHubProtocol.canonicalJson(StoreWorkEntitlementCachePolicy.deviceLeaseScope(scope, currentProof)) == PairedHubProtocol.canonicalJson(requestLeaseScope!!)) {
-              require(prefs.edit().remove(StoreWorkEntitlementCachePolicy.DEVICE_LEASE_DENIAL_KEY).commit()) { "DEVICE_SECURITY_FAILED" }
-            }
-            invoke.resolve(JSObject.fromJSONObject(response))
-          }
-        } catch (error: Exception) {
-          val code = error.message ?: error.javaClass.simpleName
-          val capturedFence = fence
-          val capturedLeaseScope = requestLeaseScope
-          if (code == "HQ_STORE_DEVICE_LIMIT_EXCEEDED" && capturedFence != null && capturedLeaseScope != null) synchronized(authStateLock) {
-            requireAuthBoundNetworkFence(capturedFence)
-            val profile = currentProfile(); val scope = StoreWorkEntitlementCachePolicy.baseScope(profile, prefs.getString("authorityInstanceId", null))
-            val proof = prefs.getString(StoreWorkEntitlementCachePolicy.PROOF_KEY, null)?.let(::JSONObject)?.takeIf { StoreWorkEntitlementCachePolicy.sameScope(it, scope) }
-              ?.getJSONObject("proof")
-            if (proof != null && PairedHubProtocol.canonicalJson(StoreWorkEntitlementCachePolicy.deviceLeaseScope(scope, proof)) == PairedHubProtocol.canonicalJson(capturedLeaseScope)) require(prefs.edit()
-              .putString(StoreWorkEntitlementCachePolicy.DEVICE_LEASE_DENIAL_KEY, StoreWorkEntitlementCachePolicy.deviceLeaseDenialRecord(code, scope, proof).toString())
-              .commit()) { "DEVICE_SECURITY_FAILED" }
-          }
-          throw error
-        }
-      }
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   @Command
   fun storeDeviceLeaseRelease(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("PLATFORM_NOT_SUPPORTED", "PLATFORM_NOT_SUPPORTED")
-    try {
-      val reason = invoke.getArgs().optString("reason", "release").let { if (it == "idle_lock" || it == "explicit_logout" || it == "session_expired") it else "release" }
-      scheduleStoreDeviceLeaseRelease(reason)
-      invoke.resolve(JSObject().put("ok", true).put("syntheticDataOnly", true).put("realCustomerDataAllowed", false))
-    } catch (error: Exception) { reject(invoke, "HQ_CONNECTION_FAILED", error) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
   private val fieldWorker = Executors.newSingleThreadExecutor { task ->
@@ -2503,6 +1976,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     fieldCheck(!assignedOnly && staffApp &&
       fieldActivity.fieldForeground && !activity.isFinishing && !activity.isDestroyed)
     val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    fieldCheck(!BuildConfig.BC_LOCAL_ONLY || manager.isDeviceSecure, "FIELD_LOCK_REQUIRED")
     fieldCheck(!manager.isDeviceLocked && !manager.isKeyguardLocked && hasCompleteIdentityProfile())
     val home = customerHandoff.active()
     if (home) {
@@ -2521,11 +1995,11 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     val profile = currentProfile()
     fieldCheck(profile.realmId.startsWith("demo-"))
     StaffFieldBinding(profile.realmId, profile.storeId, profile.deviceId, profile.spkiSha256,
-      requirePref("authorityInstanceId"), prefs.getLong("authGeneration",0), home)
+      requirePref("authorityInstanceId"), prefs.getLong("authGeneration",0), home, localAssigned = BuildConfig.BC_LOCAL_ONLY)
   }
 
   private fun fieldPost(body: JSONObject, owner: StaffFieldGate.Attempt, check: () -> Unit): JSONObject {
-    val path = "/staff/v1/field"
+    val path = if (owner.binding.localAssigned) "/staff/v2/field" else "/staff/v1/field"
     try {
       check()
       // Existing Wi-Fi only. No lease, discovery, retry, VPN, remote relay or offline queue.
@@ -2541,210 +2015,14 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     } catch (_: Exception) { throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE") }
   }
 
-  private val personalVault by lazy { PersonalChartVault(activity.applicationContext) }
-
-  private fun memberBinding(): StaffFieldBinding? = synchronized(authStateLock) {
-    fieldCheck(!assignedOnly && activity.packageName == "kr.co.bodyconditioner.charting.demo.debug" &&
-      fieldActivity.fieldForeground && !activity.isFinishing && !activity.isDestroyed && !customerHandoff.active())
-    val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    fieldCheck(!manager.isDeviceLocked && !manager.isKeyguardLocked &&
-      listOf("logoutPending","unpairConfirmationPending","networkCleanupPending","localAuthorizationRevoked",
-        "lanDirectoryVerificationPending").none { prefs.getBoolean(it,false) })
-    if (hasCompleteIdentityProfile()) return@synchronized fieldBinding().also { fieldCheck(!it.customerHome) }
-    // A broken registration is not an unpaired installation.
-    fieldCheck(listOf("deviceId","realmId","spkiSha256","certDerBase64","storeId","endpoint")
-      .none { !prefs.getString(it,null).isNullOrBlank() })
-    fieldCheck(nearbyPairingSession == null && pendingStoreNetworkPairing == null &&
-      localAuthorization == null && staffPrivateSession == null &&
-      prefs.getString("authorityRecoveryState","none") == "none" && !liveCaptionMicrophone.active())
-    null
-  }
-
-  private fun checkMember(slot: MemberWorkspaceGate.Attempt) {
-    val gate = fieldActivity.memberWorkspace
-    gate.check(slot)
-    fieldCheck(slot.generation == prefs.getLong("authGeneration",0L) && memberBinding() == slot.paired,
-      "MEMBER_AUTH_REQUIRED")
-    gate.check(slot)
-  }
-
-  private fun memberClient(slot: MemberWorkspaceGate.Attempt): MobileWorkspaceLogin {
-    checkMember(slot)
-    val key = if (slot.paired != null) existingSigningKeyPairForRecovery()
-      else ensureSigningKeyPair("bc_personal_workspace_signing_v1")
-    val device = slot.paired?.device ?: ("personal-" + MobileAccountLoginProtocol.keyHash(key.public.encoded))
-    return MobileWorkspaceLogin(MobileWorkspaceAuthority.ENDPOINT, MobileWorkspaceAuthority.ORGANIZATION,
-      MobileWorkspaceAuthority.AUDIENCE, MobileWorkspaceAuthority.ISSUER, device, publicKeyPem(key),
-      sign = { text -> MobileAccountLoginProtocol.rawP256Signature(
-        PairedHubProtocol.base64UrlDecode(signBase64Url(text,key.private))) },
-      openBrowser = { url ->
-        checkMember(slot)
-        // The URL has already passed the exact issuer and callback checks in the native client.
-        fieldActivity.runOnUiThread {
-          try {
-            checkMember(slot)
-            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-          } catch (_: Exception) {
-            fieldActivity.memberWorkspace.release(owner=slot)?.client?.invalidate()
-          }
-        }
-      })
-  }
-
-  private fun workspaceError(e: Exception): String = when (e) {
-    is StaffFieldFailure -> e.code
-    is PersonalChartVault.Failure -> e.code
-    else -> when (e.message) {
-      "HQ_MOBILE_ACCOUNT_PROOF_EXPIRED","AUTH_SESSION_SUPERSEDED" -> "MEMBER_AUTH_REQUIRED"
-      "HQ_MOBILE_ACCOUNT_BUSY" -> "FIELD_BUSY"
-      "HQ_SOCIAL_LOGIN_BROWSER_INVALID" -> "MEMBER_BROWSER_ERROR"
-      "HQ_MOBILE_ACCOUNT_PROOF_INVALID","HQ_MOBILE_ACCOUNT_INPUT_INVALID" -> "MEMBER_PROOF_INVALID"
-      "HQ_EMAIL_STAFF_LINK_REQUIRED" -> "FIELD_MEMBER_MISMATCH"
-      else -> "MEMBER_NOT_AVAILABLE"
-    }
-  }
-
   @Command
   fun mobileWorkspace(invoke: Invoke) {
     if (BuildConfig.BC_LOCAL_ONLY) return invoke.reject("MEMBER_NOT_AVAILABLE", "MEMBER_NOT_AVAILABLE")
-    val gate = fieldActivity.memberWorkspace
-    fun fail(e: Exception) { val reason = workspaceError(e); invoke.reject(reason,reason) }
-    try {
-      val input = invoke.getArgs()
-      val action = input.fieldText("action")
-      val id = input.fieldText("sessionId")
-      fieldCheck(id.matches(Regex("(?i)[a-f0-9]{8}(-[a-f0-9]{4})-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")) &&
-        input.length() == if (action == "vault") 3 else 2)
-      if (action == "close" || action == "cancel") {
-        val former = gate.release(id)
-        former?.fieldId?.let { runCatching { fieldActivity.staffFieldGate.close(it) } }
-        if (former != null && action == "cancel" && former.proof == null)
-          accountLoginExecutor.execute { runCatching { former.client?.cancel() } }
-        else former?.client?.invalidate()
-        invoke.resolve(JSObject().put("ok",true))
-        return
-      }
-      fieldCheck(action in setOf("begin","status","inspect","vault"))
-      val slot = if (action == "begin") {
-        fieldCheck(!fieldActivity.staffFieldGate.occupied(), "FIELD_BUSY")
-        gate.start(id,memberBinding(),prefs.getLong("authGeneration",0L))
-      } else gate.get(id)
-      fieldActivity.runOnUiThread {
-        if (gate.occupied()) activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-      }
-      accountLoginExecutor.execute {
-        try {
-          checkMember(slot)
-          val result = when(action) {
-            "begin" -> {
-              val login = memberClient(slot)
-              slot.client = login
-              checkMember(slot)
-              login.begin()
-            }
-            "status" -> {
-              val login = slot.client ?: throw StaffFieldFailure("MEMBER_AUTH_REQUIRED")
-              val state = if (slot.proof == null) login.status().getString("state") else "verified"
-              if (state == "ready" || state == "email-required") {
-                val proof = login.workspace()
-                checkMember(slot)
-                gate.admit(slot,proof)
-              }
-              val proof = slot.proof
-              if (proof == null) JSONObject().put("state",state) else {
-                val remote = proof.mode == "store" && slot.paired != null &&
-                  MobileWorkspaceAuthority.approved(proof,directAccountApprovals()) != null &&
-                  staffPrivateRoute(currentProfile()) != null
-                JSONObject().put("state",proof.mode).put("paired",slot.paired != null)
-                  .put("remote",remote).put("expiresAt",slot.expiresAt())
-              }
-            }
-            "inspect" -> JSONObject().put("state",slot.verified().mode).put("expiresAt",slot.expiresAt())
-            else -> {
-              val proof = slot.verified()
-              fieldCheck(proof.mode == "personal" && slot.fieldId == null)
-              personalVault.exchange(proof.ownerKey,false,input.getJSONObject("request")) { checkMember(slot) }
-            }
-          }
-          // Starting the validated browser can already have paused the activity.
-          if (action == "begin") gate.check(slot) else checkMember(slot)
-          invoke.resolve(JSObject.fromJSONObject(result.put("ok",true).put("sessionId",slot.sid)))
-        } catch (e: Exception) {
-          if (e !is PersonalChartVault.Failure && !(action == "status" && e.message == "HQ_MOBILE_ACCOUNT_UNAVAILABLE")) {
-            gate.release(owner=slot)?.client?.invalidate()
-          }
-          fail(e)
-        }
-      }
-    } catch (e: Exception) { fail(e) }
+    invoke.reject("BUILD_CHANNEL_MISMATCH", "BUILD_CHANNEL_MISMATCH")
   }
 
-  private fun memberField(slot: MemberWorkspaceGate.Attempt, owner: StaffFieldGate.Attempt,
-    check: () -> Unit): StaffFieldMember {
-    val proof = slot.verified()
-    fieldCheck(proof.mode == "store" && slot.paired == owner.binding && !owner.binding.customerHome)
-    return StaffFieldMember(slot.sid,
-      matches = { reply -> MobileWorkspaceAuthority.localMatch(owner.binding,owner.id,proof,reply) },
-      openRemote = { employee -> openMemberRemote(slot,owner,employee,check) },
-      readArchive = { request -> personalVault.exchange(proof.ownerKey,true,request,check) })
-  }
-
-  // This path uses exactly the same approved staff-private route, PC certificate
-  // and HQ account proof as ordinary staff access. Only a previously Wi-Fi-prepared
-  // employee can resume it. Neither the PIN nor the temporary grant reaches JS.
   private class FieldPrivateContext(val author: LocalOfflineAuthorization,
     val owner: StaffFieldGate.Attempt, val current: () -> Unit)
-
-  private fun openMemberRemote(slot: MemberWorkspaceGate.Attempt, owner: StaffFieldGate.Attempt,
-    employee: JSONObject, check: () -> Unit): (JSONObject) -> JSONObject {
-    check()
-    val profile = currentProfile()
-    val route = staffPrivateRoute(profile) ?: throw StaffFieldFailure("FIELD_REMOTE_UNAVAILABLE")
-    val approved = MobileWorkspaceAuthority.approved(slot.verified(),directAccountApprovals())
-      ?: throw StaffFieldFailure("FIELD_MEMBER_MISMATCH")
-    val mapping = approved.getJSONObject("mapping")
-    fieldCheck(employee.opt("staffId") == mapping.opt("localStaffId") && employee.opt("role") == mapping.opt("role") &&
-      employee.getLong("authVersion") == mapping.getLong("localStaffAuthVersion"),"FIELD_MEMBER_MISMATCH")
-    val receipt = slot.client?.select(approved) ?: throw StaffFieldFailure("MEMBER_AUTH_REQUIRED")
-    check()
-    val author = MobileWorkspaceAuthority.localAuthor(profile,approved,receipt,employee,System.currentTimeMillis())
-    val context = FieldPrivateContext(author,owner) {
-      check()
-      val actual = MobileWorkspaceAuthority.approved(slot.verified(),directAccountApprovals())
-      fieldCheck(actual?.opt("approvalId") == approved.opt("approvalId"), "FIELD_ACCESS_DENIED")
-    }
-    val pending = StaffPrivateSession(staffPrivateScope(profile),route,author.id,owner.binding.generation,JSONObject())
-    fun send(session: StaffPrivateSession, path: String, body: JSONObject): JSONObject {
-      try {
-        return postStaffPrivate(session,path,body,field = context)
-      } catch (e: StaffFieldFailure) { throw e }
-      catch (e: HubException) {
-        throw StaffFieldFailure(when(e.codeName) {
-          "STAFF_PRIVATE_NOT_APPROVED","STAFF_PRIVATE_SIGN_IN_REQUIRED" -> "FIELD_ACCESS_DENIED"
-          "DEVICE_REVOKED","ASSIGNED_CHART_DENIED" -> e.codeName
-          "ASSIGNED_IMPORT_CONFLICT" -> "FIELD_TARGET_CHANGED"
-          "INVALID_ASSIGNED_REQUEST" -> "FIELD_HUB_UPDATE_REQUIRED"
-          "RESPONSE_TOO_LARGE","ASSIGNED_IMPORT_TOO_LARGE","REQUEST_TOO_LARGE" -> "ASSIGNED_TOO_LARGE"
-          "INVALID_ASSIGNED_DRAWING" -> "FIELD_DRAWING_INVALID"
-          "ASSIGNED_IMPORT_UNCONFIRMED" -> "FIELD_IMPORT_UNCONFIRMED"
-          else -> "FIELD_REMOTE_UNAVAILABLE"
-        })
-      } catch (_: Exception) { throw StaffFieldFailure("FIELD_REMOTE_UNAVAILABLE") }
-    }
-    val resume = PairedHubProtocol.buildLocalResumeBody(profile,author).put("accountProof",author.accountProof)
-    val grant = PairedHubProtocol.validateLocalResumeResponse(
-      send(pending,StaffPrivateConnectionPolicy.RESUME,resume), profile,author)
-    val session = pending.copy(grant = JSONObject().put("authGrantId",grant.authGrantId).put("expiresAt",grant.expiresAt))
-    return { request ->
-      context.current()
-      fieldCheck(!PairedHubProtocol.isGrantExpired(grant.expiresAt), "FIELD_REMOTE_UNAVAILABLE")
-      fieldCheck(request.opt("scope") in setOf("assigned-charts-v1","assigned-preview-v1","assigned-import-v1"))
-      val body = JSONObject().put("contractVersion",1).put("realmId",profile.realmId).put("storeId",profile.storeId)
-        .put("deviceId",profile.deviceId).put("requestActorId",author.staffId).put("requestAuthGrantId",grant.authGrantId)
-        .put("syntheticDataOnly",true).put("realCustomerDataAllowed",false).put("request",request)
-      send(session,"/charts/v1/live",body)
-    }
-  }
 
   @Command
   fun staffField(invoke: Invoke) {
@@ -2752,8 +2030,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       val code = when (e) {
         is StaffFieldFailure -> e.code
         is AssignedChartVault.Failure -> e.code
-        is PersonalChartVault.Failure -> e.code
-        else -> if (e.message?.startsWith("HQ_") == true) workspaceError(e) else "FIELD_ACCESS_DENIED"
+        else -> "FIELD_ACCESS_DENIED"
       }
       invoke.reject(code,code)
     }
@@ -2770,8 +2047,8 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(JSObject().put("ok",true))
         return
       }
-      fieldCheck(action in setOf("open","inspect","vault","exchange","archive","transfer") && input.length() == when(action) {
-        "open" -> if (input.has("workspaceId")) 6 else 5
+      fieldCheck(action in setOf("open","inspect","vault","exchange","transfer") && input.length() == when(action) {
+        "open" -> 5
         "inspect" -> 2
         else -> 3
       })
@@ -2779,11 +2056,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       val owner = gate.acquire(sid,fieldBinding(),action == "open")
       if (action == "open") {
         try {
-          if (input.has("workspaceId")) {
-            val slot = work.attach(input.fieldText("workspaceId"),sid,owner.binding)
-            owner.member = slot
-            owner.detach = { work.detach(slot,sid) }
-          } else fieldCheck(!work.occupied(),"FIELD_BUSY")
+          fieldCheck(!work.occupied(),"FIELD_BUSY")
         } catch (e: Exception) { gate.close(owner=owner); throw e }
       }
       fieldActivity.runOnUiThread {
@@ -2794,7 +2067,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           val check: () -> Unit = {
             gate.check(owner)
             fieldCheck(fieldBinding() == owner.binding)
-            owner.member?.let { work.check(it); fieldCheck(it.fieldId == sid) }
           }
           check()
           val result = if (action == "open") {
@@ -2803,7 +2075,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
                 Settings.Global.getInt(activity.contentResolver,Settings.Global.BOOT_COUNT,-1)) },
               if (Build.VERSION.SDK_INT >= 26) "PBKDF2WithHmacSHA256" else "PBKDF2WithHmacSHA1",
               check) { body -> fieldPost(body,owner,check) }
-            val response = session.open(input,owner.member?.let { memberField(it,owner,check) })
+            val response = session.open(input)
             check()
             owner.session = session
             response
@@ -2812,7 +2084,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
             when(action) {
               "inspect" -> session.inspect()
               "exchange" -> session.exchange(input.getJSONObject("request"))
-              "archive" -> session.archive(input.getJSONObject("request"))
               "transfer" -> session.transfer(input.getJSONObject("request"))
               else -> session.document(input.getJSONObject("request"))
             }
@@ -2821,7 +2092,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           owner.session?.current() ?: throw StaffFieldFailure("FIELD_ACCESS_DENIED")
           invoke.resolve(JSObject.fromJSONObject(result))
         } catch (e: Exception) {
-          if (action == "open" || e !is AssignedChartVault.Failure && e !is PersonalChartVault.Failure &&
+          if (action == "open" || e !is AssignedChartVault.Failure &&
             (e as? StaffFieldFailure)?.code !in setOf("FIELD_STORE_UNAVAILABLE","FIELD_BUSY","ASSIGNED_TOO_LARGE",
               "FIELD_HUB_UPDATE_REQUIRED","FIELD_REMOTE_UNAVAILABLE","FIELD_SOURCE_CHANGED","FIELD_TARGET_CHANGED",
               "FIELD_TARGET_BOUND","FIELD_IMPORT_UNCONFIRMED","FIELD_EMPTY_CHART","FIELD_DRAWING_INVALID")) gate.close(owner = owner)
@@ -6322,37 +5593,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   private fun Throwable.asException(): Exception = this as? Exception ?: Exception(this)
 
 
-  private fun prepareStoreDeviceLeaseRelease(reason: String): PreparedSignedHubPost? = synchronized(authStateLock) {
-    val profile = runCatching { currentProfile() }.getOrNull() ?: return@synchronized null
-    val grant = runCatching { decryptGrant() }.getOrNull() ?: return@synchronized null
-    val authGrantId = grant.optString("authGrantId").takeIf { it.isNotBlank() } ?: return@synchronized null
-    if (PairedHubProtocol.isGrantExpired(grant.optString("expiresAt"))) return@synchronized null
-    val actorId = localAuthorization?.staffId ?: prefs.getString("actorId", null) ?: return@synchronized null
-    val body = JSONObject()
-      .put("contractVersion", 1)
-      .put("realmId", profile.realmId)
-      .put("storeId", profile.storeId)
-      .put("deviceId", profile.deviceId)
-      .put("requestActorId", actorId)
-      .put("requestAuthGrantId", authGrantId)
-      .put("syntheticDataOnly", true)
-      .put("realCustomerDataAllowed", false)
-      .put("reason", reason)
-    val nonce = UUID.randomUUID().toString()
-    val timestamp = Instant.now().toString()
-    val bodyHash = PairedHubProtocol.bodySha256(body)
-    val canonicalRequest = PairedHubProtocol.canonicalSignedRequest(profile.deviceId, profile.realmId, nonce, timestamp, "POST", StoreWorkEntitlementProtocol.LEASE_RELEASE_PATH, bodyHash)
-    val signed = PairedHubProtocol.buildSignedRequest(profile, StoreWorkEntitlementProtocol.LEASE_RELEASE_PATH, body, nonce, timestamp, signBase64Url(canonicalRequest))
-    PreparedSignedHubPost(currentOffer(), StoreWorkEntitlementProtocol.LEASE_RELEASE_PATH, PairedHubProtocol.signedEnvelope(signed, body), signed)
-  }
-
-  private fun scheduleStoreDeviceLeaseRelease(reason: String) {
-    if (BuildConfig.BC_LOCAL_ONLY) return
-    val prepared = prepareStoreDeviceLeaseRelease(reason) ?: return
-    dispatchNetworkAction(allowStoreNetworkSwitch = false, action = {
-      postJson(prepared.offer, prepared.path, prepared.envelope, prepared.signed)
-    }) { _ -> }
-  }
   private fun requestActorId(): String {
     ensureAuthenticationEntryAllowed()
     return localAuthorization?.staffId ?: requirePref("actorId")
@@ -6367,7 +5607,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       if (!prefs.edit().putLong("authGeneration", nextGeneration).putBoolean("mobileSocialObservationAllowed", false).commit()) {
         throw HubException("DEVICE_SECURITY_FAILED")
       }
-      mobileSocialGeneration = null
       invalidateLanApprovalAttemptLocally()
       pendingVoiceStartFence = null
       val connections = pendingAuthBoundConnections.toList()
@@ -6400,7 +5639,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     if (retired) {
       offlineAuthStore.endCentralSession()
       AppointmentWidgetProvider.clear(activity)
-      mobileSocialGeneration = null
     } else offlineAuthStore.clearCentralSession()
     localAuthorization = null
     clearAuthenticationState(preserveLastActor = true)
@@ -6509,23 +5747,14 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       return postStaffPrivate(privateSession, path, body, sendFence)
     }
     val (envelope, request) = signHubRequest(profile, path, body)
-    if (path == CentralLoginRequestPolicy.PATH) {
-      return try {
-        CentralLoginRequestPolicy.send(offer,
-          attempt = { selected -> postJson(selected, path, envelope, request, sendFence, centralAssertCurrent) },
-          canRediscover = ::canRediscoverAfter, rediscover = { rediscoverHub(profile) }, assertCurrent = { centralAssertCurrent?.invoke() })
-      } catch (_: CentralLoginRequestPolicy.ResponseUnconfirmed) {
-        // Status is already a separate signed read in the UI. Do not spend a
-        // second 20-second budget here or accept a status as a login proof.
-        throw HubException(if (body.optString("action") == "social") "HQ_CENTRAL_SOCIAL_TRANSPORT_FAILED" else "HQ_AUTH_RESPONSE_UNCONFIRMED")
-      }
-    }
     return try {
       postJson(offer, path, envelope, request, sendFence)
     } catch (error: Exception) {
-      if (path == StoreTrialProtocol.PATH || path == StorePlanGrantProtocol.PATH || path == StoreWorkEntitlementProtocol.PATH || !canRediscoverAfter(error)) throw error
-      val rediscovered = rediscoverHub(profile) ?: throw error
+      if (!canRediscoverAfter(error)) throw error
       val action = body.optJSONObject("request")?.optString("action")
+      // Standby may have committed on the PC. A deliberate retry uses the same requestId.
+      if (path == CustomerSignatureHandoffPolicy.PATH && action == "customer-standby") throw error
+      val rediscovered = rediscoverHub(profile) ?: throw error
       if (path == CustomerSignatureHandoffPolicy.PATH && action in setOf("status", "submit-intake", "customer-home", "customer-next")) {
         val current = currentProfile()
         check(current.deviceId == profile.deviceId && current.realmId == profile.realmId
@@ -7081,6 +6310,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     fieldOwner: StaffFieldGate.Attempt? = null,
   ): HubPostResult {
     if (BuildConfig.BC_LOCAL_ONLY && !allowsFieldVisitPairing(offer.realmId)) throw HubException("REALM_MISMATCH")
+    if (path in unsupportedStoreRoutes) throw HubException("PLATFORM_NOT_SUPPORTED")
     val centralLogin = path == CentralLoginRequestPolicy.PATH
     if (BuildConfig.BC_LOCAL_ONLY && (centralLogin || path == StaffPrivateConnectionPolicy.RELAY_SETTINGS))
       throw HubException("PLATFORM_NOT_SUPPORTED")
@@ -7106,7 +6336,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     connection.requestMethod = "POST"
     connection.connectTimeout = 5000
     connection.readTimeout = if (centralLogin) CentralLoginRequestPolicy.READ_TIMEOUT_MILLIS
-      else if (path == StoreTrialProtocol.PATH || path == StorePlanGrantProtocol.PATH || path == StoreWorkEntitlementProtocol.PATH) 30_000 else 8000
+      else 8000
     connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
     connection.setRequestProperty("Accept", "application/json")
     signed?.let { connection.setRequestProperty("X-Body-Conditioner-Signed", "v1") }
@@ -7891,6 +7121,13 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     return JSObject()
       .put("platform", "android")
       .put("customerHandoffActive", customerHandoffActive)
+      .apply {
+        if (BuildConfig.BC_LOCAL_ONLY) {
+          // Advisory only. Access checks always query the current device state.
+          val secure = runCatching { (activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure }.getOrNull()
+          put("staffDeviceSecure", secure ?: JSONObject.NULL)
+        }
+      }
       .put("staffFieldHome", staffFieldHome(customerHandoffActive) {
         customerHandoff.policy.requireCustomerHome(customerSignatureBinding())
       })
@@ -8092,7 +7329,6 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     ensureAuthenticationEntryAllowed()
     if (shouldUseStaffPrivate()) return obtainStaffPrivateSession().grant
     if (prefs.getBoolean("centralSessionActive", false) && localAuthorization == null) throw HubException("HQ_AUTH_LOGIN_REQUIRED")
-    flushPendingCentralLogouts()
     val cached = runCatching { decryptGrant() }.getOrNull()
     if (cached != null && !PairedHubProtocol.isGrantExpired(cached.optString("expiresAt"))
       && !offlineAuthStore.hasPendingAccountAuthorizations(currentProfile())) {

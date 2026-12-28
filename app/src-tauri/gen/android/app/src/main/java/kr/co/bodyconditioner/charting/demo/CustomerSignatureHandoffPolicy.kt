@@ -17,6 +17,47 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
   @Synchronized fun customerOnly(): Boolean = persistence.read()?.let { JSONObject(it).optBoolean("customerOnly") } == true
   @Synchronized fun customerHome(): Boolean = customerOnly() && persistence.read()?.let { JSONObject(it).optBoolean("home") } == true
 
+  // Process-local ownership only. A pending PC call must never reopen a staff
+  // screen, create a document or replace another owner's handoff.
+  class Standby(val binding: Binding, val requestId: String)
+  private var pendingStandby: Standby? = null
+  private var standbyRevision = 0L
+  @Synchronized fun standbyRevision(): Long = standbyRevision
+
+  @Synchronized fun reserveStandby(binding: Binding, request: JSONObject): Standby {
+    require(validateMobileRequest(request) == "customer-standby") { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
+    requireStaffEntry()
+    check(pendingStandby == null) { "CUSTOMER_SIGNATURE_HANDOFF_ACTIVE" }
+    return Standby(binding, request.getString("requestId")).also { pendingStandby = it }
+  }
+
+  @Synchronized fun cancelStandby(attempt: Standby) {
+    if (pendingStandby === attempt) pendingStandby = null
+  }
+
+  @Synchronized fun requireStandby(attempt: Standby, binding: Binding) {
+    check(pendingStandby === attempt && binding == attempt.binding) { "CUSTOMER_SIGNATURE_HANDOFF_CHANGED" }
+    requireStaffEntry()
+  }
+
+  @Synchronized fun acceptStandby(attempt: Standby, binding: Binding, response: JSONObject): JSONObject {
+    requireStandby(attempt, binding)
+    val data = validateEnvelope(binding, response)
+    require(response.keys().asSequence().all { it in standbyEnvelope } &&
+      (!response.has("devicePresentationSupported") || response.opt("devicePresentationSupported") == true) &&
+      response.opt("contractVersion") == 1 && response.opt("realmId") == binding.realmId &&
+      response.opt("storeId") == binding.storeId && response.opt("deviceId") == binding.deviceId &&
+      data.keys().asSequence().toSet() == setOf("requestId", "customerHome", "customerOnly", "handoff", "state") &&
+      data.opt("requestId") == attempt.requestId && data.opt("customerHome") == true && data.opt("customerOnly") == true &&
+      data.isNull("handoff") && data.opt("state") == "standby") { "INVALID_CUSTOMER_SIGNATURE_RESPONSE" }
+    // Only the durable customer boundary survives a lost JS reply or process death.
+    pendingStandby = null
+    standbyRevision++
+    save(binding, null, true)
+    requireCustomerHome(binding)
+    return JSONObject(data.toString()).put("customerHandoffActive", true)
+  }
+
   private fun save(binding: Binding, id: String?, terminal: Boolean) {
     check(persistence.commit(JSONObject().put("version", 1).put("binding", binding.json())
       .put("id", id ?: JSONObject.NULL).put("customerOnly", terminal).put("home", terminal && id == null).toString())) {
@@ -117,6 +158,7 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
   @Synchronized fun begin(binding: Binding, id: String) {
     require(validId(id)) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
     requireBinding(binding)
+    check(pendingStandby == null) { "CUSTOMER_SIGNATURE_HANDOFF_ACTIVE" }
     check(persistence.commit(JSONObject().put("version", 1).put("binding", binding.json()).put("id", id).toString())) {
       "CUSTOMER_SIGNATURE_HANDOFF_STORAGE_FAILED"
     }
@@ -178,7 +220,11 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
   }
 
   /** Must only run after the pinned TLS exchange and the current native binding check. */
-  @Synchronized fun acceptVerifiedStatus(binding: Binding, response: JSONObject, requestedId: String? = null): JSONObject {
+  @Synchronized fun acceptVerifiedStatus(binding: Binding, response: JSONObject, requestedId: String? = null,
+    observedStandbyRevision: Long = standbyRevision): JSONObject {
+    // Staff status and customer home both poll without an id. Never adopt a
+    // document from a poll that started before this customer-only transition.
+    check(observedStandbyRevision == standbyRevision) { "CUSTOMER_SIGNATURE_HANDOFF_CHANGED" }
     val currentId = activeId(binding)
     check(currentId == requestedId) { "CUSTOMER_SIGNATURE_HANDOFF_CHANGED" }
     val data = validateEnvelope(binding, response)
@@ -216,12 +262,16 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
   companion object {
     const val PATH = "/customer-signatures/v1/exchange"
     const val MAX_REQUEST_BYTES = 1024 * 1024
+    private val standbyId = Regex("(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+    private val standbyEnvelope = setOf("ok", "contractVersion", "realmId", "storeId", "deviceId", "devicePresentationSupported", "data")
     fun validId(value: String) = value.isNotBlank() && value == value.trim() && value.length <= 256
     fun validateMobileRequest(request: JSONObject): String {
       require(request.toString().toByteArray(Charsets.UTF_8).size <= MAX_REQUEST_BYTES) { "CUSTOMER_SIGNATURE_REQUEST_TOO_LARGE" }
       val action = request.optString("action")
       val keys = request.keys().asSequence().toSet()
       when (action) {
+        "customer-standby" -> require(keys == setOf("action", "requestId") && request.opt("action") == action &&
+          standbyId.matches(request.opt("requestId") as? String ?: "")) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
         "terminal-request" -> {
           require(keys==setOf("action","requestId","operation","payload") && validId(request.optString("requestId"))) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
           val operation=request.optString("operation")

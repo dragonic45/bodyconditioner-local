@@ -12,11 +12,12 @@ val tauriProperties = Properties().apply {
         propFile.inputStream().use { load(it) }
     }
 }
-// A release-profile upgrade for the previously installed staff-phone ID.
-// The package is signed and its installed signer is verified separately.
+// This source tree ships only the isolated LAN application.
+// Reject overrides and missing settings before any Android variant is built.
 val staffPrivateInPlace = providers.gradleProperty("bcStaffPrivateInPlace").orNull == "true"
 val fieldVisitDevelopment = providers.gradleProperty("bcFieldVisitDevelopment").orNull == "true"
 val localOnly = providers.gradleProperty("bcLocalOnly").orNull?.toBooleanStrict() ?: false
+require(localOnly) { "The local distribution requires bcLocalOnly=true" }
 require(!localOnly || (!staffPrivateInPlace && !fieldVisitDevelopment)) {
     "Local LAN builds must use a separate application ID"
 }
@@ -40,7 +41,7 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".local.debug"
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             isDebuggable = true
             isJniDebuggable = true

@@ -1,0 +1,53 @@
+/* Keep the work area in its own grid row, including with bottom navigation. */
+.staff-app.staff-app-v2.touch-navigation.has-customer-standby {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.touch-navigation.has-customer-standby > .staff-quick-nav { grid-row: 1 / -1; }
+.staff-app.staff-app-v2.touch-navigation.has-customer-standby > .staff-main {
+  grid-row: 2;
+  height: auto;
+}
+.customer-standby-entry {
+  grid-column: -2 / -1;
+  grid-row: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #eef6ff;
+  border-bottom: 1px solid #cbdcef;
+  color: #304e70;
+}
+.staff-app.has-customer-standby .customer-standby-entry button {
+  flex: none;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: white;
+  background: #1359bd;
+  border: 1px solid #104fa9;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: normal;
+}
+.staff-app.has-customer-standby .customer-standby-entry button:focus-visible { outline: 3px solid #102e51; outline-offset: 3px; }
+.staff-app.has-customer-standby .customer-standby-entry button:disabled { color: #415976; background: #dfe9f5; border-color: #bfcfe3; cursor: default; }
+.customer-standby-entry div { min-width: 0; max-height: max(68px, 18dvh); overflow: auto; }
+.customer-standby-entry p { margin: 0; font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.customer-standby-entry [role="alert"] { color: #922616; font-weight: 600; }
+@media (max-width: 599px) {
+  .staff-app.staff-app-v2.touch-navigation.has-customer-standby:not(:has(.dn-writing)) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .touch-navigation.has-customer-standby > .staff-quick-nav { grid-row: 3; }
+  .customer-standby-entry { flex-direction: column; align-items: stretch; padding: 7px 12px; gap: 4px; }
+  .customer-standby-entry p { text-align: center; font-size: 13px; }
+}
+@media print {
+  .customer-standby-entry { display: none; }
+}

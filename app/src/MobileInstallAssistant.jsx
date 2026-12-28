@@ -1,3 +1,4 @@
+import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
 import { useEffect, useRef, useState } from "react";
 import {
   getInstallPortalTargetLabel,
@@ -18,6 +19,9 @@ function readableExpiry(value) {
   if (Number.isNaN(date.getTime())) return "10분 후 자동 종료";
   return `${date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}까지`;
 }
+
+const showUsbRecovery = !LOCAL_DISTRIBUTION ||
+  (typeof __BC_HAS_LOCAL_USB__ !== "undefined" && __BC_HAS_LOCAL_USB__);
 
 export const MobileInstallAssistant = PUBLIC_DISTRIBUTION ? () => null : MobileInstallAssistantContent;
 
@@ -212,7 +216,14 @@ function MobileInstallAssistantContent({ role = "therapist", lockedDesktopRecove
           </div>}
         </section>
 
-        {manager && <details className="usb-recovery">
+        {manager && !showUsbRecovery && <details className="usb-recovery">
+          <summary>QR을 읽을 수 없을 때</summary>
+          <div className="usb-recovery-body">
+            <p>PC에서 설치 ZIP의 압축을 풀고 Android 폴더의 APK 파일을 기기에 옮겨 여세요. 홈페이지의 ‘차팅프로그램’에서 기기로 직접 내려받아도 됩니다.</p>
+            <p>기존 앱은 삭제하지 마세요. 설치 후 같은 매장 Wi-Fi에서 PC 연결 상태를 확인하세요.</p>
+          </div>
+        </details>}
+        {manager && showUsbRecovery && <details className="usb-recovery">
           <summary>USB 복구 설치 (QR이 안 될 때)</summary>
           <div className="usb-recovery-body">
             <ol><li>기기의 입력을 저장하고 USB 케이블로 PC에 연결합니다.</li><li>최초 한 번 휴대폰에서 USB 디버깅 연결을 승인합니다.</li><li>기기 확인 → 기기 선택 → 설치를 누릅니다.</li></ol>
@@ -225,7 +236,7 @@ function MobileInstallAssistantContent({ role = "therapist", lockedDesktopRecove
           </div>
         </details>}
       </> : <>
-        {environment === 'android' && <section aria-label="선택된 시험 업데이트">
+        {!LOCAL_DISTRIBUTION && environment === 'android' && <section aria-label="선택된 시험 업데이트">
           <strong>매장관리자가 선택한 시험 업데이트</strong>
           <p>선택된 등록 기기에서만 안내합니다. 입력을 저장하고 진행 중인 전송이 끝난 뒤 확인하세요. 저장된 미전송 기록은 유지하며, 설치는 휴대폰에서 직접 승인합니다.</p>
           <AndroidTrialInstallResult view={androidTrialInstallation} disabled={busy} />

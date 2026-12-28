@@ -34,8 +34,8 @@ test("Android 로컬판은 명시적 별도 설치이며 밀도 변경만 기존
 test("본사·개인 로그인과 외부 연동 명령은 인자나 통신 처리 전에 거부한다", () => {
   for (const name of [
     "hubEmailLogin", "hubSocialLogin", "hubStaffPrivate", "mobileWorkspace", "openFieldVisitMap",
-    "closeRequestExchange", "storeTrialExchange", "storePlanExchange", "storeWorkEntitlementExchange",
-    "storeWorkEntitlementStatus", "storeDeviceUsageStatus", "storeDeviceLeaseRenew", "storeDeviceLeaseRelease",
+    "closeRequestExchange", "storeTrialExchange", "storePlanExchange",
+    "storeDeviceUsageStatus", "storeDeviceLeaseRenew", "storeDeviceLeaseRelease",
   ]) {
     assert.match(command(name), /\{\s*if \(BuildConfig\.BC_LOCAL_ONLY\) return invoke\.reject\(/, name);
   }
@@ -44,6 +44,22 @@ test("본사·개인 로그인과 외부 연동 명령은 인자나 통신 처�
   assert.match(plugin, /fun staffPrivateRoute[^{]+\{\s*if \(BuildConfig\.BC_LOCAL_ONLY\) return null/);
   assert.match(plugin, /fun postStaffPrivate[^{]+\{\s*if \(BuildConfig\.BC_LOCAL_ONLY\) throw HubException/);
   assert.match(plugin, /if \(BuildConfig\.BC_LOCAL_ONLY && \(centralLogin \|\| path == StaffPrivateConnectionPolicy\.RELAY_SETTINGS\)\)/);
+});
+
+test("로컬 저장은 직원의 기기 권한을 확인하고 본사·PC 요청을 만들지 않는다", () => {
+  for (const [commandName, statusOnly] of [["storeWorkEntitlementExchange", false], ["storeWorkEntitlementStatus", true]]) {
+    assert.ok(command(commandName).split("{", 2)[1].trimStart()
+      .startsWith("if (BuildConfig.BC_LOCAL_ONLY) return localStoreWork(invoke, statusOnly = " + statusOnly + ")"));
+  }
+  const body = plugin.slice(plugin.indexOf("  private fun localStoreWork("), plugin.indexOf("  fun storeWorkEntitlementExchange("));
+  for (const part of ["LocalStoreWorkProtocol.validate(", "synchronized(authStateLock)",
+    "ensureAuthenticationEntryAllowed(readOnly = true)", "localAuthorization ?: throw", "LocalStoreWorkProtocol.requireStaff(",
+    "LocalLanPolicy.fieldPackage(", "lanDirectoryVerificationPending", "centralSessionActive", "pcCurrentSessionRevision",
+    "offlineAuthStore.currentBenefitAuthorityVerified(", "LocalStoreWorkProtocol.requireOnlineGrant(", "decryptGrant()",
+    "manager.isDeviceLocked", "staffFieldGate.occupied()", "shopPresence.requireVisible()",
+    "LocalStoreWorkProtocol.reply(expected, currentBenefitBinding())"]) assert.ok(body.includes(part), part);
+  assert.doesNotMatch(body + android("LocalStoreWorkProtocol"),
+    /runNetworkCommand|signedPost|activeRequestGrant\(|openConnection\(|prefs\.edit\(|\/store-work-entitlement\//);
 });
 
 test("기기 등록과 PIN은 분리하고 매장 Wi-Fi에서만 서버 인증과 준비 요청을 보낸다", () => {

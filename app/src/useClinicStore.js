@@ -1,3 +1,4 @@
+import { useConnectedServices } from "./connected/useConnectedServices.js";
 import { listServiceFeedbackSurveys as listLocalServiceFeedback, readServiceFeedbackSurvey as readLocalServiceFeedback, saveServiceFeedbackSurvey as saveLocalServiceFeedback, readServiceFeedbackDraft as readLocalFeedbackDraft, saveServiceFeedbackDraft as saveLocalFeedbackDraft, clearServiceFeedbackDraft as clearLocalFeedbackDraft, assertServiceFeedbackCurrent } from './storage/serviceFeedbackSurveyDb.js';
 import { listCustomerVisitGroups as listStoredCustomerVisitGroups, writeCustomerVisitGroup as writeStoredCustomerVisitGroup } from './storage/customerVisitGroupDb.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,11 +10,6 @@ import { loadCashLedger, saveCashLedgerEntry } from './storage/cashLedgerDb.js';
 import { loadCustomerSettlement, loadCustomerSettlementCharges, saveCustomerSettlementEntry } from './storage/customerSettlementDb.js';
 import { saveCustomerLedgerEvent } from './storage/customerLedgerDb.js';
 import { isZeroManagementRecord } from './domain/customerLedger.js';
-import { loadTossReceiptInbox, receiveTossReceiptInbox, postTossReceipt } from './storage/tossReceiptInboxDb.js';
-import { loadTossLiveComparison, receiveTossLiveComparison } from './storage/tossLiveComparisonDb.js';
-import { loadTossLiveHistory, receiveTossLiveHistory } from './storage/tossLiveHistoryDb.js';
-import { loadTossLiveReceiptLinks, postTossLiveReceipt } from './storage/tossLiveReceiptPosting.js';
-import { prepareTossLiveComparisonReadContext } from './storage/tossLiveComparisonContext.js';
 import { normalizePcSessionHours } from "./domain/centralSessionPolicy.js";
 import { getStaffWorkRole } from "./domain/masterStoreAccess.js";
 import { BENEFIT_USAGE_WARNING_POLICY } from "./domain/benefitUsagePolicy.js";
@@ -27,7 +23,6 @@ import { loadChartNotebook, saveChartNotebook } from "./storage/chartNotebook.js
 import { assertOfflineRecord, checkpointOfflineChart, mayReadOfflineCharts, offlineDenied, readOfflineCharts } from "./offlineStaffCharts.js";
 import { needsOfflineStaffCharts } from "./localOperationUi.js";
 import { getWorkWindowContext, withDesktopWorkspaceLock } from './desktopWorkWindow.js';
-import { previewCashSummary, sendCashSummary, readHeadquartersCashSummaries as readCentralCashSummaries } from './storage/cashSummaryDb.js';
 import { observeOpenedClinicDatabaseVersion } from './useDesktopWorkWindow.js';
 import { publishWorkspaceChange, subscribeWorkspaceChanges } from './storage/workspaceChanges.js';
 import { createStorageEditQueue } from './storage/storageEditQueue.js';
@@ -56,37 +51,19 @@ import { cloudDeviceClient } from "./cloud/cloudDeviceClient.js";
 import { pairedHubClient } from "./native/pairedHubClient.js";
 import { createBenefitNativeExchange, createBenefitNativeQueue, benefitBindingFromStatus } from "./native/benefitNativeClient.js";
 import { createStoreWorkEntitlementNativeExchange, createStoreWorkEntitlementStatusNativeExchange } from "./native/storeWorkEntitlementNativeClient.js";
-import { createStorePaymentMethodRegistrationAdapter, createStoreSubscriptionNativeExchange } from "./native/storeSubscriptionNativeClient.js";
-import { STORE_HARD_FEATURES, assertStoreBusinessHardEntitlement, buildStoreBusinessHardEntitlementView } from "./domain/storeBusinessHardEntitlement.js";
 import { createBenefitWorkspace } from "./storage/benefitWorkspace.js";
 import { exchangeBundlePurchase as writeBundleExchange } from "./storage/bundleExchangeDb.js";
-import { loadBusinessWorkspace as readBusinessWorkspace, saveBusinessDraft as writeBusinessDraft, queueBusinessReport, syncBusinessWorkspace as exchangeBusiness, syncHeadquartersDailyCloses as receiveHeadquartersDailyCloses, syncStoreDailyCloses as exchangeStoreDailyCloses, fetchBusinessResearch as readBusinessResearch, needsBusinessAutomationConnection, runBusinessAutomation } from "./storage/businessOperationsDb.js";
-import { loadDocumentsWorkspace, readDocuments, receivePublishedNotices, queueDocumentRequest, settleDocumentRequest } from "./storage/headquartersDocumentsDb.js";
-import { receiveScheduledNotices, loadScheduledNoticeCopies } from "./storage/scheduledNoticesDb.js";
-import { directoryId } from "./domain/headquartersDirectory.js";
-import { requireBusinessBinding } from "./domain/headquartersBusinessScope.js";
+import {
+  syncStoreDailyCloses as exchangeStoreDailyCloses, needsBusinessAutomationConnection,
+  runBusinessAutomation,
+} from "./storage/businessOperationsDb.js";
 import { businessVerificationDisplay } from "./domain/businessVerificationDisplay.js";
-import { manageWebsiteAdministration } from './storage/headquartersDirectoryDb.js';
-import { manageStoreBusinessVerification } from './storage/headquartersDirectoryDb.js';
-import { loadSupportWorkspace, saveSupportDraft, readSupport, queueSupportRequest, settleSupportRequest } from "./storage/headquartersSupportDb.js";
-import { loadReleaseRegistrations, loadReleaseVerificationCandidates, prepareReleaseRegistration, stageReleaseRegistrationProof, verifyReleaseRegistration, settleReleaseRegistration } from "./storage/headquartersReleaseRegistrationDb.js";
-import { loadUpdateReviewWorkspace, readUpdateReview, queueUpdateReviewRequest, settleUpdateReviewRequest } from "./storage/headquartersUpdateReviewDb.js";
-import { loadReleaseTransferWorkspace, readReleaseTransfer, queueReleaseTransferJob, rememberReleaseTransferJob, queueReleaseTransferFileVerification, rememberReleaseTransferFileVerification } from "./storage/headquartersReleaseTransferDb.js";
-import { loadCloseRedeliveries, readCloseRedelivery, prepareCloseRedelivery, settleCloseRedelivery } from "./storage/headquartersCloseRedeliveryDb.js";
-import { loadCommunicationsWorkspace, saveCommunicationDraft, reviewCommunicationDraft, prepareCommunicationBatch, settleCommunicationTarget, refreshCommunicationReceipts, refreshCommunicationSchedule, cancelCommunicationSchedule } from "./storage/headquartersCommunicationsDb.js";
-import { loadDirectoryWorkspace as readDirectoryWorkspace, openStoreAiCredits, readDirectoryPage, queueDirectoryChange, settleDirectoryChange, authenticateDirectory, manageDirectoryPassword, manageDirectorRecoveryEmail, prepareDirectoryPc, issueDirectoryPcEnrollment, prepareDirectorySource, reviewDirectoryAuthority, enrollDirectoryStaff, manageSocialSignupRequests } from "./storage/headquartersDirectoryDb.js";
 import { createBusinessNativeExchange } from "./native/businessNativeClient.js";
-import { exchangeTossConnection } from "./storage/tossConnectionWorkspace.js";
-import { createReleaseVerificationBusinessClient } from "./native/releaseVerificationBusinessClient.js";
-import { createReleaseTransferBusinessClient } from "./native/releaseTransferBusinessClient.js";
 import { defaultPaperPolicyView } from "./domain/customerPaper.js";
 import { validatePaperPolicyView } from "./domain/customerPaperPolicy.js";
 import { loadCustomerRetentionLinkWorkspace as loadStoredCustomerRetentionLinks,
   saveCustomerRetentionLink as saveStoredCustomerRetentionLink,
   reconcileCustomerRetentionLinks as reconcileStoredCustomerRetentionLinks } from "./storage/customerRetentionLinkDb.js";
-import { loadCustomerHeadquartersRequestWorkspace as loadStoredCustomerHeadquartersRequestWorkspace,
-  saveCustomerHeadquartersRequestDraft as saveStoredCustomerHeadquartersRequestDraft } from "./storage/customerHeadquartersRequestDb.js";
-import { validateEmployeeDocumentInput, validateEmployeeDocumentResult } from "./domain/employeeDocuments.js";
 import { prepareBusinessSession } from "./storage/businessSession.js";
 import { loadDailyClose as readDailyClose, confirmDailyClose as writeDailyClose, requestDailyCloseCorrection as writeDailyCloseRequest, reconcileDailyCloseCustody,
   prepareDailyCloseDeliveryReview, applyDailyCloseDeliveryReview } from "./storage/dailyCloseDb.js";
@@ -129,18 +106,13 @@ import { hasPendingEmployeeDailyCloseCleanup as hasPendingDailyCloseCleanup, loa
 import { hasPendingEmployeeMonthlyCleanup as hasPendingMonthlyCleanup, loadEmployeeMonthlyReportCleanup as loadMonthlyCleanup, prepareEmployeeMonthlyReportCleanup as prepareMonthlyCleanup, executeEmployeeMonthlyReportCleanup as executeMonthlyCleanup, confirmEmployeeMonthlyReportCleanup as confirmMonthlyCleanup } from "./storage/employeeMonthlyReportCleanupDb.js";
 import { loadEmployeeMonthlyCopiesCleanup as loadMonthlyCopiesCleanup, prepareEmployeeMonthlyCopiesCleanup as prepareMonthlyCopiesCleanup, executeEmployeeMonthlyCopiesCleanup as executeMonthlyCopiesCleanup, confirmEmployeeMonthlyCopiesCleanup as confirmMonthlyCopiesCleanup } from "./storage/employeeMonthlyCopiesCleanupDb.js";
 import {loadEmployeeDailyLocalCleanup as loadDailyLocalCleanup,prepareEmployeeDailyLocalCleanup as prepareDailyLocalCleanup,executeEmployeeDailyLocalCleanup as executeDailyLocalCleanup,confirmEmployeeDailyLocalCleanup as confirmDailyLocalCleanup,hasPendingEmployeeDailyLocalCleanup as hasPendingDailyLocalCleanup} from "./storage/employeeDailyLocalCleanupDb.js";
-import { receiveFinancialCleanupProof, reflectFinancialCopiesOnConnection } from "./storage/financialCopiesCleanupDb.js";
 import { loadEmployeeActivityCleanup as loadActivityCleanup, prepareEmployeeActivityCleanup as prepareActivityCleanup, executeEmployeeActivityCleanup as executeActivityCleanup, confirmEmployeeActivityCleanup as confirmActivityCleanup } from "./storage/employeeActivityCleanupDb.js";
 import { hasPendingEmployeeBusinessReadCleanup as hasPendingBusinessReadCleanup, loadEmployeeBusinessReadCleanup as loadBusinessReadCleanup, prepareEmployeeBusinessReadCleanup as prepareBusinessReadCleanup, executeEmployeeBusinessReadCleanup as executeBusinessReadCleanup, confirmEmployeeBusinessReadCleanup as confirmBusinessReadCleanup } from "./storage/employeeBusinessReadCleanupDb.js";
 import { loadEmployeeAccountCleanup as loadAccountCleanup, prepareEmployeeAccountCleanup as prepareAccountCleanup, executeEmployeeAccountCleanup as executeAccountCleanup, confirmEmployeeAccountCleanup as confirmAccountCleanup } from "./storage/employeeAccountCleanupDb.js";
 import { loadEmployeeAccountCopies as loadAccountCopies, prepareEmployeeAccountCopies as prepareAccountCopies, executeEmployeeAccountCopies as executeAccountCopies, confirmEmployeeAccountCopies as confirmAccountCopies } from "./storage/employeeAccountCopyDb.js";
 import { loadCloseRequests as readCloseRequests, syncCloseRequests as exchangeCloseRequests } from "./storage/closeRequestDb.js";
 import { createCloseRequestNativeExchange } from "./native/closeRequestNativeClient.js";
-import { createStoreUsageNativeExchange } from "./native/storeUsageNativeClient.js";
-import { STORE_ANALYSIS_LEVELS, buildStoreSalesAnalysisView } from "./domain/storeAnalysisEntitlement.js";
-import { prepareStoreCatalogShare, confirmStoreCatalogShare, syncStoreCatalogShares, receiveStoreCatalog } from "./storage/storeCatalogShareDb.js";
-import { listStoreCatalogCopies, requestStoreCatalogCopy, previewStoreCatalogRestore, applyStoreCatalogRestore } from "./storage/storeCatalogRestoreDb.js";
-import { decideProgramPolicy } from "./storage/clinicDb.js";
+import { buildStoreSalesAnalysisView } from "./domain/storeAnalysisEntitlement.js";
 import { publishAppointmentWidget, consumeAppointmentWidgetNavigation } from "./native/appointmentWidget.js";
 import { shopPrivacy } from './shopPrivacy.js';
 import { createAppointmentNativeExchange } from "./native/appointmentNativeClient.js";
@@ -224,17 +196,6 @@ import {
   upsertReturnCheckIn as upsertStoredReturnCheckIn,
 } from "./storage/returnCyclesBenefitsDb.js";
 import {
-  getMarketInsightAlertHistory as getStoredMarketInsightAlertHistory,
-  getMarketInsightCodexReference as getStoredMarketInsightCodexReference,
-  getMarketInsightEvidenceLink as getStoredMarketInsightEvidenceLink,
-  importMarketInsightPackage as importStoredMarketInsightPackage,
-  loadMarketInsightCenter as loadStoredMarketInsightCenter,
-  previewMarketInsightImport as previewStoredMarketInsightImport,
-  refreshMarketInsightSchedule as refreshStoredMarketInsightSchedule,
-  setMarketInsightAlertDecision as setStoredMarketInsightAlertDecision,
-  updateMarketInsightReportLink as updateStoredMarketInsightReportLink,
-} from "./storage/marketInsightsDb.js";
-import {
   configureCloudSyntheticHub as configureStoredCloudSyntheticHub,
   configureSyntheticLocalHub as configureStoredSyntheticLocalHub,
   configurePairedSyntheticHub as configureStoredPairedSyntheticHub,
@@ -282,7 +243,9 @@ function pairedWorkspaceActorId(status) {
 function assertPairedCentralManagement(status, actor = null) {
   const actorMatches = actor == null || pairedActorMatchesStatus(actor, status);
   if (!isPairedSessionAuthorized(status) || !actorMatches || isPairedLocalAuthorizationSource(actor?.authorizationSource)) {
-    throw Object.assign(new Error("직원·역할·PIN 관리는 PC 중앙 로그인에서만 가능합니다."), {
+    throw Object.assign(new Error(LOCAL_DISTRIBUTION
+      ? "직원·역할·PIN을 관리하려면 매장 PC에서 원장 PIN으로 로그인해 주세요."
+      : "직원·역할·PIN 관리는 PC 중앙 로그인에서만 가능합니다."), {
       code: "ONLINE_AUTH_REQUIRED",
     });
   }
@@ -384,6 +347,10 @@ const initialSnapshot = {
     capturedAt: null,
   }),
 };
+
+// This choice is fixed for the entire build. Never vary hook order with
+// connectivity, login state or a setting. Local sessions have no remote API.
+const useEditionServices = LOCAL_DISTRIBUTION ? () => null : useConnectedServices;
 
 export function useClinicStore() {
   const workWindow = getWorkWindowContext();
@@ -1261,7 +1228,7 @@ export function useClinicStore() {
   const openPublicArchive = useCallback(async (serialized, password, actor) => {
     const context = appointmentContext(actor), db = dbRef.current;
     if (workWindow.secondary || !canImportPublicClinic(APP_EDITION, pairedHubRef.current)) {
-      throw new Error("구독판 매장 PC의 기본 창에서 가져와 주세요.");
+      throw new Error("매장 PC의 기본 창에서 가져와 주세요.");
     }
     context.assertCurrent();
     const archive = await inspectClinicArchive(serialized, password, APP_EDITION);
@@ -1628,63 +1595,6 @@ export function useClinicStore() {
   const readEmployeeDataResults = useCallback(async (input, actor) => {
     const { context, exchange } = await businessSession(actor); return fetchEmployeeDataResults(input, context, exchange);
   }, [businessSession]);
-  const loadBusinessWorkspace = useCallback((month, actor, { section = "consulting", assertReadCurrent = null } = {}) => withBusinessForeground(async () => {
-    const needsAnalysis = ["consulting", "sources"].includes(section);
-    const session = await businessSession(actor, { readOnly: true, assertReadCurrent });
-    session.context.assertCurrent();
-    let reportProjection = APP_EDITION === "store" ? "none" : "detailed";
-    let entitlementView = null;
-    let hardEntitlement = null;
-    if (APP_EDITION !== "store") {
-      hardEntitlement = buildStoreBusinessHardEntitlementView({ actor, localOperation: true });
-    } else if (needsAnalysis) {
-      try {
-        entitlementView = await readStoreHardEntitlementView(session.context, { issueIfUnavailable: true });
-        try {
-          const detailed = buildStoreSalesAnalysisView({
-            actor,
-            entitlementView,
-            scope: { localStoreId: session.context.actor?.storeId ?? null, realmId: session.context.realmId ?? null },
-            request: { level: STORE_ANALYSIS_LEVELS.DETAILED, unit: "month", anchor: `${month}-01`, now: `${month}-01` },
-            data: {},
-          });
-          reportProjection = detailed.authorization.grantedLevel === STORE_ANALYSIS_LEVELS.DETAILED ? "detailed" : "basic";
-        } catch {
-          try {
-            buildStoreSalesAnalysisView({
-              actor,
-              entitlementView,
-              scope: { localStoreId: session.context.actor?.storeId ?? null, realmId: session.context.realmId ?? null },
-              request: { level: STORE_ANALYSIS_LEVELS.BASIC, unit: "month", anchor: `${month}-01`, now: `${month}-01` },
-              data: {},
-            });
-            reportProjection = "basic";
-          } catch { reportProjection = "none"; }
-        }
-        hardEntitlement = buildStoreBusinessHardEntitlementView({
-          actor,
-          entitlementView,
-          scope: { localStoreId: session.context.actor?.storeId ?? null, realmId: session.context.realmId ?? null },
-        });
-      } catch (error) {
-        session.context.assertCurrent();
-        hardEntitlement = { available: false, authorization: null, errorCode: error.code ?? "HQ_STORE_HARD_ENTITLEMENT_UNAVAILABLE",
-          message: error.message || "목표·주변 시장 기능의 이용권을 확인하지 못했습니다." };
-      }
-    }
-    session.context.assertCurrent();
-    const result = await readBusinessWorkspace(dbRef.current, month, { ...session.context, businessReportProjection: reportProjection, businessSection: section });
-    session.context.assertCurrent();
-    if (session.status.central) result.connection = { ...result.connection, central: true,
-      ...(session.status.configured ? { stores: session.status.stores, storeIds: session.status.storeIds }
-        : { status: "waiting", code: session.status.code, storeIds: [], stores: [] }) };
-    result.hardEntitlement = hardEntitlement ?? buildStoreBusinessHardEntitlementView({ actor, localOperation: APP_EDITION !== "store" });
-    return result;
-  }), [businessSession, readStoreHardEntitlementView, withBusinessForeground]);
-  const loadHeadquartersDirectory = useCallback((actor, options) => withBusinessForeground(() =>
-    readDirectoryWorkspace(dbRef.current, bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), options)), [bundleContext, withBusinessForeground]);
-  const openStoreAiCreditWorkspace = useCallback(actor => withBusinessForeground(() =>
-    openStoreAiCredits(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current))), [bundleContext, withBusinessForeground]);
   const readCustomerPaperPolicy = useCallback(async (actor, cached = false) => {
     const context = bundleContext(actor); context.assertCurrent();
     if (APP_EDITION !== "store" || actor?.authenticated !== true || !["director", "therapist"].includes(getStaffWorkRole(actor))
@@ -1702,343 +1612,7 @@ export function useClinicStore() {
     const result = await createBusinessNativeExchange(() => pairedHubRef.current)({ action: "customer.paper.policy", storeId: actor.storeId, mode: cached ? "cached" : "refresh" });
     context.assertCurrent(); return validatePaperPolicyView(result);
   }, [bundleContext]);
-  const loadHeadquartersDocuments = useCallback(actor => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor, { readOnly: true }); return loadDocumentsWorkspace(dbRef.current, context);
-  }), [businessSession, withBusinessForeground]);
-  const scheduledNoticeContext = useCallback(async (actor, assertCurrent = () => {}) => {
-    const hub = pairedHubRef.current;
-    if (APP_EDITION !== "store" || workWindow.secondary || !hub.nativeAvailable || hub.platform !== "windows" || getStaffWorkRole(actor) !== "director") return null;
-    const local = businessContext(actor), current = () => { assertCurrent(); local.assertCurrent(); };
-    current();
-    // This narrow native action uses the current PIN grant and persisted last
-    // applied directory authority; it never calls the central login endpoint.
-    const reply = await createBusinessNativeExchange(() => pairedHubRef.current)({ action: "documents.offlineScope", storeId: actor.storeId }); current();
-    if (reply?.available === false && Object.keys(reply).length === 1) return null;
-    const binding = reply?.binding;
-    if (!reply || Object.keys(reply).sort().join() !== "available,binding,localStaffId,nativeDeviceId,role,sourceStoreId,storeId"
-      || reply.available !== true || reply.role !== "director" || reply.sourceStoreId !== actor.storeId || reply.localStaffId !== actor.id
-      || reply.nativeDeviceId !== hub.deviceId || !directoryId(reply.storeId)
-      || !binding || Object.keys(binding).sort().join() !== "accountId,authorizationVersion,destinationId,organizationId"
-      || !directoryId(binding.organizationId) || !directoryId(binding.accountId) || !Number.isSafeInteger(binding.authorizationVersion)
-      || binding.authorizationVersion < 1 || !/^[a-f0-9]{64}$/.test(binding.destinationId)) {
-      throw Object.assign(new Error("예약 공지의 현재 연결 범위를 확인하지 못했습니다."), { code: "HQ_BUSINESS_SCOPE_CHANGED" });
-    }
-    return { ...local, nativeDeviceId: reply.nativeDeviceId, assertCurrent: current,
-      centralBusiness: { binding, role: reply.role, storeId: reply.storeId, sourceStoreId: reply.sourceStoreId, storeIds: [reply.storeId] } };
-  }, [businessContext, workWindow.secondary]);
-  const loadScheduledNotices = useCallback(async (actor, { assertCurrent = () => {} } = {}) => {
-    const context = await scheduledNoticeContext(actor, assertCurrent);
-    if (!context) return { available: false, items: [], nextPublishAt: null };
-    return loadScheduledNoticeCopies(dbRef.current, context);
-  }, [scheduledNoticeContext]);
-  const syncScheduledNotices = useCallback(async (actor, { cursor = null, assertCurrent = () => {} } = {}) => {
-    const local = await scheduledNoticeContext(actor, assertCurrent);
-    if (!local) return { available: false };
-    const { context, exchange } = await businessSession(actor, { readOnly: true, priority: "notices",
-      assertReadCurrent: local.assertCurrent, shouldDefer: () => businessForegroundRef.current.size > 0 }); local.assertCurrent(); context.assertCurrent();
-    if (!context.centralBusiness?.binding) return { available: false };
-    const binding = local.centralBusiness.binding;
-    requireBusinessBinding(binding, context);
-    if (context.centralBusiness.role !== "director" || context.centralBusiness.storeId !== local.centralBusiness.storeId) {
-      throw Object.assign(new Error("예약 공지의 매장 연결이 바뀌었습니다."), { code: "HQ_BUSINESS_SCOPE_CHANGED" });
-    }
-    const current = () => { local.assertCurrent(); context.assertCurrent(); };
-    const afterId = cursor?.deviceId === local.deviceId && cursor?.nativeDeviceId === local.nativeDeviceId
-      && JSON.stringify(cursor.binding) === JSON.stringify(binding) ? cursor.afterId : null;
-    const result = await receiveScheduledNotices(dbRef.current, { binding, afterId }, { ...local, assertCurrent: current }, async request => {
-      current(); const response = await exchange(request); current(); return response;
-    });
-    current();
-    return { ...result, cursor: result.nextAfterId === null ? null : {
-      binding: structuredClone(binding), deviceId: local.deviceId, nativeDeviceId: local.nativeDeviceId, afterId: result.nextAfterId } };
-  }, [businessSession, scheduledNoticeContext]);
-  const syncPublishedNotices = useCallback(async (actor, { cursor = null, assertCurrent = () => {} } = {}) => {
-    const hub = pairedHubRef.current;
-    if (APP_EDITION !== "store" || workWindow.secondary || !hub.nativeAvailable || hub.platform !== "windows" || getStaffWorkRole(actor) !== "director") return { available: false };
-    assertCurrent();
-    const { context, exchange } = await businessSession(actor, { readOnly: true, priority: "notices",
-      assertReadCurrent: assertCurrent, shouldDefer: () => businessForegroundRef.current.size > 0 }); assertCurrent(); context.assertCurrent();
-    const binding = context.centralBusiness?.binding;
-    if (!binding || context.centralBusiness.role !== "director") return { available: false };
-    const afterId = cursor?.deviceId === context.deviceId && JSON.stringify(cursor.binding) === JSON.stringify(binding) ? cursor.afterId : null;
-    const current = () => { assertCurrent(); context.assertCurrent(); };
-    const result = await receivePublishedNotices(dbRef.current, { binding, afterId }, { ...context, assertCurrent: current }, async request => {
-      current(); const response = await exchange(request); current(); return response;
-    });
-    current();
-    return { ...result, cursor: result.nextAfterId === null ? null : { binding: structuredClone(binding), deviceId: context.deviceId, afterId: result.nextAfterId } };
-  }, [businessSession, workWindow.secondary]);
-  const loadHeadquartersSupport = useCallback(actor => withBusinessForeground(async () => {
-    const { context, status } = await businessSession(actor, { readOnly: true });
-    const workspace = await loadSupportWorkspace(dbRef.current, context);
-    return { ...workspace, connectionCode: /^HQ_[A-Z_]{1,90}$/.test(status?.code ?? "") ? status.code : null };
-  }), [businessSession, withBusinessForeground]);
-  const saveHeadquartersSupportDraft = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor); return saveSupportDraft(dbRef.current, input, context);
-  }), [businessSession, withBusinessForeground]);
-  const readHeadquartersSupport = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return readSupport(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const prepareHeadquartersSupport = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor); return queueSupportRequest(dbRef.current, input, context);
-  }), [businessSession, withBusinessForeground]);
-  const settleHeadquartersSupport = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return settleSupportRequest(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const loadHeadquartersReleaseRegistrations = useCallback(async actor => {
-    const { context } = await businessSession(actor, { readOnly: true }); return loadReleaseRegistrations(dbRef.current, context);
-  }, [businessSession]);
-  const loadHeadquartersUpdateReviews = useCallback(async actor => {
-    const { context } = await businessSession(actor, { readOnly: true }); return loadUpdateReviewWorkspace(dbRef.current, context);
-  }, [businessSession]);
-  const readHeadquartersUpdateReview = useCallback(async (input, actor) => {
-    const { context, exchange } = await businessSession(actor); return readUpdateReview(dbRef.current, input, context, exchange);
-  }, [businessSession]);
-  const queueHeadquartersUpdateReview = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor); return queueUpdateReviewRequest(dbRef.current, input, context);
-  }, [businessSession]);
-  const settleHeadquartersUpdateReview = useCallback(async (input, actor) => {
-    const { context, exchange } = await businessSession(actor); return settleUpdateReviewRequest(dbRef.current, input, context, exchange);
-  }, [businessSession]);
-  const prepareHeadquartersReleaseRegistration = useCallback(async (input, actor) => {
-    const { context, exchange } = await businessSession(actor); return prepareReleaseRegistration(dbRef.current, input, context, exchange);
-  }, [businessSession]);
-  const loadHeadquartersReleaseTransfers = useCallback(async actor => {
-    const { context } = await businessSession(actor, { readOnly: true }); return loadReleaseTransferWorkspace(dbRef.current, context);
-  }, [businessSession]);
-  const readHeadquartersReleaseTransfer = useCallback(async (input, actor) => {
-    const { context, exchange } = await businessSession(actor); return readReleaseTransfer(dbRef.current, input, context, exchange);
-  }, [businessSession]);
-  const queueHeadquartersReleaseTransfer = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor); return queueReleaseTransferJob(dbRef.current, input, context);
-  }, [businessSession]);
-  const rememberHeadquartersReleaseTransfer = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor); return rememberReleaseTransferJob(dbRef.current, input, context);
-  }, [businessSession]);
-  const queueHeadquartersReleaseTransferFileVerification = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor); return queueReleaseTransferFileVerification(dbRef.current, input, context);
-  }, [businessSession]);
-  const rememberHeadquartersReleaseTransferFileVerification = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor);
-    return rememberReleaseTransferFileVerification(dbRef.current, input, context,
-      createReleaseTransferBusinessClient(() => pairedHubRef.current, context));
-  }, [businessSession]);
-  const runHeadquartersReleaseTransfer = useCallback(async (method, input, actor) => {
-    if (!["upload", "receive", "resume", "status", "result", "cancel", "verifyReceived", "fileVerificationStatus", "fileVerificationResult", "installEvidence", "installationStatus", "install"].includes(method)) throw new Error("지원하지 않는 파일 전달 작업입니다.");
-    const { context } = await businessSession(actor);
-    return createReleaseTransferBusinessClient(() => pairedHubRef.current, context)[method](input);
-  }, [businessSession]);
 
-  const manageAndroidTrialUpdate = useCallback(async (input, actor) => {
-    if (APP_EDITION !== "store" || pairedHubRef.current.platform !== "windows" || getStaffWorkRole(actor) !== "director"
-      || !["status", "select", "withdraw"].includes(input?.action)) {
-      throw Object.assign(new Error("현재 매장 PC의 관리자로 확인해주세요."), { code: "HQ_FORBIDDEN" });
-    }
-    const { context } = await businessSession(actor);
-    context.assertCurrent(); requireBusinessBinding(input.binding, context);
-    const { binding, action, ...request } = structuredClone(input);
-    const result = await createBusinessNativeExchange(() => pairedHubRef.current)({
-      ...request, action: `directory.androidTrial.${action}`, storeId: actor.storeId, expectedDirectory: binding,
-    });
-    context.assertCurrent(); requireBusinessBinding(binding, context); return result;
-  }, [businessSession]);
-  const loadHeadquartersReleaseVerificationCandidates = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor);
-    return loadReleaseVerificationCandidates(input, context, createReleaseVerificationBusinessClient(() => pairedHubRef.current, context));
-  }, [businessSession]);
-  const verifyHeadquartersReleaseRegistration = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor);
-    return verifyReleaseRegistration(dbRef.current, input, context, createReleaseVerificationBusinessClient(() => pairedHubRef.current, context));
-  }, [businessSession]);
-  const stageHeadquartersReleaseRegistrationProof = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor); return stageReleaseRegistrationProof(dbRef.current, input, context);
-  }, [businessSession]);
-  const settleHeadquartersReleaseRegistration = useCallback(async (input, actor) => {
-    const { context, exchange } = await businessSession(actor); return settleReleaseRegistration(dbRef.current, input, context, exchange);
-  }, [businessSession]);
-  const loadHeadquartersCommunications = useCallback(actor => withBusinessForeground(async () => {
-    const { context, status } = await businessSession(actor, { readOnly: true }); return loadCommunicationsWorkspace(dbRef.current, context, status);
-  }), [businessSession, withBusinessForeground]);
-  const saveHeadquartersCommunicationDraft = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor); return saveCommunicationDraft(dbRef.current, input, context);
-  }), [businessSession, withBusinessForeground]);
-  const reviewHeadquartersCommunicationDraft = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return reviewCommunicationDraft(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const prepareHeadquartersCommunicationBatch = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor); return prepareCommunicationBatch(dbRef.current, input, context);
-  }), [businessSession, withBusinessForeground]);
-  const settleHeadquartersCommunicationTarget = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return settleCommunicationTarget(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const refreshHeadquartersCommunicationReceipts = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return refreshCommunicationReceipts(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const refreshHeadquartersCommunicationSchedule = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return refreshCommunicationSchedule(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const cancelHeadquartersCommunicationSchedule = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return cancelCommunicationSchedule(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const loadHeadquartersCloseRedeliveries = useCallback((actor, { includeCandidates = false, preferredStoreId = null } = {}) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor, { readOnly: true });
-    const workspace = await loadCloseRedeliveries(dbRef.current, context);
-    if (!includeCandidates || !workspace.available || workspace.role !== "hq" || !workspace.stores.length) return workspace;
-    const storeId = workspace.stores.find(store => store.id === preferredStoreId)?.id ?? workspace.stores[0].id;
-    // Reuse authority only within this one initial read. The exchange retains
-    // its current-account binding and the server's final permission checks.
-    try {
-      const result = await readCloseRedelivery(dbRef.current, { binding: workspace.binding,
-        request: { action: "closeRedelivery.candidates", storeId, cursor: null } }, context, exchange);
-      context.assertCurrent();
-      return { ...workspace, initialCandidates: { storeId, result, code: null } };
-    } catch (error) {
-      context.assertCurrent();
-      return { ...workspace, initialCandidates: { storeId, result: null, code: error.code ?? "HQ_CLOSE_REDELIVERY_RETRY_REQUIRED" } };
-    }
-  }), [businessSession, withBusinessForeground]);
-  const readHeadquartersCloseRedelivery = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return readCloseRedelivery(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const prepareHeadquartersCloseRedelivery = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor); return prepareCloseRedelivery(dbRef.current, input, context);
-  }), [businessSession, withBusinessForeground]);
-  const settleHeadquartersCloseRedelivery = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return settleCloseRedelivery(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const readEmployeeDocuments = useCallback(async (input, actor) => {
-    const context = bundleContext(actor); context.assertCurrent();
-    validateEmployeeDocumentInput(input);
-    const result = await createBusinessNativeExchange(() => pairedHubRef.current)({ action: "employee.documents", storeId: actor.storeId, input });
-    await validateEmployeeDocumentResult(result, input); context.assertCurrent();
-    if (result.scope.staffId !== actor.id) throw new Error("직원 계정이 바뀌었습니다. 다시 확인해주세요.");
-    return result;
-  }, [bundleContext]);
-  const exchangeStoreTrial = useCallback(async (input, actor) => {
-    const context = bundleContext(actor); context.assertCurrent();
-    if (APP_EDITION !== "store" || getStaffWorkRole(actor) !== "director") throw new Error("현재 매장관리자로 확인해주세요.");
-    const subscriptionExchange = pairedHubRef.current?.platform === "windows"
-      ? createStoreSubscriptionNativeExchange(() => pairedHubRef.current)
-      : null;
-    const view = await createStoreUsageNativeExchange(() => pairedHubRef.current, { subscriptionExchange })(input);
-    context.assertCurrent(); return view;
-  }, [bundleContext]);
-  const exchangeStoreSubscription = useCallback(async (input, actor) => {
-    const context = bundleContext(actor); context.assertCurrent();
-    if (APP_EDITION !== "store" || getStaffWorkRole(actor) !== "director") throw new Error("현재 매장관리자로 확인해주세요.");
-    const view = await createStoreSubscriptionNativeExchange(() => pairedHubRef.current)(input);
-    context.assertCurrent(); return view;
-  }, [bundleContext]);
-  const registerStorePaymentMethod = useCallback(async (input, actor) => {
-    const context = bundleContext(actor); context.assertCurrent();
-    if (APP_EDITION !== "store" || getStaffWorkRole(actor) !== "director" || pairedHubRef.current?.platform !== "windows") throw Object.assign(new Error("PC 관리자에서만 카드 등록을 진행할 수 있습니다."), { code: "HQ_STORE_SUBSCRIPTION_PC_REQUIRED" });
-    const view = await createStorePaymentMethodRegistrationAdapter(() => pairedHubRef.current)(input);
-    context.assertCurrent(); return view;
-  }, [bundleContext]);
-  const openStoreSubscriptionSite = useCallback(async actor => {
-    const context = bundleContext(actor); context.assertCurrent();
-    if (APP_EDITION !== "store" || getStaffWorkRole(actor) !== "director" || pairedHubRef.current?.platform !== "windows") throw new Error("현재 매장 PC의 관리자로 로그인해주세요.");
-    const { openStoreSubscriptionSite: open } = await import("./native/storeSubscriptionSiteNativeClient.js");
-    context.assertCurrent();
-    const result = await open(() => pairedHubRef.current);
-    context.assertCurrent(); return result;
-  }, [bundleContext]);
-  const openStoreSupportSite = useCallback(async actor => {
-    const context = bundleContext(actor); context.assertCurrent();
-    if (APP_EDITION !== "store" || getStaffWorkRole(actor) !== "director" || pairedHubRef.current?.platform !== "windows") throw new Error("현재 매장 PC의 관리자로 로그인해주세요.");
-    const { openStoreSupportSite: open } = await import("./native/storeSupportSiteNativeClient.js");
-    context.assertCurrent();
-    const result = await open(() => pairedHubRef.current);
-    context.assertCurrent(); return result;
-  }, [bundleContext]);
-  const readHeadquartersDocuments = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return readDocuments(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const prepareHeadquartersDocument = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context } = await businessSession(actor); return queueDocumentRequest(dbRef.current, input, context);
-  }), [businessSession, withBusinessForeground]);
-  const settleHeadquartersDocument = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor); return settleDocumentRequest(dbRef.current, input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const authenticateHeadquartersDirectory = useCallback((input, actor) => withBusinessForeground(async () => {
-    businessGenerationRef.current += 1;
-    window.dispatchEvent(new Event("bc-business-identity-changed"));
-    try {
-      const result = await authenticateDirectory(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input);
-      if (input.mode === "login" && getStaffWorkRole(actor) === "hq") {
-        try { const { context, exchange } = await businessSession(actor); await reflectFinancialCopiesOnConnection(dbRef.current, context, exchange); }
-        catch { /* Login remains valid; proof-only failure receipt remains unconfirmed. */ }
-      }
-      return result;
-    }
-    finally { window.dispatchEvent(new Event("bc-business-updated")); }
-  }), [bundleContext, businessSession, withBusinessForeground]);
-  const prepareHeadquartersPc = useCallback((input, actor) => withBusinessForeground(() => prepareDirectoryPc(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input)), [bundleContext, withBusinessForeground]);
-  const issueHeadquartersPcEnrollment = useCallback((input, actor) => withBusinessForeground(() => issueDirectoryPcEnrollment(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input)), [bundleContext, withBusinessForeground]);
-  const manageHeadquartersPassword = useCallback((input, actor) => manageDirectoryPassword(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const manageMasterSession = useCallback(async (input, actor) => {
-    const context = bundleContext(actor); context.assertCurrent();
-    if (APP_EDITION !== "headquarters" || getStaffWorkRole(actor) !== "hq" || pairedHubRef.current.platform !== "windows"
-      || !input || !["status", "setup", "accounts", "create", "disable"].includes(input.action)) throw Object.assign(new Error("본사 PC의 최초 본사 계정으로 확인해주세요."), { code: "HQ_MASTER_OWNER_REQUIRED" });
-    const request = structuredClone(input);
-    try {
-      const result = await createBusinessNativeExchange(() => pairedHubRef.current)({ action: "directory.master", storeId: actor.storeId, request });
-      context.assertCurrent(); return result;
-    } finally { if (request.pin) request.pin = ""; }
-  }, [bundleContext]);
-  const manageHeadquartersRecoveryEmail = useCallback((input, actor) => manageDirectorRecoveryEmail(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const prepareHeadquartersSource = useCallback((input, actor) => prepareDirectorySource(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const reviewHeadquartersAuthority = useCallback(async (input, actor) => {
-    const result = await reviewDirectoryAuthority(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input);
-    if (result?.applied) void refreshStaffDirectory({ source: "hub" }).catch(() => {});
-    return result;
-  }, [bundleContext, refreshStaffDirectory]);
-  const enrollHeadquartersStaff = useCallback(async (input, actor) => {
-    const result = await enrollDirectoryStaff(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input);
-    if (result?.completed) void refreshStaffDirectory({ source: "hub" }).catch(() => {});
-    return result;
-  }, [bundleContext, refreshStaffDirectory]);
-  const manageHeadquartersSocialSignup = useCallback((input, actor) => manageSocialSignupRequests(bundleContext(actor),
-    createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const manageSiteMembers = useCallback((input, actor) => manageWebsiteAdministration(bundleContext(actor),
-    createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const manageHeadquartersStoreVerification = useCallback((input, actor) => manageStoreBusinessVerification(bundleContext(actor),
-    createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const readHeadquartersDirectory = useCallback((input, actor) => withBusinessForeground(() => readDirectoryPage(bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input)), [bundleContext, withBusinessForeground]);
-  const prepareHeadquartersDirectory = useCallback((input, actor) => queueDirectoryChange(dbRef.current, bundleContext(actor), input), [bundleContext]);
-  const settleHeadquartersDirectory = useCallback((input, actor) => settleDirectoryChange(dbRef.current, bundleContext(actor), createBusinessNativeExchange(() => pairedHubRef.current), input), [bundleContext]);
-  const previewCatalogShare = useCallback(async actor => {
-    const { context, exchange } = await businessSession(actor); return prepareStoreCatalogShare(dbRef.current, context, exchange);
-  }, [businessSession]);
-  const listCatalogCopies = useCallback(async (beforeRevision, actor) => {
-    const { context, exchange } = await businessSession(actor); return listStoreCatalogCopies(context, exchange, beforeRevision);
-  }, [businessSession]);
-  const requestCatalogCopy = useCallback(async (input, actor) => {
-    const { context, exchange } = await businessSession(actor); return requestStoreCatalogCopy(dbRef.current, input, context, exchange);
-  }, [businessSession]);
-  const previewCatalogRestore = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor);
-    return previewStoreCatalogRestore(dbRef.current, input, {
-      ...context, newProgramSynthetic: pairedHubRef.current.nativeAvailable && !cloudConnectionRef.current.available,
-    });
-  }, [businessSession]);
-  const applyCatalogRestore = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor);
-    const result = await applyStoreCatalogRestore(dbRef.current, input, context);
-    await refresh(); scheduleProgramSync(actor); void syncAppointments(actor);
-    window.dispatchEvent(new Event("bc-business-updated")); window.dispatchEvent(new Event("bc-appointments-updated"));
-    return result;
-  }, [businessSession, refresh, scheduleProgramSync, syncAppointments]);
-  const confirmCatalogShare = useCallback(async (input, actor) => {
-    const db = dbRef.current, { context, exchange } = await businessSession(actor);
-    const result = await confirmStoreCatalogShare(db, input, context, exchange);
-    try {
-      await syncStoreCatalogShares(db, context, exchange, await exchange({ action: "status", storeId: actor.storeId }));
-      await receiveStoreCatalog(db, actor.storeId, context, exchange);
-    }
-    catch { /* Approved local original is retained; UI shows pending/held until exact receipt. */ }
-    window.dispatchEvent(new Event("bc-business-updated")); return result;
-  }, [businessSession]);
   const dailyCloseContext = useCallback(actor => ({ ...bundleContext(actor),
     staffMembers: pairedHubRef.current.nativeAvailable ? staffDirectoryRef.current : undefined }), [bundleContext]);
   const loadDailyClose = useCallback(async (date, actor) => {
@@ -2090,79 +1664,10 @@ export function useClinicStore() {
     void syncCloseRequests(actor).catch(() => {});
     return result;
   }, [bundleContext, syncCloseRequests, runWithBusinessWorkEntitlement]);
-  const saveBusinessDraft = useCallback(async (input, actor) => {
-    const baseContext = input.kind === "policy" ? (await businessSession(actor)).context : businessContext(actor);
-    const context = ["plan", "price"].includes(input.kind) ? await withStoreHardEntitlement(baseContext, { issueIfUnavailable: true }) : baseContext;
-    return writeBusinessDraft(dbRef.current, input, context);
-  }, [businessSession, businessContext, withStoreHardEntitlement]);
-  const prepareBusinessReport = useCallback(async (month, actor) => {
-    const context = bundleContext(actor);
-    if (APP_EDITION === "store") {
-      if (!pairedHubRef.current.nativeAvailable) throw Object.assign(new Error("현재 매장 이용권을 확인할 수 없습니다."), { code: "HQ_STORE_ANALYSIS_ENTITLEMENT_REQUIRED" });
-      const entitlementView = await readStoreHardEntitlementView(context, { issueIfUnavailable: true });
-      buildStoreSalesAnalysisView({
-        actor,
-        entitlementView,
-        scope: { localStoreId: context.actor?.storeId ?? null, realmId: context.realmId ?? null },
-        request: { level: STORE_ANALYSIS_LEVELS.DETAILED, unit: "month", anchor: `${month}-01`, now: `${month}-01` },
-        data: {},
-      });
-      context.assertCurrent();
-    }
-    return runWithBusinessWorkEntitlement(context, workContext => queueBusinessReport(dbRef.current, month, workContext), { preferCurrentProof: true });
-  }, [bundleContext, readStoreHardEntitlementView, runWithBusinessWorkEntitlement]);
-  const syncBusinessWorkspace = useCallback(async actor => {
-    const { context, exchange } = await businessSession(actor); return exchangeBusiness(dbRef.current, context, exchange);
-  }, [businessSession]);
   const syncStoreDailyCloses = useCallback(actor => withBusinessForeground(async () => {
     const { context, exchange } = await businessSession(actor);
     return exchangeStoreDailyCloses(dbRef.current, context, exchange);
   }), [businessSession, withBusinessForeground]);
-  const syncHeadquartersDailyCloses = useCallback((actor, { month = null, businessBinding: expectedBinding = null } = {}) => withBusinessForeground(async () => {
-    if (month !== null && (typeof month !== "string" || !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(month))) throw new Error("조회 월을 확인해주세요.");
-    const { context, exchange, status } = await businessSession(actor);
-    if (expectedBinding) requireBusinessBinding(expectedBinding, context);
-    const received = await receiveHeadquartersDailyCloses(dbRef.current, context, exchange);
-    context.assertCurrent();
-    if (month === null) return received;
-    // Finish this same foreground operation with a LOCAL display read. Its
-    // session was just verified by receipt; do not open another overview.
-    let workspace;
-    try {
-      workspace = await readBusinessWorkspace(dbRef.current, month, { ...context,
-        businessReportProjection: APP_EDITION === "store" ? "none" : "detailed", businessSection: "records" });
-    } catch {
-      // The receipt remains confirmed if only the local display read failed.
-      // Keep the old fresh-read recovery, but never cross an identity change.
-      context.assertCurrent();
-      if (expectedBinding) requireBusinessBinding(expectedBinding, context);
-      return received;
-    }
-    context.assertCurrent();
-    if (expectedBinding) requireBusinessBinding(expectedBinding, context);
-    if (status.central) workspace.connection = { ...workspace.connection, central: true, stores: status.stores, storeIds: status.storeIds };
-    workspace.hardEntitlement = buildStoreBusinessHardEntitlementView({ actor, localOperation: APP_EDITION !== "store" });
-    return { ...received, display: { month, actorId: actor.id, actorStoreId: actor.storeId, workspace } };
-  }), [businessSession, withBusinessForeground]);
-  const recheckHeadquartersFinancialCopy = useCallback((input, actor) => withBusinessForeground(async () => {
-    try {
-      const { context, exchange } = await businessSession(actor);
-      return await receiveFinancialCleanupProof(dbRef.current, input?.sourceStoreId, context, exchange, input?.financialKind);
-    } finally { window.dispatchEvent(new Event("bc-business-updated")); }
-  }), [businessSession, withBusinessForeground]);
-  const configureBusinessConnection = useCallback((input, actor) => withBusinessForeground(async () => {
-    if (!["director", "hq"].includes(actor?.role) || !["connection.inspect", "connection.apply", "connection.status", "connection.prepared.status", "connection.prepared.apply", "connection.prepared.login"].includes(input?.action)) throw new Error("PC 운영 관리 계정으로 연결 설정을 확인해주세요.");
-    const login = input.action === "connection.prepared.login";
-    if (login) {
-      businessGenerationRef.current += 1;
-      window.dispatchEvent(new Event("bc-business-identity-changed"));
-    }
-    try {
-      const context = bundleContext(actor); context.assertCurrent();
-      const result = await createBusinessNativeExchange(() => pairedHubRef.current)({ ...input, storeId: actor.storeId });
-      context.assertCurrent(); return result;
-    } finally { if (login) window.dispatchEvent(new Event("bc-business-updated")); }
-  }), [bundleContext, withBusinessForeground]);
   useEffect(() => {
     let running = false, stopped = false;
     let pendingForce = null;
@@ -2189,7 +1694,7 @@ export function useClinicStore() {
         const deferred = pendingForce, force = deferred !== null;
         // Keep local custody and in-flight acknowledgements intact. Optional
         // central work waits for the next normal cycle while a user connects.
-        if (businessForegroundRef.current.size) return;
+        if (LOCAL_DISTRIBUTION || businessForegroundRef.current.size) return;
         if (stopped || !await needsBusinessAutomationConnection(db, local, { force })) return;
         local.assertCurrent();
         if (stopped || businessForegroundRef.current.size) return;
@@ -2223,16 +1728,6 @@ export function useClinicStore() {
     void run();
     return () => { stopped = true; clearInterval(timer); window.removeEventListener("online", run); window.removeEventListener("bc-business-automation", run); window.removeEventListener("bc-daily-close-ready", run); document.removeEventListener("visibilitychange", visible); };
   }, [businessSession, businessContext, bundleContext, state.ready, state.pairedHub.actorId]);
-  const fetchBusinessResearch = useCallback(async (planId, actor, options) => {
-    const { context: baseContext, exchange } = await businessSession(actor);
-    const context = await withStoreHardEntitlement(baseContext, { issueIfUnavailable: true });
-    return readBusinessResearch(dbRef.current, planId, context, exchange, options);
-  }, [businessSession, withStoreHardEntitlement]);
-  const decideBusinessPolicy = useCallback(async (input, actor) => {
-    const { context } = await businessSession(actor);
-    const result = await runWithBusinessWorkEntitlement(context, workContext => decideProgramPolicy(dbRef.current, input, workContext), { preferCurrentProof: true });
-    await refresh(); scheduleProgramSync(actor); return result;
-  }, [businessSession, refresh, scheduleProgramSync, runWithBusinessWorkEntitlement]);
   const saveProgramBundle = useCallback((input, actor) => {
     const baseContext = bundleContext(actor);
     return storageEditsRef.current.submit('bundle', { args: [input], deviceId: deviceIdRef.current }, actor,
@@ -2499,7 +1994,6 @@ export function useClinicStore() {
     return saved;
   }, [appointmentContext, assertLocalCanonicalWriteActor, refresh, scheduleProgramSync, runWithBusinessWorkEntitlement]);
 
-
   const customerDataRequestContext = useCallback((actor) => {
     const context = appointmentContext(actor);
     const identity = { id: actor?.id, storeId: actor?.storeId, role: actor?.role, authGrantId: actor?.authGrantId };
@@ -2544,135 +2038,18 @@ export function useClinicStore() {
       () => runWithBusinessWorkEntitlement(context, workContext => saveCustomerSettlementEntry(dbRef.current, input, workContext), { preferCurrentProof: true }));
     context.assertCurrent(); return result;
   }, [customerDataRequestContext, runWithBusinessWorkEntitlement]);
-  const cashSummarySession = useCallback(async actor => {
-    const local = customerDataRequestContext(actor);
-    const { context, exchange } = await businessSession(actor);
-    local.assertCurrent();
-    return { exchange, context: { ...context, ...local, centralBusiness: context.centralBusiness,
-      assertCurrent() { local.assertCurrent(); context.assertCurrent(); } } };
-  }, [customerDataRequestContext, businessSession]);
-  const previewCashSummaryTransfer = useCallback((date, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await cashSummarySession(actor);
-    return previewCashSummary(dbRef.current, date, context, exchange);
-  }), [cashSummarySession, withBusinessForeground]);
-  const sendCashSummaryTransfer = useCallback((prepared, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await cashSummarySession(actor), db = dbRef.current;
-    return withDesktopWorkspaceLock(db.name, 'cash-summary', () => sendCashSummary(db, prepared, context, exchange));
-  }), [cashSummarySession, withBusinessForeground]);
-  const readHeadquartersCashSummaries = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor);
-    return readCentralCashSummaries(input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
-  const manageTossConnection = useCallback((input, actor) => withBusinessForeground(async () => {
-    const { context, exchange } = await businessSession(actor);
-    return exchangeTossConnection(input, context, exchange);
-  }), [businessSession, withBusinessForeground]);
   const recordCashLedger = useCallback(async (input, actor) => {
     const context = customerDataRequestContext(actor);
     const result = await storageEditsRef.current.submit('cash-ledger', { args: [input], deviceId: deviceIdRef.current }, actor,
       () => runWithBusinessWorkEntitlement(context, workContext => saveCashLedgerEntry(dbRef.current, input, workContext), { preferCurrentProof: true }));
     context.assertCurrent(); return result;
   }, [customerDataRequestContext, runWithBusinessWorkEntitlement]);
-  const readTossReceiptInbox = useCallback(async actor => {
-    const context = customerDataRequestContext(actor), db = dbRef.current;
-    const [inbox, ledger] = await Promise.all([loadTossReceiptInbox(db, context), loadCashLedger(db, context)]);
-    context.assertCurrent(); return { inbox, entries: ledger.entries };
-  }, [customerDataRequestContext]);
-  const syncTossReceiptInbox = useCallback((input, actor) => withBusinessForeground(async () => {
-    const local = customerDataRequestContext(actor), db = dbRef.current;
-    const { context, exchange } = await businessSession(actor);
-    local.assertCurrent();
-    const request = input?.refresh === true
-      ? { action: 'toss.receipts.refresh', storeId: actor.storeId, from: input.from, to: input.to }
-      : { action: 'toss.receipts.list', storeId: actor.storeId };
-    const received = await exchange(request);
-    const current = { ...context, ...local, centralBusiness: context.centralBusiness,
-      assertCurrent() { local.assertCurrent(); context.assertCurrent(); } };
-    current.assertCurrent();
-    const inbox = await receiveTossReceiptInbox(db, received, current);
-    const ledger = await loadCashLedger(db, current); return { inbox, entries: ledger.entries };
-  }), [customerDataRequestContext, businessSession, withBusinessForeground]);
-  const applyTossReceipt = useCallback((input, actor) => {
-    const context = customerDataRequestContext(actor), db = dbRef.current;
-    return withDesktopWorkspaceLock(db.name, 'toss-receipts', () => postTossReceipt(db, input, context, command => recordCashLedger(command, actor)));
-  }, [customerDataRequestContext, recordCashLedger]);
-
-  const readTossLiveComparison = useCallback(async actor => {
-    const local = customerDataRequestContext(actor), business = businessContext(actor), hub = pairedHubRef.current;
-    const assertCurrent = () => { local.assertCurrent(); business.assertCurrent(); };
-    const context = await prepareTossLiveComparisonReadContext({ ...local, assertCurrent },
-      hub.nativeAvailable && hub.platform === 'windows' ? createBusinessNativeExchange(() => pairedHubRef.current, { assertCurrent }) : null, hub.deviceId);
-    const comparison = await loadTossLiveComparison(dbRef.current, context);
-    context.assertCurrent(); return { comparison };
-  }, [customerDataRequestContext, businessContext]);
-  const syncTossLiveComparison = useCallback((input, actor) => withBusinessForeground(async () => {
-    const local = customerDataRequestContext(actor), db = dbRef.current;
-    const { context, exchange } = await businessSession(actor);
-    local.assertCurrent();
-    const request = input?.refresh === true
-      ? { action: 'toss.comparison.refresh', storeId: actor.storeId, from: input.from, to: input.to }
-      : { action: 'toss.comparison.list', storeId: actor.storeId };
-    const received = await exchange(request);
-    const current = { ...context, ...local, centralBusiness: context.centralBusiness,
-      assertCurrent() { local.assertCurrent(); context.assertCurrent(); } };
-    current.assertCurrent();
-    return { comparison: await receiveTossLiveComparison(db, received, current) };
-  }), [customerDataRequestContext, businessSession, withBusinessForeground]);
-
-  const readTossLiveHistory = useCallback(async (input, actor) => {
-    const local = customerDataRequestContext(actor), business = businessContext(actor), hub = pairedHubRef.current;
-    const assertCurrent = () => { local.assertCurrent(); business.assertCurrent(); };
-    const context = await prepareTossLiveComparisonReadContext({ ...local, assertCurrent },
-      hub.nativeAvailable && hub.platform === 'windows' ? createBusinessNativeExchange(() => pairedHubRef.current, { assertCurrent }) : null, hub.deviceId);
-    const history = await loadTossLiveHistory(dbRef.current, context, input);
-    const { links } = await loadTossLiveReceiptLinks(dbRef.current, context);
-    context.assertCurrent(); return { history, links };
-  }, [customerDataRequestContext, businessContext]);
-  const syncTossLiveHistory = useCallback((input, actor) => withBusinessForeground(async () => {
-    const local = customerDataRequestContext(actor), db = dbRef.current;
-    const { context, exchange } = await businessSession(actor);
-    local.assertCurrent();
-    const request = input?.sync === true ? { action: 'toss.comparison.sync', storeId: actor.storeId }
-      : { action: 'toss.comparison.history', storeId: actor.storeId, offset: input?.offset ?? 0, limit: input?.limit ?? 100,
-        ...(Number.isSafeInteger(input?.expectedVersion) ? { expectedVersion: input.expectedVersion } : {}) };
-    const received = await exchange(request);
-    const current = { ...context, ...local, centralBusiness: context.centralBusiness,
-      assertCurrent() { local.assertCurrent(); context.assertCurrent(); } };
-    current.assertCurrent();
-    const history = await receiveTossLiveHistory(db, received, current);
-    const { links } = await loadTossLiveReceiptLinks(db, current);
-    current.assertCurrent(); return { history, links };
-  }), [customerDataRequestContext, businessSession, withBusinessForeground]);
-
-  const applyTossLiveReceipt = useCallback(async (input, actor) => {
-    const local = customerDataRequestContext(actor), business = businessContext(actor), hub = pairedHubRef.current, db = dbRef.current;
-    const assertCurrent = () => { local.assertCurrent(); business.assertCurrent(); };
-    const context = await prepareTossLiveComparisonReadContext({ ...local, assertCurrent },
-      hub.nativeAvailable && hub.platform === 'windows' ? createBusinessNativeExchange(() => pairedHubRef.current, { assertCurrent }) : null, hub.deviceId);
-    return withDesktopWorkspaceLock(db.name, 'toss-live-receipt', async () => {
-      const result = await postTossLiveReceipt(db, input, context, command => recordCashLedger(command, actor));
-      const { links } = await loadTossLiveReceiptLinks(db, context);
-      context.assertCurrent(); return { ...result, links };
-    });
-  }, [customerDataRequestContext, businessContext, recordCashLedger]);
 
   const loadCustomerDataRequestTargets = useCallback(async (input, actor) => {
     const context = customerDataRequestContext(actor);
     const result = await loadStoredCustomerDataRequestTargets(dbRef.current, input, context);
     context.assertCurrent();
     return result;
-  }, [customerDataRequestContext]);
-
-  const loadCustomerHeadquartersRequestWorkspace = useCallback(async (input, actor) => {
-    const context = customerDataRequestContext(actor);
-    const result = await loadStoredCustomerHeadquartersRequestWorkspace(dbRef.current, input, context);
-    context.assertCurrent(); return result;
-  }, [customerDataRequestContext]);
-
-  const saveCustomerHeadquartersRequestDraft = useCallback(async (input, actor) => {
-    const context = customerDataRequestContext(actor);
-    const result = await saveStoredCustomerHeadquartersRequestDraft(dbRef.current, input, context);
-    context.assertCurrent(); return result;
   }, [customerDataRequestContext]);
 
   const loadCustomerRetentionLinks = useCallback(async (input, actor) => {
@@ -3240,46 +2617,14 @@ export function useClinicStore() {
     return () => { stopped = true; clearTimeout(timer); unsubscribe(); window.removeEventListener('focus', focused); };
   }, [state.ready, state.pairedHub.platform, refresh]);
 
-  const applyCloudConnectionProfile = useCallback(async (connection) => {
-    cloudConnectionRef.current = connection;
-    if (connection.deviceId) deviceIdRef.current = connection.deviceId;
-    if (dbRef.current && connection.realmId && connection.deviceId) {
-      await configureStoredCloudSyntheticHub(dbRef.current, {
-        realmId: connection.realmId,
-        deviceId: connection.deviceId,
-        hubState: "offline",
-      });
-    }
-    await refresh();
-    return connection;
-  }, [refresh]);
-
-  const activateCloudStore = useCallback(async (input) => {
-    const connection = await cloudDeviceClient.activateStore(input);
-    return applyCloudConnectionProfile(connection);
-  }, [applyCloudConnectionProfile]);
-
-  const enrollCloudDevice = useCallback(async (input) => {
-    const connection = await cloudDeviceClient.enrollDevice(input);
-    return applyCloudConnectionProfile(connection);
-  }, [applyCloudConnectionProfile]);
-
-  const createCloudDeviceInvite = useCallback(async () => (
-    cloudDeviceClient.createDeviceInvite()
-  ), []);
-
-  const refreshCloudConnectionStatus = useCallback(async () => {
-    const connection = await cloudDeviceClient.getStatus({ verify: true });
-    cloudConnectionRef.current = connection;
-    await refresh();
-    return connection;
-  }, [refresh]);
-
   const authenticateClinicStaff = useCallback(async (input, accountMode = false) => {
-    const nativeCentralMode = accountMode === "native-central";
-    const emailMode = accountMode === "email";
+    if (LOCAL_DISTRIBUTION && accountMode !== false) {
+      throw Object.assign(new Error("직원 PIN으로 로그인해 주세요."), { code: "EDITION_ACTION_UNAVAILABLE" });
+    }
+    const nativeCentralMode = !LOCAL_DISTRIBUTION && accountMode === "native-central";
+    const emailMode = !LOCAL_DISTRIBUTION && accountMode === "email";
     const nativeWindowsHandoff = nativeCentralMode && pairedHubRef.current.platform === "windows";
-    accountMode = accountMode === true;
+    accountMode = !LOCAL_DISTRIBUTION && accountMode === true;
     const db = dbRef.current;
     const assertDatabaseCurrent = () => {
       if (!db || db !== dbRef.current) throw snapshotRef.current.error ?? Object.assign(new Error("기록 저장소 준비가 끝난 뒤 로그인해주세요."), { code: "STORAGE_NOT_READY" });
@@ -3447,9 +2792,6 @@ export function useClinicStore() {
   }, [refresh, refreshStaffDirectory, scheduleProgramSync, state.staffMembers, state.settings?.security?.centralSessionHours]);
 
   const authenticateStaff = useCallback(input => authenticateClinicStaff(input), [authenticateClinicStaff]);
-  const authenticateAccount = useCallback(input => authenticateClinicStaff(input, true), [authenticateClinicStaff]);
-  const authenticateEmail = useCallback(input => authenticateClinicStaff({ ...input, mode: "online" }, "email"), [authenticateClinicStaff]);
-  const acceptNativeCentralStaff = useCallback(actor => authenticateClinicStaff(actor, "native-central"), [authenticateClinicStaff]);
 
   const managePinRecovery = useCallback(async (action, input) => {
     const status = pairedHubRef.current;
@@ -3488,26 +2830,6 @@ export function useClinicStore() {
       return result;
     } finally { if (request.newPin) request.newPin = ""; }
   }), [withBusinessForeground]);
-
-  const loadHeadquartersSetup = useCallback(async () => {
-    const status = pairedHubRef.current;
-    if (status.platform !== "windows" || !status.nativeAvailable || !isPairedSessionAuthorized(status)) {
-      throw Object.assign(new Error("PC 관리자 인증이 필요합니다."), { code: "PC_MANAGER_REQUIRED" });
-    }
-    return pairedHubClient.manageStaff({ action: "bootstrap-hq-status" });
-  }, []);
-
-  const createHeadquarters = useCallback(async (input) => {
-    const status = pairedHubRef.current;
-    if (status.platform !== "windows" || !status.nativeAvailable || !isPairedSessionAuthorized(status)) {
-      throw Object.assign(new Error("PC 관리자 인증이 필요합니다."), { code: "PC_MANAGER_REQUIRED" });
-    }
-    const result = await pairedHubClient.manageStaff({ action: "bootstrap-hq", input });
-    // A successful account creation must not become a failed creation merely
-    // because a subsequent list refresh fails; that list has its own error UI.
-    await refreshStaffDirectory({ source: "hub" }).catch(() => {});
-    return result;
-  }, [refreshStaffDirectory]);
 
   const createStaffMember = useCallback(async (input, actor) => {
     if (pairedHubRef.current.nativeAvailable) {
@@ -3764,103 +3086,6 @@ export function useClinicStore() {
     return result;
   }, [refresh]);
 
-  const loadMarketInsightCenter = useCallback(async (actor, now = new Date()) => {
-    const center = await loadStoredMarketInsightCenter(dbRef.current, {
-      actor,
-      deviceId: deviceIdRef.current,
-      now,
-    });
-    let hardEntitlement = null;
-    if (APP_EDITION !== "store") {
-      hardEntitlement = buildStoreBusinessHardEntitlementView({ actor, localOperation: true });
-    } else {
-      try {
-        const context = businessContext(actor);
-        const view = await readStoreHardEntitlementView(context, { issueIfUnavailable: true });
-        hardEntitlement = buildStoreBusinessHardEntitlementView({
-          actor,
-          entitlementView: view,
-          scope: { localStoreId: context.actor?.storeId ?? null, realmId: context.realmId ?? null },
-        });
-      } catch (error) {
-        hardEntitlement = { available: false, authorization: null, errorCode: error.code ?? "HQ_STORE_HARD_ENTITLEMENT_UNAVAILABLE",
-          message: error.message || "공개 시장자료 기능의 이용권을 확인하지 못했습니다." };
-      }
-    }
-    return { ...center, hardEntitlement };
-  }, [businessContext, readStoreHardEntitlementView]);
-
-  const previewMarketInsightImport = useCallback(async (rawText, meta = {}, actor) => {
-    const context = await withStoreHardEntitlement(businessContext(actor), { issueIfUnavailable: true });
-    const authorization = assertStoreBusinessHardEntitlement(context, STORE_HARD_FEATURES);
-    const result = await previewStoredMarketInsightImport(dbRef.current, rawText, {
-      ...meta,
-      actor,
-      deviceId: deviceIdRef.current,
-      assertCurrent: context.assertCurrent,
-      hardEntitlement: authorization,
-    });
-    context.assertCurrent();
-    return result;
-  }, [businessContext, withStoreHardEntitlement]);
-
-  const importMarketInsightPackage = useCallback(async (rawText, meta = {}, actor) => {
-    const context = await withStoreHardEntitlement(businessContext(actor), { issueIfUnavailable: true });
-    const authorization = assertStoreBusinessHardEntitlement(context, STORE_HARD_FEATURES);
-    const result = await importStoredMarketInsightPackage(dbRef.current, rawText, {
-      ...meta,
-      actor,
-      deviceId: deviceIdRef.current,
-      assertCurrent: context.assertCurrent,
-      hardEntitlement: authorization,
-    });
-    context.assertCurrent();
-    return result;
-  }, [businessContext, withStoreHardEntitlement]);
-
-  const setMarketInsightAlertDecision = useCallback((input, actor) => (
-    setStoredMarketInsightAlertDecision(dbRef.current, input, {
-      actor,
-      deviceId: deviceIdRef.current,
-    })
-  ), []);
-
-  const updateMarketInsightReportLink = useCallback((input, actor) => (
-    updateStoredMarketInsightReportLink(dbRef.current, input, {
-      actor,
-      deviceId: deviceIdRef.current,
-    })
-  ), []);
-
-  const getMarketInsightEvidenceLink = useCallback((input, actor) => (
-    getStoredMarketInsightEvidenceLink(dbRef.current, input, {
-      actor,
-      deviceId: deviceIdRef.current,
-    })
-  ), []);
-
-  const getMarketInsightAlertHistory = useCallback((input, actor) => (
-    getStoredMarketInsightAlertHistory(dbRef.current, input, {
-      actor,
-      deviceId: deviceIdRef.current,
-    })
-  ), []);
-
-  const refreshMarketInsightSchedule = useCallback((actor, now = new Date()) => (
-    refreshStoredMarketInsightSchedule(dbRef.current, {
-      actor,
-      deviceId: deviceIdRef.current,
-      now,
-    })
-  ), []);
-
-  const getMarketInsightCodexReference = useCallback((actor) => (
-    getStoredMarketInsightCodexReference(dbRef.current, {
-      actor,
-      deviceId: deviceIdRef.current,
-    })
-  ), []);
-
   const configureSyntheticLocalHub = useCallback(async (input, actor) => {
     if (cloudConnectionRef.current?.available) {
       throw new Error("클라우드 연결 설치형에서는 localhost 데모 허브를 설정하지 않습니다.");
@@ -4038,8 +3263,17 @@ export function useClinicStore() {
   }, [appointmentContext, state.benefitAccounts, state.benefitLedgerEntries, state.careRecords, state.customers, state.programs,
     state.salesLedgerEntries, state.salesProposals, state.settings, state.staffMembers, state.visits]);
 
+  const connectedServices = useEditionServices({
+    authenticateClinicStaff, bundleContext, businessContext, businessForegroundRef,
+    businessGenerationRef, businessSession, cloudConnectionRef, customerDataRequestContext, dbRef,
+    deviceIdRef, pairedHubRef, readStoreHardEntitlementView, recordCashLedger, refresh,
+    refreshStaffDirectory, runWithBusinessWorkEntitlement, scheduleProgramSync, syncAppointments,
+    withBusinessForeground, withStoreHardEntitlement, workWindow,
+  });
+
   return {
     ...state,
+    ...connectedServices,
     observeClinicDatabaseVersion,
     readAndroidUpdateRuntime,
     readAndroidUpdateContext,
@@ -4061,80 +3295,9 @@ export function useClinicStore() {
     adoptAppointmentLegacy,
     reviewAppointmentChanges,
     loadProgramBundles,
-    loadBusinessWorkspace,
-    loadHeadquartersDocuments,
-    syncPublishedNotices,
-    loadScheduledNotices,
-    syncScheduledNotices,
-    loadHeadquartersSupport,
-    saveHeadquartersSupportDraft,
-    readHeadquartersSupport,
-    prepareHeadquartersSupport,
-    settleHeadquartersSupport,
-    loadHeadquartersReleaseRegistrations,
-    loadHeadquartersReleaseTransfers,
-    readHeadquartersReleaseTransfer,
-    queueHeadquartersReleaseTransfer,
-    rememberHeadquartersReleaseTransfer,
-    queueHeadquartersReleaseTransferFileVerification,
-    rememberHeadquartersReleaseTransferFileVerification,
-    runHeadquartersReleaseTransfer,
-    loadHeadquartersUpdateReviews,
-    readHeadquartersUpdateReview,
-    queueHeadquartersUpdateReview,
-    settleHeadquartersUpdateReview,
-    loadHeadquartersReleaseVerificationCandidates,
-    verifyHeadquartersReleaseRegistration,
-    prepareHeadquartersReleaseRegistration,
-    stageHeadquartersReleaseRegistrationProof,
-    settleHeadquartersReleaseRegistration,
-    loadHeadquartersCloseRedeliveries,
-    readHeadquartersCloseRedelivery,
-    prepareHeadquartersCloseRedelivery,
-    settleHeadquartersCloseRedelivery,
-    loadHeadquartersCommunications,
-    saveHeadquartersCommunicationDraft,
-    reviewHeadquartersCommunicationDraft,
-    prepareHeadquartersCommunicationBatch,
-    settleHeadquartersCommunicationTarget,
-    refreshHeadquartersCommunicationReceipts,
-    refreshHeadquartersCommunicationSchedule,
-    cancelHeadquartersCommunicationSchedule,
-    readEmployeeDocuments,
     readCustomerPaperPolicy,
     listServiceFeedbackSurveys, readServiceFeedbackSurvey, saveServiceFeedbackSurvey, readServiceFeedbackDraft, saveServiceFeedbackDraft, clearServiceFeedbackDraft, checkServiceFeedbackCurrent,
     listCustomerVisitGroups, writeCustomerVisitGroup, subscribeCustomerVisitGroups,
-    exchangeStoreTrial,
-    exchangeStoreSubscription,
-    registerStorePaymentMethod,
-    openStoreSubscriptionSite,
-    openStoreSupportSite,
-    readHeadquartersDocuments,
-    prepareHeadquartersDocument,
-    settleHeadquartersDocument,
-    loadHeadquartersDirectory,
-    openStoreAiCreditWorkspace,
-    authenticateHeadquartersDirectory,
-    manageHeadquartersPassword,
-    manageMasterSession,
-    manageHeadquartersRecoveryEmail,
-    prepareHeadquartersPc,
-    issueHeadquartersPcEnrollment,
-    prepareHeadquartersSource,
-    reviewHeadquartersAuthority,
-    enrollHeadquartersStaff,
-    manageHeadquartersSocialSignup,
-    manageHeadquartersStoreVerification,
-    manageSiteMembers,
-    readHeadquartersDirectory,
-    prepareHeadquartersDirectory,
-    settleHeadquartersDirectory,
-    previewCatalogShare,
-    listCatalogCopies,
-    requestCatalogCopy,
-    previewCatalogRestore,
-    applyCatalogRestore,
-    confirmCatalogShare,
     loadDailyClose,
     loadStaffSettlements,
     loadStaffPaymentRecords,
@@ -4239,15 +3402,7 @@ export function useClinicStore() {
     requestDailyCloseCorrection,
     loadCloseRequests,
     syncCloseRequests,
-    saveBusinessDraft,
-    prepareBusinessReport,
-    syncBusinessWorkspace,
-    syncHeadquartersDailyCloses,
     syncStoreDailyCloses,
-    recheckHeadquartersFinancialCopy,
-    configureBusinessConnection,
-    fetchBusinessResearch,
-    decideBusinessPolicy,
     saveProgramBundle,
     registerBundlePurchase,
     exchangeBundlePurchase,
@@ -4270,13 +3425,8 @@ export function useClinicStore() {
     refresh,
     refreshStaffDirectory,
     authenticateStaff,
-    authenticateAccount,
-    authenticateEmail,
-    acceptNativeCentralStaff,
     managePinRecovery,
     manageAdministratorIdentity,
-    loadHeadquartersSetup,
-    createHeadquarters,
     createStaffMember,
     updateStaffMember,
     resetStaffPin,
@@ -4287,24 +3437,9 @@ export function useClinicStore() {
     readCustomerSettlement,
     recordCustomerSettlement,
     recordCustomerLedger,
-    previewCashSummaryTransfer,
-    sendCashSummaryTransfer,
-    readHeadquartersCashSummaries,
     recordCashLedger,
-    readTossReceiptInbox,
-    syncTossReceiptInbox,
-    applyTossReceipt,
-    readTossLiveComparison,
-    manageTossConnection,
-    readTossLiveHistory,
-    syncTossLiveHistory,
-    applyTossLiveReceipt,
-    syncTossLiveComparison,
     saveCustomerRegions,
     loadCustomerDataRequestTargets,
-    manageAndroidTrialUpdate,
-    loadCustomerHeadquartersRequestWorkspace,
-    saveCustomerHeadquartersRequestDraft,
     loadCustomerRetentionLinks,
     saveCustomerRetentionLink,
     reconcileCustomerRetentionLinks,
@@ -4347,20 +3482,7 @@ export function useClinicStore() {
     correctBenefitEntry,
     mutateSharedNote,
     saveReturnBenefitSettings,
-    loadMarketInsightCenter,
-    previewMarketInsightImport,
-    importMarketInsightPackage,
-    setMarketInsightAlertDecision,
-    updateMarketInsightReportLink,
-    getMarketInsightEvidenceLink,
-    getMarketInsightAlertHistory,
-    refreshMarketInsightSchedule,
-    getMarketInsightCodexReference,
     configureSyntheticLocalHub,
-    activateCloudStore,
-    enrollCloudDevice,
-    createCloudDeviceInvite,
-    refreshCloudConnectionStatus,
     pairPairedHub,
     pairPairedHubNearby,
     pairPairedHubFromQr,

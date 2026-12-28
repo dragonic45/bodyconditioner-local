@@ -111,7 +111,7 @@ internal class StaffChartTransfer(
     current()
     fieldCheck(result.opt("ok") == true && result.opt("realmId") == scope.realm &&
       result.opt("storeId") == scope.store && result.opt("staffId") == actor &&
-      result.opt("syntheticDataOnly") == true && result.opt("realCustomerDataAllowed") == false &&
+      result.opt("syntheticDataOnly") == !scope.localAssigned && result.opt("realCustomerDataAllowed") == scope.localAssigned &&
       result.opt("version") == 1 && result.opt("sessionId") == channel && result.fieldNumber("sequence") == sequence &&
       listOf("transferId","customerId","visitId").all { result.opt(it) == request.opt(it) })
     val done = result.opt("state") == "committed" && result.opt("recordId") == "CHART-DOC-" + id

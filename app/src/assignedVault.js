@@ -139,7 +139,7 @@ function findCustomer(state, customerId) {
 
 // No clinic store, IndexedDB, normal synchronization or canonical writes. Native
 // binds this one document to the authenticated profile and performs the CAS.
-export function createAssignedVault({ actor, vault, exchange, assertCurrent, now = Date.now }) {
+export function createAssignedVault({ actor, vault, exchange, assertCurrent, now = Date.now, localAssigned = false }) {
   const expected = Object.freeze({ realmId: actor?.realmId, storeId: actor?.storeId, staffId: actor?.id, deviceId: actor?.deviceId });
   check(Object.values(expected).every(isId) && ['director','therapist'].includes(actor.role)
     && typeof assertCurrent === 'function' && typeof vault === 'function' && typeof exchange === 'function', 'ASSIGNED_SCOPE');
@@ -194,7 +194,7 @@ export function createAssignedVault({ actor, vault, exchange, assertCurrent, now
     check(value?.ok === true && value.version === 1 && value.realmId === expected.realmId
       && value.storeId === expected.storeId && value.staffId === expected.staffId
       && value.customerId === request.customerId && value.sessionId === request.sessionId && value.sequence === request.sequence
-      && value.syntheticDataOnly === true && value.realCustomerDataAllowed === false, 'ASSIGNED_SCOPE');
+      && value.syntheticDataOnly === !localAssigned && value.realCustomerDataAllowed === localAssigned, 'ASSIGNED_SCOPE');
   }
   async function read() {
     guard();

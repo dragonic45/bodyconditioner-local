@@ -1,3 +1,4 @@
+import { LOCAL_DISTRIBUTION } from "../domain/appEdition.js";
 import { createCloudSyncTransport } from "./cloudSyncTransport.js";
 
 export const CLOUD_SYNTHETIC_PROFILE_KEY = "body-conditioner.cloud-synthetic-device.v1";
@@ -87,6 +88,17 @@ export function clearCloudDeviceProfile({ storage = defaultStorage() } = {}) {
   storage?.removeItem?.(CLOUD_SYNTHETIC_PROFILE_KEY);
 }
 
+const disabledClient = Object.freeze({
+  available: false,
+  getStatus: async () => ({
+    available: false,
+    registered: false,
+    profile: "disabled",
+    syntheticDataOnly: true,
+    realCustomerDataAllowed: false,
+  }),
+});
+
 export function createCloudDeviceClient({
   config = getCloudRuntimeConfig(),
   storage = defaultStorage(),
@@ -94,16 +106,7 @@ export function createCloudDeviceClient({
   cryptoImpl = globalThis.crypto,
 } = {}) {
   if (!config?.enabled) {
-    return Object.freeze({
-      available: false,
-      getStatus: async () => ({
-        available: false,
-        registered: false,
-        profile: "disabled",
-        syntheticDataOnly: true,
-        realCustomerDataAllowed: false,
-      }),
-    });
+    return disabledClient;
   }
 
   let profile = loadCloudDeviceProfile({ storage });
@@ -190,4 +193,5 @@ export function createCloudDeviceClient({
   });
 }
 
-export const cloudDeviceClient = createCloudDeviceClient();
+// The LAN build never opens a saved cloud profile or creates a network transport.
+export const cloudDeviceClient = LOCAL_DISTRIBUTION ? disabledClient : createCloudDeviceClient();
