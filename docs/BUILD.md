@@ -38,7 +38,7 @@ npm run build
 # app 폴더에서 본인의 실제 경로로 바꿔 실행합니다.
 $env:ANDROID_HOME = 'C:\Android\Sdk'
 $env:JAVA_HOME = 'C:\Java\jdk-17'
-$env:BC_LOCAL_ANDROID_APK = 'C:\Download\Android\BodyConditioner-Local-0.3.106-1161-arm64.apk'
+$env:BC_LOCAL_ANDROID_APK = 'C:\Download\Android\BodyConditioner-Local-0.3.107-1162-arm64.apk'
 npm run tauri:build:local
 ```
 

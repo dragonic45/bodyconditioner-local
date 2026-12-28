@@ -140,6 +140,7 @@ export function createLanApprovalSession({
   now = () => new Date(),
   getServerContext,
   discoverySummary,
+  onWaiting,
   validateManagerBinding,
   issuePairingBootstrap,
   invalidatePairingCode = () => {},
@@ -290,6 +291,9 @@ export function createLanApprovalSession({
       codeInvalidated: false,
     };
     active.discoveryStart = discoverySummary?.();
+    const pending = active;
+    const isWaiting = () => active === pending && expireIfNeeded(pending)?.state === "waiting" && managerIsCurrent(pending);
+    try { onWaiting?.({ endpoint: requestedEndpoint, isWaiting }); } catch { /* Standard LAN approval remains available. */ }
     return waitingState(active);
   }
 

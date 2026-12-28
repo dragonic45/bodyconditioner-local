@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { advertiseWaitingPC } from "../server/local-hub/lanServiceAdvertisement.js";
 import { LOCAL_RUNTIME } from "../src/domain/localRuntime.js";
 import { DESKTOP_CHANNEL } from "../server/local-hub/desktopChannel.js";
 
@@ -335,6 +336,7 @@ async function main() {
     group.field?.close();
     await group.connector?.close();
   }
+  let stopAdvertising;
   let discoveryServer;
   let desktopBridge;
   let androidInstallPortal;
@@ -363,6 +365,7 @@ async function main() {
           closeError = error;
         }
       }
+      stopAdvertising?.();
       if (discoveryServer) {
         try {
           await discoveryServer.close();
@@ -545,6 +548,16 @@ async function main() {
     }
     lanApprovalSession = createLanApprovalSession({
       discoverySummary: () => discoveryServer?.summary(),
+      onWaiting: ({ endpoint, isWaiting }) => {
+        stopAdvertising?.();
+        if (!LOCAL_RUNTIME || DESKTOP_CHANNEL.publicRelease || DESKTOP_CHANNEL.validation ||
+            options.realmId !== DESKTOP_CHANNEL.storeRealm || options.syntheticFixtureStaff ||
+            process.platform !== "win32" || !options.parentPid) return;
+        const hosts = tlsServers.filter((server, index) =>
+          networkBindings[index]?.networkKind === "regular-lan" && (!endpoint || endpoint === server.endpoint)
+        ).map(server => new URL(server.endpoint).hostname);
+        stopAdvertising = advertiseWaitingPC({ hosts, isWaiting });
+      },
       getServerContext: (requestedEndpoint) => {
         const selected = requestedEndpoint
           ? tlsServers.find((candidate) => candidate.endpoint === requestedEndpoint)
@@ -821,6 +834,7 @@ async function main() {
     async function closeNetwork() {
       lanApprovalSession.invalidateForManagerChange();
       await closeFieldNetwork();
+      stopAdvertising?.();
       networkTargets.splice(0);
       // Cancel endpoint-bound offers without ending any employee session.
       for (const resource of [qrPage, discoveryServer, androidInstallPortal, ...tlsServers].filter(Boolean)) {

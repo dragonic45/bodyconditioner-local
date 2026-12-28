@@ -43,3 +43,135 @@ test('a new waiting window excludes prior requests, caps totals and enforces man
   assert.throws(()=>lan.pcStatus({...manager,staffId:'not-this-manager'}));
 });
 
+
+import { EventEmitter } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { advertiseWaitingPC } from '../server/local-hub/lanServiceAdvertisement.js';
+
+class LocalSocket extends EventEmitter {
+  sent=[]; closed=false;
+  bind(port,host,callback) { this.bound=[host,port]; callback(); }
+  setMulticastInterface(host) { this.host=host; }
+  setMulticastTTL(n){ this.ttl=n; }
+  setMulticastLoopback(on){ this.loop=on; }
+  addMembership(group,ip){ this.joined=[group,ip]; }
+  send(data,port,group,callback){ this.sent.push({ data,port,group }); callback?.(); }
+  close(){ this.closed=true; }
+}
+
+test('only the waiting window can advertise, stop on cancellation, timeout or loss of the manager',()=>{
+  let time=Date.now(),valid=true;
+  const pending=[];
+  const session=createLanApprovalSession({
+    getServerContext:()=>context,
+    validateManagerBinding:()=>valid?manager:null,
+    issuePairingBootstrap:()=>{throw Error('unexpected');},
+    now:()=>new Date(time),
+    onWaiting:window=>pending.push(window)
+  });
+  assert.equal(pending.length,0);
+  const first=session.start({managerBinding:manager});
+  assert.equal(pending[0].isWaiting(),true);
+  session.pcCancel(manager,first);
+  assert.equal(pending[0].isWaiting(),false);
+  session.start({managerBinding:manager});
+  assert.equal(pending[0].isWaiting(),false);
+  assert.equal(pending[1].isWaiting(),true);
+  time+=121000;
+  assert.equal(pending[1].isWaiting(),false);
+  session.start({managerBinding:manager});
+  valid=false;
+  assert.equal(pending[2].isWaiting(),false);
+});
+
+test('temporary service points at discovery only and goodbye contains zero TTL',async()=>{
+  const sockets=[];
+  const stop=advertiseWaitingPC({hosts:['127.0.0.1','invalid','0.0.0.0','192.168.21.5','192.168.21.5'],
+    isWaiting:()=>true,socketFactory:()=>{const s=new LocalSocket();sockets.push(s);return s;}});
+  assert.equal(sockets.length,1);
+  const [socket]=sockets;
+  await sleep(50);
+  assert.deepEqual(socket.bound,['0.0.0.0',5353]);
+  assert.deepEqual(socket.joined,['224.0.0.251','192.168.21.5']);
+  assert.equal(socket.loop,false);
+  assert.equal(socket.sent.length,1);
+  stop(); stop();
+  assert.equal(socket.closed,true);
+  assert.equal(socket.sent.length,2);
+  for (const [i,{data,port,group}] of socket.sent.entries()) {
+    assert.equal(port,5353);
+    assert.equal(group,'224.0.0.251');
+    assert.equal(data.readUInt16BE(6),4);
+    let offset=12;
+    function dnsName(){
+      const labels=[];
+      while(data[offset]){
+        const n=data[offset++];
+        assert.ok(n<=63 && offset+n<data.length);
+        labels.push(data.toString('ascii',offset,offset+n));
+        offset+=n;
+      }
+      offset++;
+      return labels.join('.');
+    }
+    let instance='';
+    for(const kind of [12,33,16,1]){
+      const owner=dnsName();
+      assert.equal(data.readUInt16BE(offset),kind);
+      assert.equal(data.readUInt32BE(offset+4),i===0?8:0);
+      const end=offset+10+data.readUInt16BE(offset+8);offset+=10;
+      if(kind===12){
+        assert.equal(owner,'_bc-pair._udp.local');
+        instance=dnsName();
+        assert.match(instance,/^bc-[0-9a-f]{16}\._bc-pair\._udp\.local$/);
+      } else if(kind===33){
+        assert.equal(owner,instance);
+        assert.equal(data.readUInt16BE(offset+4),43183);
+        offset+=6;
+        assert.equal(dnsName(),instance.split('.')[0]+'.local');
+      } else if(kind===16){
+        assert.equal(owner,instance);assert.equal(data[offset++],0);
+      } else {
+        assert.equal(owner,instance.split('.')[0]+'.local');
+        assert.deepEqual([...data.subarray(offset,end)],[192,168,21,5]);
+        offset=end;
+      }
+      assert.equal(offset,end);
+    }
+    assert.equal(offset,data.length);
+  }
+});
+test('an unavailable mDNS socket never blocks a normal waiting window',()=>{
+  let closed=0;
+  const stop=advertiseWaitingPC({hosts:['10.23.1.9'],isWaiting:()=>true,socketFactory:()=>{
+    const s=new LocalSocket();
+    s.bind=()=>s.emit('error',Error('busy'));
+    s.close=()=>closed++;
+    return s;
+  }});
+  stop();
+  assert.equal(closed,1);
+});
+
+test('mixed-case, compressed service in a later question works and closing cannot stall', async()=>{
+  const socket=new LocalSocket();
+  const stop=advertiseWaitingPC({hosts:['192.168.21.5'], isWaiting:()=>true, socketFactory:()=>socket});
+  await sleep(75);
+  const query=(pointer, type=12)=>Buffer.concat([
+    Buffer.from([0,0,0,0,0,2,0,0,0,0,0,0]),
+    Buffer.from('\x06_other\x04_UDP\x05LOCAL\0\x00\x0c\x00\x01','latin1'),
+    Buffer.from('\x08_Bc-PaIr','latin1'), Buffer.from([192,pointer,0,type,128,1])
+  ]);
+  const peer={address:'192.168.21.8',port:5353};
+  await sleep(1820);
+  for(const packet of [query(38),query(19,1),query(0),query(19).subarray(0,-1)]) socket.emit('message',packet,peer);
+  await sleep(315);
+  assert.equal(socket.sent.length,2);
+  socket.emit('message',query(19),peer);
+  await sleep(260);
+  assert.equal(socket.sent.length,3);
+  socket.send=()=>{};
+  stop();
+  await sleep(575);
+  assert.equal(socket.closed,true);
+});

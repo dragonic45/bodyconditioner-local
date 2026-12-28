@@ -144,6 +144,7 @@ const serverFiles = [
   "mobileCentralLoginBridge.js",
   "mobileWorkroomHub.js",
   "nearbyDiscoveryServer.js",
+  "lanServiceAdvertisement.js",
   "offlineOnly.js",
   "pairedTlsServer.js",
   "pairingQrPage.js",

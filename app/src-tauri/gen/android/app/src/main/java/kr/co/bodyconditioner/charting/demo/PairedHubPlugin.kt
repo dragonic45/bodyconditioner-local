@@ -273,6 +273,9 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   }
   private val lanApprovalLock = Any()
   private val lanApprovalEpoch = AtomicLong(0)
+  private val discoveryEpoch = AtomicLong()
+  private val approvalNsd = java.util.concurrent.atomic.AtomicReference<LocalApprovalNsd?>()
+  private val discoveryCheckRunning = AtomicBoolean()
   private val lanApprovalCandidates = linkedMapOf<String, LanApprovalCandidate>()
   @Volatile private var lanApprovalAttempt: LanApprovalAttempt? = null
   @Volatile private var pendingVoiceStartFence: VoiceSessionFence? = null
@@ -323,6 +326,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   override fun onDestroy() {
+    stopApprovalDiscovery()
     customerStandbyAttempt.getAndSet(null)?.let { customerHandoff.policy.cancelStandby(it) }
     stopLiveCaption()
     (activity as? MainActivity)?.staffFieldGate?.close()
@@ -455,6 +459,15 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       return
     }
     val payload = args.optJSONObject("payload") ?: JSONObject()
+    if (payload.has("checkOnly")) {
+      if (!BuildConfig.BC_LOCAL_ONLY || action != "discover" || payload.length() != 1 ||
+          payload.opt("checkOnly") != true) {
+        invoke.reject("LAN_APPROVAL_INVALID_REQUEST", "LAN_APPROVAL_INVALID_REQUEST")
+        return
+      }
+      checkPairedDiscovery(invoke)
+      return
+    }
     if (action !in setOf("discover", "begin", "confirm", "poll", "cancel", "complete")) {
       invoke.reject("LAN_APPROVAL_INVALID_ACTION", "LAN_APPROVAL_INVALID_ACTION")
       return
@@ -463,9 +476,11 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       cancelLanApprovalImmediately(invoke, payload)
       return
     }
+    val discoveryId = if (action == "discover" && BuildConfig.BC_LOCAL_ONLY &&
+      Build.VERSION.SDK_INT >= 34 && payload.length() == 0) discoveryEpoch.incrementAndGet() else null
     runNetworkCommand(invoke, "LAN_APPROVAL_FAILED", allowStoreNetworkSwitch = false) {
       val result = when (action) {
-        "discover" -> discoverLanApprovalCandidates(payload)
+        "discover" -> discoverLanApprovalCandidates(payload, discoveryId)
         "begin" -> beginLanApproval(payload)
         "confirm" -> confirmLanApproval(payload)
         "poll" -> pollLanApproval(payload)
@@ -1542,6 +1557,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   private val customerStandbyAttempt = java.util.concurrent.atomic.AtomicReference<CustomerSignatureHandoffPolicy.Standby?>()
 
   override fun onPause() {
+    stopApprovalDiscovery()
     customerStandbyAttempt.getAndSet(null)?.let { customerHandoff.policy.cancelStandby(it) }
     super.onPause()
   }
@@ -4680,23 +4696,111 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       }
   }
 
-  private fun discoverLanApprovalCandidates(payload: JSONObject): JSObject {
-    synchronized(lanApprovalLock) { lanApprovalCandidates.clear() }
+  private fun stopApprovalDiscovery() {
+    discoveryEpoch.incrementAndGet()
+    approvalNsd.getAndSet(null)?.close()
+  }
+
+  private data class DiscoveryBinding(
+    val device: String, val realm: String, val pin: String, val store: String,
+    val authority: String?, val generation: Long, val approval: Long,
+  )
+
+  private fun discoveryBinding(): DiscoveryBinding = synchronized(authStateLock) {
+    if (!BuildConfig.BC_LOCAL_ONLY || assignedOnly || !LocalLanPolicy.fieldPackage(activity.packageName, BuildConfig.DEBUG) ||
+        !fieldActivity.fieldForeground || activity.isFinishing || activity.isDestroyed || customerHandoff.active()) {
+      throw HubException("AUTH_REQUIRED")
+    }
+    val lock = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    if (lock.isDeviceLocked || lock.isKeyguardLocked) throw HubException("AUTH_REQUIRED")
+    if (pendingPinGeneration != null || customerStandbyAttempt.get() != null || nearbyPairingSession != null ||
+        lanApprovalAttempt != null || pendingStoreNetworkPairing != null) throw HubException("LAN_APPROVAL_IN_PROGRESS")
+    ensureAuthenticationEntryAllowed(readOnly = true)
+    DiscoveryBinding(requirePref("deviceId"), requirePref("realmId"), requirePref("spkiSha256"),
+      prefs.getString("storeId", null).orEmpty(), prefs.getString("authorityInstanceId", null),
+      prefs.getLong("authGeneration", 0), lanApprovalEpoch.get())
+  }
+
+  // The normal dispatcher also migrates saved Wi-Fi suggestions. Only share
+  // its serial executor: a diagnostic must not change network or account state.
+  private fun checkPairedDiscovery(invoke: Invoke) {
+    if (!discoveryCheckRunning.compareAndSet(false, true)) {
+      invoke.reject("LAN_APPROVAL_IN_PROGRESS", "LAN_APPROVAL_IN_PROGRESS")
+      return
+    }
+    val id = discoveryEpoch.get()
+    val registration = lanApprovalEpoch.get()
+    try {
+      networkExecutor.execute {
+        try {
+          val binding = discoveryBinding()
+          if (binding.approval != registration || discoveryEpoch.get() != id) {
+            throw HubException("LAN_APPROVAL_ATTEMPT_SUPERSEDED")
+          }
+          val result = discoverLanApprovalCandidates(JSONObject(), id, binding)
+          if (binding != discoveryBinding() || discoveryEpoch.get() != id) {
+            throw HubException("LAN_APPROVAL_ATTEMPT_SUPERSEDED")
+          }
+          invoke.resolve(result)
+        } catch (e: Exception) {
+          // Do not route a status check through the revocation or cleanup writers.
+          val code = (e as? HubException)?.codeName?.takeIf {
+            it in setOf("LAN_APPROVAL_ATTEMPT_SUPERSEDED", "LAN_APPROVAL_IN_PROGRESS", "WIFI_DISABLED",
+              "WIFI_REQUIRED", "AUTH_REQUIRED", "PROFILE_INCOMPLETE")
+          } ?: "LAN_APPROVAL_FAILED"
+          invoke.reject(code, code)
+        } finally {
+          discoveryCheckRunning.set(false)
+        }
+      }
+    } catch (_: java.util.concurrent.RejectedExecutionException) {
+      discoveryCheckRunning.set(false)
+      invoke.reject("LAN_APPROVAL_FAILED", "LAN_APPROVAL_FAILED")
+    }
+  }
+
+  private fun discoverLanApprovalCandidates(
+    payload: JSONObject, discoveryId: Long?, checkOnly: DiscoveryBinding? = null,
+  ): JSObject {
+    val deadline = discoveryId?.let { System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(HUB_DISCOVERY_WAIT_MS) }
+    fun requireCurrent() {
+      if (discoveryId != null && (discoveryEpoch.get() != discoveryId || !fieldActivity.fieldForeground ||
+          activity.isFinishing || activity.isDestroyed || customerHandoff.active())) {
+        throw HubException("LAN_APPROVAL_ATTEMPT_SUPERSEDED")
+      }
+    }
+    requireCurrent()
+    if (checkOnly == null) synchronized(lanApprovalLock) { lanApprovalCandidates.clear() }
     val onlyHost = if (payload.length() == 0) null else {
       (payload.opt("host") as? String)?.takeIf {
         BuildConfig.BC_LOCAL_ONLY && payload.length() == 1 && LocalLanPolicy.permitsHost(it)
       } ?: throw HubException("LAN_APPROVAL_ADDRESS_INVALID")
     }
-    val wifiNetwork = currentLanWifiNetworkOrNull() ?: throw HubException("WIFI_REQUIRED")
+    val wifiNetwork = currentLanWifiNetworkOrNull(ignoreSaved = checkOnly != null) ?: throw HubException("WIFI_REQUIRED")
+    fun checkNetwork() {
+      requireCurrent()
+      if (discoveryId != null && !isReadyWifiNetwork(wifiNetwork)) throw HubException("WIFI_REQUIRED")
+    }
+    checkNetwork()
     // Per attempt only. Never put addresses, packet contents or errors in diagnostics.
     val discovery = JSONObject().put("sent", 0).put("received", 0).put("matched", 0).put("verified", 0)
+    val browser = if (deadline != null && onlyHost == null)
+      LocalApprovalNsd.start(activity, wifiNetwork, deadline) else null
+    approvalNsd.set(browser)
     val replies = try {
-      discoverHubViaUdp(wifiNetwork, preferredHost = null, onlyHost = onlyHost, discovery = discovery)
+      checkNetwork()
+      discoverHubViaUdp(wifiNetwork, preferredHost = null, onlyHost = onlyHost, discovery = discovery,
+        browser = browser, due = deadline, checkCurrent = ::checkNetwork)
     } catch (_: java.io.IOException) {
       emptyList()
     } catch (_: SecurityException) {
       emptyList()
+    } finally {
+      approvalNsd.compareAndSet(browser, null)
+      browser?.close()
     }
+    checkNetwork()
+    var matchedRegistration = 0
     val verified = replies.mapNotNull { advertised ->
       if (!allowsFieldVisitPairing(advertised.realmId)) return@mapNotNull null
       discovery.put("matched", (discovery.getInt("matched") + 1).coerceAtMost(255))
@@ -4708,12 +4812,22 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         deviceId = "LAN-DISCOVERY",
         storeId = PairedHubProtocol.DEFAULT_STORE_ID,
       )
-      val discovered = probeHubCandidate(
-        wifiNetwork,
-        advertised.endpoint.host,
-        probeProfile,
-        sslContextForSpkiPin(advertised.spkiSha256).socketFactory,
-      ) ?: return@mapNotNull null
+      checkNetwork()
+      val discovered = approvalProbe(deadline) {
+        checkNetwork()
+        probeHubCandidate(
+          wifiNetwork,
+          advertised.endpoint.host,
+          probeProfile,
+          sslContextForSpkiPin(advertised.spkiSha256).socketFactory,
+          deadline,
+        )
+      } ?: return@mapNotNull null
+      checkNetwork()
+      if (checkOnly != null) {
+        if (advertised.realmId == checkOnly.realm && advertised.spkiSha256 == checkOnly.pin) matchedRegistration++
+        return@mapNotNull null
+      }
       LanApprovalCandidate(
         id = "candidate_${UUID.randomUUID()}",
         label = advertised.endpoint.host,
@@ -4725,7 +4839,8 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         authorityInstanceId = discovered.authorityInstanceId,
       )
     }
-    synchronized(lanApprovalLock) {
+    if (checkOnly != null) requireCurrent() else synchronized(lanApprovalLock) {
+      requireCurrent()
       lanApprovalCandidates.clear()
       verified.forEach { candidate -> lanApprovalCandidates[candidate.id] = candidate }
     }
@@ -4741,7 +4856,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     return JSObject()
       .put("state", "discovered")
       .put("candidates", candidates)
-      .put("discovery", discovery.put("verified", verified.size.coerceAtMost(255)))
+      .put("discovery", discovery.put("verified", (if (checkOnly != null) matchedRegistration else verified.size).coerceAtMost(255)))
       .put("syntheticDataOnly", true)
       .put("realCustomerDataAllowed", false) as JSObject
   }
@@ -5118,6 +5233,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   private fun invalidateLanApprovalAttemptLocally() {
+    stopApprovalDiscovery()
     synchronized(lanApprovalLock) {
       lanApprovalEpoch.incrementAndGet()
       lanApprovalAttempt = null
@@ -6809,15 +6925,23 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     host: String,
     profile: PairedHubProtocol.DeviceProfile,
     socketFactory: SSLSocketFactory,
+    deadline: Long? = null,
   ): DiscoveredHub? {
+    fun timeLeft(max: Int): Int {
+      if (deadline == null) return max
+      val left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+      if (left <= 0) throw SocketTimeoutException()
+      return minOf(max.toLong(), left).toInt()
+    }
+    if (deadline != null && System.nanoTime() >= deadline) return null
     val endpoint = URI("https://$host:$HUB_PORT")
     val connection = openWifiBoundConnection(endpoint.resolve("/health"), wifiNetwork)
     return try {
       connection.sslSocketFactory = socketFactory
       connection.instanceFollowRedirects = false
       connection.requestMethod = "GET"
-      connection.connectTimeout = DISCOVERY_CONNECT_TIMEOUT_MS
-      connection.readTimeout = DISCOVERY_READ_TIMEOUT_MS
+      connection.connectTimeout = timeLeft(DISCOVERY_CONNECT_TIMEOUT_MS)
+      connection.readTimeout = timeLeft(DISCOVERY_READ_TIMEOUT_MS)
       connection.useCaches = false
       connection.setRequestProperty("Accept", "application/json")
       if (connection.responseCode != 200) return null
@@ -6832,7 +6956,8 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       if (PairedHubProtocol.normalizeFingerprint(health.optString("spkiSha256")) != profile.spkiSha256) return null
       if (!health.optBoolean("syntheticDataOnly", false)) return null
       if (health.optBoolean("realCustomerDataAllowed", true)) return null
-      lastPinnedNetwork = wifiNetwork
+      if (deadline != null && System.nanoTime() >= deadline) return null
+      if (deadline == null) lastPinnedNetwork = wifiNetwork
       DiscoveredHub(
         endpoint = endpoint,
         certDerBase64 = Base64.getEncoder().encodeToString(leafCertificate.encoded),
@@ -7081,20 +7206,22 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     throw HubException("WIFI_REQUIRED")
   }
 
-  private fun currentLanWifiNetworkOrNull(): Network? {
+  private fun currentLanWifiNetworkOrNull(): Network? = currentLanWifiNetworkOrNull(ignoreSaved = false)
+
+  private fun currentLanWifiNetworkOrNull(ignoreSaved: Boolean): Network? {
     if (!isWifiEnabled()) throw HubException("WIFI_DISABLED")
     // Reuse the exact connection already verified for this profile. Its SSID
     // or omission from a later allNetworks snapshot cannot require a new Wi-Fi
     // request. Temporary leases keep their existing retain/release path.
     return StoreNetworkConnectionPolicy.selectVerifiedLan(
-      verifiedNetwork = lastPinnedNetwork,
-      currentProfileAuthorityVerified = hasCompleteIdentityProfile() && hasVerifiedCurrentProfileAuthority(),
+      verifiedNetwork = if (ignoreSaved) null else lastPinnedNetwork,
+      currentProfileAuthorityVerified = !ignoreSaved && hasCompleteIdentityProfile() && hasVerifiedCurrentProfileAuthority(),
       temporaryStoreNetwork = storeNetworkLease?.network,
       isReady = ::isReadyWifiNetwork,
     ) {
       val connectivityManager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
       val storeLeaseNetwork = storeNetworkLease?.network
-      val storedSsid = runCatching { decryptStoredNetworkOrNull()?.ssid }.getOrNull()
+      val storedSsid = if (ignoreSaved) null else runCatching { decryptStoredNetworkOrNull()?.ssid }.getOrNull()
       val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(LAN_READY_WAIT_MS)
       var ready: Network?
       do {
@@ -7148,6 +7275,9 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     preferredHost: String?,
     onlyHost: String? = null,
     discovery: JSONObject? = null,
+    browser: LocalApprovalNsd? = null,
+    due: Long? = null,
+    checkCurrent: () -> Unit = {},
   ): List<NearbyEndpoint> {
     val connectivityManager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val destinations = linkedSetOf<InetAddress>()
@@ -7189,7 +7319,9 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       .toString()
       .toByteArray(Charsets.UTF_8)
     val discovered = linkedMapOf<String, NearbyEndpoint>()
-    val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(HUB_DISCOVERY_WAIT_MS)
+    val deadline = due ?: (System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(HUB_DISCOVERY_WAIT_MS))
+    val tried = linkedSetOf<Inet4Address>()
+    var round = 0
 
     DatagramSocket(null).use { socket ->
       socket.reuseAddress = true
@@ -7197,8 +7329,20 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       wifiNetwork.bindSocket(socket)
       socket.broadcast = onlyHost == null
       while (System.nanoTime() < deadline && discovered.isEmpty()) {
+        checkCurrent()
         if (onlyHost != null) requirePeer(onlyHost)
-        destinations.forEach { address ->
+        // Broadcast first. Interleave directed rounds on the same Wi-Fi socket,
+        // leaving the PC's per-client response interval between both methods.
+        val direct = if (browser != null && onlyHost == null && round++ % 2 == 1) {
+          val links = connectivityManager.getLinkProperties(wifiNetwork)?.linkAddresses.orEmpty()
+            .map { it.address to it.prefixLength }
+          browser.hosts().mapNotNull { LocalLanPolicy.discoveryPeer(it, links) }
+            .distinct().filter { it in tried || (tried.size < 3 && tried.add(it)) }
+        } else emptyList()
+        val targets = if (direct.isEmpty()) destinations else direct
+        targets.forEach { address ->
+          checkCurrent()
+          if (due != null && System.nanoTime() >= due) return@forEach
           runCatching {
             socket.send(DatagramPacket(request, request.size, address, HUB_DISCOVERY_PORT))
             discovery?.put("sent", 1)
@@ -7206,8 +7350,15 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         }
         val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
         if (remainingMs <= 0) break
+        val roundEnd = minOf(deadline, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(750))
         socket.soTimeout = minOf(750L, remainingMs).toInt().coerceAtLeast(1)
         while (discovery == null || System.nanoTime() < deadline) {
+          if (due != null) {
+            checkCurrent()
+            val left = TimeUnit.NANOSECONDS.toMillis(roundEnd - System.nanoTime())
+            if (left <= 0) break
+            socket.soTimeout = left.toInt()
+          }
           val packetBytes = ByteArray(HUB_DISCOVERY_PACKET_BYTES)
           val packet = DatagramPacket(packetBytes, packetBytes.size)
           try {
@@ -7216,9 +7367,12 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
             break
           }
           if (onlyHost != null && packet.address.hostAddress != onlyHost) continue
+          if (direct.isNotEmpty() && packet.address !in direct) continue
           if (discovery != null) discovery.put("received", (discovery.getInt("received") + 1).coerceAtMost(255))
           val candidate = parseUdpDiscoveryResponse(packet, nonce) ?: continue
           if (onlyHost != null && candidate.endpoint.toString() != "https://$onlyHost:$HUB_PORT") continue
+          if (direct.isNotEmpty() && (candidate.endpoint.toString() != "https://${packet.address.hostAddress}:$HUB_PORT" ||
+              packet.address.hostAddress !in browser!!.hosts())) continue
           if (discovery != null && !allowsFieldVisitPairing(candidate.realmId)) continue
           discovered[candidate.endpoint.toString()] = candidate
         }

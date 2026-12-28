@@ -3,6 +3,7 @@ import { ArrowRight, CaretDown, Check, LockKey, WifiHigh } from '@phosphor-icons
 import { StoreLoginFrame } from './StoreLoginFrame.jsx';
 import { getActiveLoginStaffMembers, getRetryCountdownSeconds, getStaffRoleLabel, normalizePinInput } from './staffIdentityUi.js';
 import { getMobilePinPreparation } from './localOperationUi.js';
+import { discoveryNotice, projectLanApprovalResult } from './lanApprovalUi.js';
 import './localLanLogin.css';
 
 async function ownerRequest(action, input = {}) {
@@ -276,23 +277,111 @@ function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId,
   </>;
 }
 
+// A registered phone may check discovery without creating a pairing session.
+// Do not keep candidate identifiers, addresses or the native response in React state.
+function PhoneDiscoveryCheck({ discover, onChecking }) {
+  const panelId = useId();
+  const [expanded, expand] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, describe] = useState('');
+  const flight = useRef(null);
+  const alive = useRef(false);
+  useLayoutEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; flight.current = null; onChecking(false); };
+  }, [onChecking]);
+
+  function close() {
+    // Only dismiss the check. Never send a cancel to an existing pairing.
+    if (flight.current) flight.current.dismissed = true;
+    onChecking(false);
+    expand(false);
+    describe('');
+  }
+  useEffect(() => {
+    const hide = () => { if (document.hidden) close(); };
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', close);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', close);
+    };
+  }, [onChecking]);
+
+  async function check() {
+    if (!expanded || flight.current || document.hidden) return;
+    const request = { dismissed:false };
+    flight.current = request;
+    setPending(true);
+    onChecking(true);
+    describe('');
+    let result = '검색 결과를 확인하지 못했습니다. 매장 Wi-Fi와 PC의 승인 대기 상태를 확인해 주세요.';
+    try {
+      const response = await discover('discover', { checkOnly: true });
+      // A registration search can return candidates. Never treat it as a check.
+      if (response?.state === 'discovered' && Array.isArray(response.candidates) && response.candidates.length === 0) {
+        const { discovery } = projectLanApprovalResult(response);
+        if (discovery) {
+          result = discovery.verified > 0
+            ? '등록한 매장 PC를 찾았습니다. 기존 등록은 변경되지 않았습니다.'
+            : discoveryNotice(discovery);
+        }
+      }
+    } catch {
+      // Do not display native errors, account data or connection details here.
+    } finally {
+      if (alive.current && flight.current === request) {
+        flight.current = null;
+        setPending(false);
+        onChecking(false);
+        if (!request.dismissed && !document.hidden) describe(result);
+      }
+    }
+  }
+
+  return <div style={{display:'grid', gap:10, minWidth:0}}>
+    <button type="button" aria-expanded={expanded} aria-controls={panelId}
+      onClick={expanded ? close : () => expand(true)}>
+      PC 자동 찾기 점검 <CaretDown aria-hidden="true" style={{transform: expanded ? 'rotate(180deg)' : undefined}}/>
+    </button>
+    <div id={panelId} hidden={!expanded}>
+      {expanded && <div style={{display:'grid', gap:10, wordBreak:'keep-all', overflowWrap:'anywhere'}}>
+        <p>매장 Wi-Fi에 연결하고 PC의 기기 연결·설치에서 ‘새 기기 승인 시작’을 누르세요. 이 점검은 검색만 하며 기존 등록은 그대로 유지합니다.</p>
+        <button type="button" disabled={pending} onClick={check}><WifiHigh aria-hidden="true"/>PC 자동 찾기</button>
+        <p role="status">{pending ? 'PC를 찾고 있습니다. 점검을 접으면 업무를 시작할 수 있습니다.' : message}</p>
+      </div>}
+    </div>
+  </div>;
+}
+
 function MobileEntry(props) {
   const [pc, open] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const { onLoginInteractionChange } = props;
+  useEffect(() => {
+    if (!checking) return;
+    onLoginInteractionChange?.(true);
+    return () => onLoginInteractionChange?.(false);
+  }, [checking, onLoginInteractionChange]);
   const remote = props.pairedHubStatus?.localFieldRelayReady === true;
+  const diagnostic = typeof props.lanPairedHubAction === 'function' &&
+    <PhoneDiscoveryCheck discover={props.lanPairedHubAction} onChecking={setChecking}/>;
   if (props.onStaffField && props.pairedHubStatus?.staffDeviceSecure === false) return <>
     <header><h1>오늘의 업무 시작</h1><p>매장 PC에 연결해 담당 차트를 엽니다.</p></header>
-    <button type="button" className="lan-primary" onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>직원 차팅</button>
+    <button type="button" className="lan-primary" disabled={checking} onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>직원 차팅</button>
     <p>{remote ? '외부에서도 직원 PIN으로 시작할 수 있습니다.' : '먼저 매장 Wi-Fi에서 연결하세요.'} 이 기기에는 차트가 남지 않습니다.</p>
+    {diagnostic}
   </>;
   if (!props.onStaffField || pc) return <StaffPin {...props} onBack={props.onStaffField && (() => open(false))} />;
   return <>
     <header><h1>오늘의 업무 시작</h1><p>본인 PIN으로 시작하세요. 기기 화면 잠금을 설정해 주세요.</p></header>
-    <button className="lan-primary" type="button" onClick={() => props.onStaffField('local')}><LockKey aria-hidden="true"/>직원 차팅</button>
+    <button className="lan-primary" type="button" disabled={checking} onClick={() => props.onStaffField('local')}><LockKey aria-hidden="true"/>직원 차팅</button>
     <p>기기 보관함에서 내 담당 차트와 초안을 엽니다. PC 없이도 사용할 수 있습니다.</p>
-    <button type="button" onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>{remote ? 'PC에 연결해 차팅' : '매장에서 준비'}</button>
+    <button type="button" disabled={checking} onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>{remote ? 'PC에 연결해 차팅' : '매장에서 준비'}</button>
     <p>{remote ? '매장 PC가 켜져 있으면 외부에서도 직원 PIN으로 연결할 수 있습니다.' : '처음이거나 이용 시간이 끝났다면 매장 PC에서 준비하세요.'} 담당 차트와 내 초안만 최대 8시간 보호 보관합니다.</p>
-    <button type="button" onClick={() => open(true)}>PC 연동 로그인</button>
+    <button type="button" disabled={checking} onClick={() => open(true)}>PC 연동 로그인</button>
     <p>장부·설문 등 권한이 있는 매장 업무를 엽니다.</p>
+    {diagnostic}
   </>;
 }
 
