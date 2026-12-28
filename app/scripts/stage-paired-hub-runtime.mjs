@@ -159,6 +159,7 @@ const serverFiles = [
   "sqliteHub.js",
   "staffEnrollment.js",
   "staffFieldAccess.js",
+  "localFieldRelay.js",
   "staffHttpsRelay.js",
   "staffPinRecovery.js",
   "storeSelfRegistrationBridge.js",

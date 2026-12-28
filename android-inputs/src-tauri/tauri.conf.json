@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "바디컨디셔너 차팅 데모",
-  "version": "0.3.103",
+  "version": "0.3.104",
   "identifier": "kr.co.bodyconditioner.charting.demo",
   "build": {
     "frontendDist": "../dist/client",
@@ -60,7 +60,7 @@
     },
     "android": {
       "debugApplicationIdSuffix": ".debug",
-      "versionCode": 1158,
+      "versionCode": 1159,
       "minSdkVersion": 24
     }
   }

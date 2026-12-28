@@ -1145,7 +1145,8 @@ fn validate_staff_field(input: &Value) -> Result<(), Value> {
         return Err(invalid());
     }
     match input["action"].as_str() {
-        Some("open") if (count == 5 || (count == 6 && valid_uuid(&input["workspaceId"]))) && input["local"].is_boolean()
+        Some("open") if (count == 5 || (count == 6 && (valid_uuid(&input["workspaceId"])
+            || (input["viaRelay"] == true && input["local"] == false)))) && input["local"].is_boolean()
             && input["staffId"].as_str().is_some_and(|id| !id.is_empty() && id.trim() == id
                 && id.encode_utf16().count() <= 160 && !id.chars().any(char::is_control))
             && input["pin"].as_str().is_some_and(|pin| pin.len() == 6 && pin.bytes().all(|b| b.is_ascii_digit())) => Ok(()),
@@ -1277,7 +1278,7 @@ fn validate_customer_signature_input(input: &Value, mobile: bool) -> Result<(), 
                 && matches!(request["operation"].as_str(), Some("unlock" | "check" | "lock" | "status" | "staff-ledger-search" | "staff-ledger-read" | "staff-ledger-save")),
             Some("terminal-cancel") => request.as_object().is_some_and(|v| v.len()==3) && valid_id(&request["id"]) && valid_id(&request["requestId"]),
             Some("staff-return" | "customer-home") => request.as_object().is_some_and(|v| v.len()==3) && valid_id(&request["id"]) && valid_id(&request["requestId"]),
-            Some("customer-next" | "customer-standby") => request.as_object().is_some_and(|v| v.len()==2) && valid_id(&request["requestId"]),
+            Some("customer-next" | "customer-standby" | "customer-lobby") => request.as_object().is_some_and(|v| v.len()==2) && valid_id(&request["requestId"]),
             Some("submit-intake") => request.as_object().is_some_and(|v| v.len()==4)
                 && valid_id(&request["id"]) && valid_id(&request["requestId"]) && request["form"].is_object(),
             Some("submit") => request.as_object().is_some_and(|v| (v.len() == 6 || (v.len() == 7 && v.contains_key("decision"))) &&
@@ -3151,6 +3152,17 @@ mod tests {
         let mut entry = json!({"action":"open","sessionId":id,"workspaceId":id,"local":false,
             "staffId":"직원","pin":"123456"});
         assert!(validate_staff_field(&entry).is_ok());
+        let mut external = json!({"action":"open","sessionId":id,"local":false,"viaRelay":true,
+            "staffId":"직원","pin":"123456"});
+        assert!(validate_staff_field(&external).is_ok());
+        external["local"] = json!(true);
+        assert!(validate_staff_field(&external).is_err());
+        external["local"] = json!(false);
+        external["viaRelay"] = json!("host");
+        assert!(validate_staff_field(&external).is_err());
+        external["viaRelay"] = json!(true);
+        external["workspaceId"] = json!(id);
+        assert!(validate_staff_field(&external).is_err());
         entry["workspaceId"] = json!("user");
         assert!(validate_staff_field(&entry).is_err());
         let mut chart = json!({"action":"vault","sessionId":id,"request":{"action":"save","id":id,
@@ -3266,7 +3278,7 @@ mod tests {
 
     #[test]
     fn customer_terminal_bridge_limits_standby_home_and_next_requests_to_mobile() {
-        for request in [json!({"action":"customer-home","id":"assigned","requestId":"home"}), json!({"action":"customer-next","requestId":"next"}), json!({"action":"customer-standby","requestId":"standby"})] {
+        for request in [json!({"action":"customer-home","id":"assigned","requestId":"home"}), json!({"action":"customer-next","requestId":"next"}), json!({"action":"customer-standby","requestId":"standby"}), json!({"action":"customer-lobby","requestId":"lobby"})] {
             assert!(validate_customer_signature_input(&json!({"request":request}), true).is_ok());
             assert!(validate_customer_signature_input(&json!({"request":request}), false).is_err());
             for key in ["actorId", "deviceId", "customerId", "expected"] {

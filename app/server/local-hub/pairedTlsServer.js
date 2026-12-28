@@ -677,6 +677,7 @@ export async function startPairedSyntheticTlsServer({
   staffPrivateOnly = false,
   staffFieldEnabled = false,
   localAssigned = false,
+  localFieldGroup = null,
   now = () => new Date(),
 } = {}) {
   assertSyntheticSystem({ hub, securityStore });
@@ -711,7 +712,8 @@ export async function startPairedSyntheticTlsServer({
   }
   const adapter = createAuthenticatedSyncAdapter({ hub, securityStore, assignedOnly: localAssigned });
   const fieldPath = localAssigned ? "/staff/v2/field" : "/staff/v1/field";
-  const staffField = staffFieldEnabled === true && !staffPrivateOnly
+  if (localFieldGroup && (!localAssigned || localFieldGroup.closed)) throw new TypeError("Invalid field group");
+  const staffField = localFieldGroup?.field ?? (staffFieldEnabled === true && !staffPrivateOnly
     ? (await import('./staffFieldAccess.js')).createStaffFieldAccess({
       hub, securityStore, now, localAssigned,
       isIdle(device) {
@@ -720,7 +722,30 @@ export async function startPairedSyntheticTlsServer({
             && (!liveCaptionService || liveCaptionService.staffFieldIdle(device));
         } catch { return false; }
       },
-    }) : null;
+    }) : null);
+  // One field session across all shop NICs and the optional outbound connector.
+  // The loopback listener does not have a route to the general LAN handler.
+  if (localFieldGroup && !localFieldGroup.field) {
+    localFieldGroup.field = staffField;
+    if (localFieldGroup.configPath) {
+      try {
+        const { startLocalFieldRelay } = await import('./localFieldRelay.js');
+        localFieldGroup.connector = await startLocalFieldRelay({
+          configPath: localFieldGroup.configPath, tls: {key,cert},
+          handle(signed) {
+            if (localFieldGroup.closed || signed.path !== fieldPath || signed.method !== 'POST') {
+              throw Object.assign(new Error('FIELD_ACCESS_DENIED'), {code:'FIELD_ACCESS_DENIED'});
+            }
+            assertOk(securityStore.verifySignedRequest(signed));
+            return staffField.handle(signed.body, signed.deviceId, {remote:true});
+          },
+        });
+      } catch {
+        // Missing or broken outside transport must not block LAN work.
+        console.warn('LOCAL_FIELD_RELAY_UNAVAILABLE');
+      }
+    }
+  }
   let installedMobileWorkroomHub = mobileWorkroomHub;
   let endpoint = null;
   let nearbyPairingBootstrap = null;
@@ -1135,11 +1160,14 @@ export async function startPairedSyntheticTlsServer({
         assertOk(securityStore.verifySignedRequest(signed));
         const body = signed.body;
         const standby = localAssigned === true && body.request?.action === "customer-standby";
+        // A signed, already paired LAN device may request only the empty terminal.
+        // It cannot assert an actor or ask to inherit the desktop session.
+        const lobby = localAssigned === true && body.request?.action === "customer-lobby";
         const staffRequest=standby || ['portal-request','portal-status'].includes(body.request?.action);
         if (Object.keys(body).filter(key=>key!=='devicePresentation').sort().join() !== (staffRequest?"contractVersion,deviceId,realmId,request,requestActorId,requestAuthGrantId,storeId":"contractVersion,deviceId,realmId,request,storeId") || body.contractVersion !== 1
           || body.realmId !== hub.realmId || body.storeId !== customerSignatureService.storeId || body.deviceId !== signed.deviceId
           || !body.request || typeof body.request !== "object" || Array.isArray(body.request)
-          || (!standby && !["status", "submit", "submit-intake", "phone-end", "portal-request", "portal-status", "customer-home", "customer-next", "terminal-request", "terminal-status", "terminal-cancel", "terminal-end", "terminal-ledger-work"].includes(body.request.action))) {
+          || (!standby && !lobby && !["status", "submit", "submit-intake", "phone-end", "portal-request", "portal-status", "customer-home", "customer-next", "terminal-request", "terminal-status", "terminal-cancel", "terminal-end", "terminal-ledger-work"].includes(body.request.action))) {
           throw new PairedTlsRequestError("CUSTOMER_SIGNATURE_INVALID", "현재 휴대기기에 배정된 서명 요청을 확인해주세요.");
         }
         const scope = { realmId: hub.realmId, storeId: customerSignatureService.storeId, deviceId: signed.deviceId };
@@ -1159,7 +1187,11 @@ export async function startPairedSyntheticTlsServer({
           customerSignatureService.observeDevicePresentation(body.devicePresentation,{...scope,assertCurrent});
         }
         const data = await customerSignatureService.handle(body.request.action, payload, { ...scope, actorId: grant?.staffId??null, role: grant?.role??null,
-          authGrantId:staffRequest?body.requestAuthGrantId:null,platform: "android", assertCurrent, ...(standby ? { localStandby: true } : {}) });
+          authGrantId:staffRequest?body.requestAuthGrantId:null,platform: "android", assertCurrent, ...(standby ? { localStandby: true } : lobby ? { localLobby: true } : {}),
+          ...(localAssigned ? { localTerminal: true } : {}) });
+        if (localAssigned && (standby || lobby || ['customer-next','customer-home','terminal-request','terminal-ledger-work'].includes(body.request.action))) {
+          staffField?.endDevice(signed.deviceId);
+        }
         assertCurrent();
         writeJson(response, 200, customerSignatureEnvelope(customerSignatureService, signed.deviceId, data));
         return;
@@ -1194,7 +1226,16 @@ export async function startPairedSyntheticTlsServer({
       if (staffField && request.url === fieldPath && !request.headers.origin) {
         const signed = signedEnvelope(await readJsonBody(request, 384 * 1024), fieldPath);
         assertOk(securityStore.verifySignedRequest(signed));
-        writeJson(response, 200, await staffField.handle(signed.body, signed.deviceId));
+        const {body,deviceId} = signed;
+        if (localAssigned && body.action === 'open' && body.provisionRelay === true) {
+          // Only this explicit version of the LAN request receives a route.
+          const {provisionRelay: _request, ...login} = body;
+          const connector = localFieldGroup?.connector;
+          const result = await staffField.handle(login,deviceId,{provision:!!connector});
+          writeJson(response, 200, { ...result, relay: connector?.phoneSettings() ?? null });
+        } else {
+          writeJson(response, 200, await staffField.handle(body,deviceId));
+        }
         return;
       }
 
@@ -1788,7 +1829,7 @@ export async function startPairedSyntheticTlsServer({
     },
     isNearbyPairingTokenActive: (token) => Boolean(activeNearbyPairingBootstrap(token)),
     close: ({ force = false } = {}) => new Promise((resolve, reject) => {
-      staffField?.close();
+      if (!localFieldGroup) staffField?.close();
       server.close((error) => (error ? reject(error) : resolve()));
       if (force) {
         server.closeAllConnections();

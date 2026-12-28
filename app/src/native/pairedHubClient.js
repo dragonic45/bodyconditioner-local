@@ -66,6 +66,8 @@ const SAFE_STATUS_FIELDS = new Set([
   "customerHandoffActive",
   "staffFieldHome",
   "staffDeviceSecure",
+  "localCustomerTablet",
+  "localFieldRelayReady",
 ]);
 
 function hasTauriRuntime() {
@@ -166,6 +168,10 @@ function safeStatus(status = {}, { nativeAvailable = true } = {}) {
     centralSessionExpiresAt: Number.isFinite(Date.parse(status.centralSessionExpiresAt)) ? status.centralSessionExpiresAt : null,
     pcCurrentSessionRevision: /^[a-f0-9]{64}$/.test(status.pcCurrentSessionRevision ?? '') ? status.pcCurrentSessionRevision : null,
     customerHandoffActive: status.customerHandoffActive === true,
+    ...(nativeAvailable && platform === 'android' && status.paired === true && status.localCustomerTablet === true
+      ? { localCustomerTablet: true } : {}),
+    ...(nativeAvailable && platform === 'android' && status.paired === true && status.localFieldRelayReady === true
+      ? { localFieldRelayReady: true } : {}),
     ...(nativeAvailable && platform === 'android' && typeof status.staffDeviceSecure === 'boolean'
       ? { staffDeviceSecure: status.staffDeviceSecure } : {}),
     ...(nativeAvailable && platform === 'android' && status.paired === true && status.customerHandoffActive === true

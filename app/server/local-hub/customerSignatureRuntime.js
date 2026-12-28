@@ -90,18 +90,23 @@ export function createCustomerSignatureRuntime({ hub, securityStore, benefitServ
     presentDevices:devices=>presentations.decorate(devices),
     readTabletRecordingReceipt:input=>input?.storeId===storeId?intake.readTabletRecordingReceipt(input):null,
     async handle(action,input,context){
-      if (action === 'customer-standby') {
-        if (!context?.localStandby || context.platform !== 'android' || context.role !== 'director'
-          || context.realmId !== hub.realmId || context.storeId !== storeId || !context.authGrantId
-          || !context.actorId || typeof context.assertCurrent !== 'function') {
+      if (action === 'customer-standby' || action === 'customer-lobby') {
+        const lobby = action === 'customer-lobby';
+        const permitted = lobby
+          ? context?.localLobby === true && !context.localStandby && context.actorId == null
+            && context.authGrantId == null && context.role == null
+          : context?.localStandby === true && !context.localLobby && context.role === 'director'
+            && context.authGrantId && context.actorId;
+        if (!permitted || context.platform !== 'android' || context.realmId !== hub.realmId
+          || context.storeId !== storeId || typeof context.assertCurrent !== 'function') {
           signatureFail('CUSTOMER_PORTAL_FORBIDDEN', '등록한 태블릿에서 매장 원장으로 로그인해 주세요.');
         }
         const checkedOwner = () => {
           context.assertCurrent();
-          const owner = securityStore.customerStandbyPcContext?.({
-            deviceId:context.deviceId, localStoreId:storeId, actorId:context.actorId,
-          });
-          if (!owner?.pcDeviceId || owner.actorId !== context.actorId || !owner.sessionRevision) {
+          const device = {deviceId:context.deviceId, localStoreId:storeId};
+          const owner = lobby ? securityStore.customerLobbyPcContext?.(device)
+            : securityStore.customerStandbyPcContext?.({...device, actorId:context.actorId});
+          if (!owner?.pcDeviceId || !owner.actorId || (!lobby && owner.actorId !== context.actorId) || !owner.sessionRevision) {
             signatureFail('CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED', '매장 PC와 태블릿에서 같은 원장으로 로그인해 주세요.');
           }
           return owner;
@@ -112,7 +117,7 @@ export function createCustomerSignatureRuntime({ hub, securityStore, benefitServ
         }
         return intake.prepareStandby(input, {...context, assertCurrent() {
           const live = checkedOwner();
-          if (live.pcDeviceId !== owner.pcDeviceId || live.sessionRevision !== owner.sessionRevision) {
+          if (live.pcDeviceId !== owner.pcDeviceId || live.actorId !== owner.actorId || live.sessionRevision !== owner.sessionRevision) {
             signatureFail('CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED', '매장 PC 로그인을 다시 확인해 주세요.');
           }
         }}, owner);
@@ -136,7 +141,19 @@ export function createCustomerSignatureRuntime({ hub, securityStore, benefitServ
       if(action==='portal-complete')return portal.complete(input,context);
       if(['prepare-intake','submit-intake','submit-pc-intake','list-intakes','read-intake','link-intake','purge-intakes','customer-home','customer-next'].includes(action)){
         const freshSurvey=action==='customer-next'&&!terminal.hasAcceptedRequest(input.requestId);
-        const result=intake.handle(action,input,context);
+        let target = context;
+        if (action === 'customer-next' && context.localTerminal) {
+          const current = () => securityStore.customerLobbyPcContext?.({deviceId:context.deviceId,localStoreId:storeId});
+          const owner = current();
+          target = { ...context, requirePcOwner(row) {
+            const live = current();
+            if (!owner?.sessionRevision || live?.sessionRevision !== owner.sessionRevision
+                || live.actorId !== row.actor_id || live.pcDeviceId !== row.pc_device_id) {
+              signatureFail('CUSTOMER_PORTAL_PC_ACCOUNT_CHANGED','매장 PC에서 원장 로그인을 확인해 주세요.');
+            }
+          }};
+        }
+        const result=intake.handle(action,input,target);
         if(action==='customer-home')terminal.clearForDocument(input.id);
         if(action==='prepare-intake')terminalLedger.end(input.targetDeviceId);
         if(freshSurvey){terminalLedger.end(context.deviceId);terminal.clearForNewSurvey(context.deviceId);}

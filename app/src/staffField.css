@@ -36,3 +36,12 @@
   .sf-card form { gap:10px; }
   .sf-help { margin:10px 0 14px; }
 }
+
+.sf-card label.sf-external { display:flex; align-items:center; gap:10px; cursor:pointer; padding:8px 0; }
+.sf-card .sf-external input { appearance:auto; width:19px; height:19px; min-height:19px; padding:0; margin:0; accent-color:#155bbb; flex:none; }
+.sf-card .sf-external small { display:block; font-size:13px; font-weight:450; line-height:1.55; color:#465f7e; margin-top:3px; }
+.sf-leave { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; background:#10283c80; padding:20px; }
+.sf-leave>section { width:min(100%,420px); background:#fff; color:#112f4a; padding:24px; border-radius:18px; box-shadow:0 20px 48px #10283c2b; }
+.sf-leave h2 { font-size:19px; line-height:1.5; margin:0; }
+.sf-leave p { font-size:15px; line-height:1.7; margin:12px 0 20px; }
+.sf-leave button { min-height:44px; }

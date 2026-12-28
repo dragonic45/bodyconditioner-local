@@ -58,7 +58,7 @@ export function createCustomerSignatureClient({ getStatus, invoke = invokePaired
       fail("CUSTOMER_SIGNATURE_HANDOFF_BINDING_CHANGED", "연결된 매장 기기가 바뀌어 서명을 다시 확인해야 합니다.");
     }
     const data = checkResponse(response, expected, true);
-    if (action === 'customer-standby' && (data.requestId !== fields.requestId || data.state !== 'standby'
+    if ((action === 'customer-standby' || action === 'customer-lobby') && (data.requestId !== fields.requestId || data.state !== 'standby'
       || data.customerHandoffActive !== true || data.customerOnly !== true || data.customerHome !== true
       || data.handoff !== null)) {
       fail('INVALID_CUSTOMER_SIGNATURE_RESPONSE', '고객 대기 화면의 보호 상태를 확인해 주세요.');
@@ -99,6 +99,7 @@ export function createCustomerSignatureClient({ getStatus, invoke = invokePaired
     status: () => mobile("status"),
     begin: value => mobile("begin", idInput(value)),
     standby: requestId => mobile('customer-standby', { requestId }),
+    lobby: requestId => mobile('customer-lobby', { requestId }),
     submit: fields => mobile("submit", fields),
     submitIntake: fields => mobile('submit-intake',fields),
     returnToStaff: fields => mobile('staff-return',fields),

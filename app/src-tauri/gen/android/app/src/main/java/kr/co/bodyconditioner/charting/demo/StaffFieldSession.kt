@@ -27,6 +27,7 @@ internal class StaffFieldGate {
     if (id != null) fieldCheck(current.id == id)
     if (owner != null && owner !== current) return
     active = null
+    current.session?.close()
     current.session = null
     current.detach?.invoke()
     current.member = null
@@ -46,13 +47,15 @@ internal class StaffFieldMember(
 internal class StaffFieldSession(
   private val sid: String,
   private val scope: StaffFieldBinding,
-  private val vault: AssignedChartVault,
+  vault: AssignedChartVault,
   private val clock: () -> StaffFieldClock,
   kdf: String,
   private val validate: () -> Unit,
   private val post: (JSONObject) -> JSONObject,
 ) {
-  private val access = StaffFieldAccess(vault,scope,clock,kdf,validate)
+  private val vault = if (scope.volatileOnly) AssignedChartVault.sessionMemory() else vault
+  private val access = StaffFieldAccess(this.vault,scope,clock,kdf,validate)
+  @Volatile private var closed = false
   private lateinit var row: JSONObject
   private var ticket: String? = null
   private var member: StaffFieldMember? = null
@@ -63,6 +66,11 @@ internal class StaffFieldSession(
   private var stream: String? = null
   private val id get() = row.getString("staffId")
   private val expected get() = scope.expected(id)
+
+  fun close() {
+    closed = true
+    vault.closeMemory()
+  }
 
   private fun send(body: JSONObject, name: String): JSONObject {
     validate()
@@ -89,6 +97,11 @@ internal class StaffFieldSession(
   }
 
   fun open(input: JSONObject, account: StaffFieldMember? = null): JSONObject {
+    fieldCheck(!closed && !this::row.isInitialized)
+    if (scope.volatileOnly) {
+      fieldCheck(scope.localAssigned && account == null)
+      fieldCheck(input.opt("local") == false,"FIELD_NOT_PREPARED")
+    }
     fieldCheck(input.opt("local") is Boolean && if (account == null) input.length() == 5 && !input.has("workspaceId")
       else input.length() == 6 && input.opt("workspaceId") == account.sid && !scope.customerHome)
     val name = input.fieldText("staffId")
@@ -118,6 +131,7 @@ internal class StaffFieldSession(
   }
 
   fun current() {
+    fieldCheck(!closed)
     validate()
     clock().requireLive(row)
   }
@@ -189,7 +203,7 @@ internal class StaffFieldSession(
   }
 
   private val transfers by lazy {
-    StaffChartTransfer(vault,scope,id,clock,::current,{
+    StaffChartTransfer(this.vault,scope,id,clock,::current,{
       fieldCheck(row.getBoolean("ready") && pending == null)
       val saved = load().second ?: throw StaffFieldFailure("FIELD_NOT_PREPARED")
       fieldCheck(saved.getString("issuedAt") == row.getString("assignedAt") &&

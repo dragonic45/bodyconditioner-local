@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "version": "0.3.166",
+  "version": "0.3.167",
   "build": {},
   "bundle": {
     "copyright": "Copyright (c) 2026 Body Conditioner."

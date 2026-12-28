@@ -19,16 +19,29 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
 
   // Process-local ownership only. A pending PC call must never reopen a staff
   // screen, create a document or replace another owner's handoff.
-  class Standby(val binding: Binding, val requestId: String)
+  class Standby(val binding: Binding, val requestId: String, val action: String) {
+    fun body(actor: String?, grant: String?): JSONObject {
+      val result = JSONObject().put("contractVersion", 1).put("realmId", binding.realmId)
+        .put("storeId", binding.storeId).put("deviceId", binding.deviceId)
+        .put("request", JSONObject().put("action", action).put("requestId", requestId))
+      if (action == "customer-lobby") {
+        require(actor == null && grant == null) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
+        return result
+      }
+      require(action == "customer-standby" && !actor.isNullOrBlank() && !grant.isNullOrBlank()) { "AUTH_REQUIRED" }
+      return result.put("requestActorId", actor).put("requestAuthGrantId", grant)
+    }
+  }
   private var pendingStandby: Standby? = null
   private var standbyRevision = 0L
   @Synchronized fun standbyRevision(): Long = standbyRevision
 
   @Synchronized fun reserveStandby(binding: Binding, request: JSONObject): Standby {
-    require(validateMobileRequest(request) == "customer-standby") { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
+    val action = validateMobileRequest(request)
+    require(action == "customer-standby" || action == "customer-lobby") { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
     requireStaffEntry()
     check(pendingStandby == null) { "CUSTOMER_SIGNATURE_HANDOFF_ACTIVE" }
-    return Standby(binding, request.getString("requestId")).also { pendingStandby = it }
+    return Standby(binding, request.getString("requestId"), action).also { pendingStandby = it }
   }
 
   @Synchronized fun cancelStandby(attempt: Standby) {
@@ -260,6 +273,10 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
   }
 
   companion object {
+    // Layout and model hints may select the lobby, never authorize an operation.
+    fun localTablet(local: Boolean, smallestWidthDp: Int, phone: Boolean, folding: Boolean): Boolean =
+      local && smallestWidthDp >= 600 && !phone && !folding
+
     const val PATH = "/customer-signatures/v1/exchange"
     const val MAX_REQUEST_BYTES = 1024 * 1024
     private val standbyId = Regex("(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
@@ -270,7 +287,7 @@ internal class CustomerSignatureHandoffPolicy(private val persistence: Persisten
       val action = request.optString("action")
       val keys = request.keys().asSequence().toSet()
       when (action) {
-        "customer-standby" -> require(keys == setOf("action", "requestId") && request.opt("action") == action &&
+        "customer-standby", "customer-lobby" -> require(keys == setOf("action", "requestId") && request.opt("action") == action &&
           standbyId.matches(request.opt("requestId") as? String ?: "")) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
         "terminal-request" -> {
           require(keys==setOf("action","requestId","operation","payload") && validId(request.optString("requestId"))) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }

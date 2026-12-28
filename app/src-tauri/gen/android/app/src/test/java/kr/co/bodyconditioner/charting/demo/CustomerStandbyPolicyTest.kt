@@ -151,4 +151,73 @@ class CustomerStandbyPolicyTest {
     assertTrue(policy.acceptCustomerHome(binding,req,envelope(end)).getBoolean("customerHome"))
     denied { policy.requireStaffEntry() }
   }
+
+  private fun lobby() = request().put("action", "customer-lobby")
+
+  @Test fun lobbyAcceptsOnlyAnExactRequestAndMatchingCustomerOnlyReply() {
+    assertEquals("customer-lobby", CustomerSignatureHandoffPolicy.validateMobileRequest(lobby()))
+    for (key in listOf("role","actorId","requestActorId","requestAuthGrantId","token","deviceId","pin","id"))
+      denied { policy.reserveStandby(binding, lobby().put(key, "extra")) }
+    for (id in listOf<Any>(JSONObject.NULL, 123, true, "", " "+nonce, nonce+"x", "not-a-uuid"))
+      denied { policy.reserveStandby(binding, lobby().put("requestId",id)) }
+    val attempt = policy.reserveStandby(binding, lobby())
+    denied { reserve() }
+    denied { policy.acceptStandby(attempt, binding, envelope().put("actorId", "unexpected")) }
+    denied { policy.acceptStandby(attempt, binding, envelope(data().put("requestId", "other"))) }
+    denied { policy.acceptStandby(attempt, binding, envelope(data().put("customerOnly", false))) }
+    denied { policy.acceptStandby(attempt, binding, envelope(data().put("handoff", JSONObject()))) }
+    denied { policy.acceptStandby(attempt, binding.copy(storeId="changed"), envelope()) }
+    assertEquals(0, disk.writes)
+    val received = policy.acceptStandby(attempt, binding, envelope())
+    assertTrue(received.getBoolean("customerHandoffActive"))
+    assertEquals(1, disk.writes)
+    val restarted = CustomerSignatureHandoffPolicy(disk)
+    restarted.requireCustomerHome(binding)
+    denied { restarted.requireStaffEntry() }
+    denied { restarted.reserveStandby(binding,lobby()) }
+  }
+
+  @Test fun lobbyCannotReplaceADocumentOrWinAfterCancellation() {
+    val attempt = policy.reserveStandby(binding,lobby())
+    denied { policy.begin(binding,"document") }
+    policy.cancelStandby(attempt)
+    policy.begin(binding,"document")
+    denied { policy.reserveStandby(binding,lobby()) }
+    denied { policy.acceptStandby(attempt,binding,envelope()) }
+    policy.requireSubmission(binding,"document")
+    assertEquals(1, disk.writes)
+  }
+
+  @Test fun lobbyBodyHasNoEmployeeAuthorityWhileDirectorStandbyRequiresBothFields() {
+    val lobby = policy.reserveStandby(binding,lobby())
+    val body = lobby.body(null,null)
+    assertEquals(setOf("contractVersion","realmId","storeId","deviceId","request"), body.keys().asSequence().toSet())
+    assertEquals(setOf("action","requestId"),body.getJSONObject("request").keys().asSequence().toSet())
+    assertEquals("customer-lobby",body.getJSONObject("request").getString("action"))
+    assertEquals(nonce,body.getJSONObject("request").getString("requestId"))
+    denied { lobby.body("staff",null) }
+    denied { lobby.body(null,"grant") }
+    denied { lobby.body("staff","grant") }
+    policy.cancelStandby(lobby)
+    val director = reserve()
+    denied { director.body(null,null) }
+    denied { director.body("staff",null) }
+    val signed = director.body("staff","grant")
+    assertEquals("staff",signed.getString("requestActorId"))
+    assertEquals("grant",signed.getString("requestAuthGrantId"))
+    assertEquals("customer-standby",signed.getJSONObject("request").getString("action"))
+    assertEquals(0, disk.writes)
+  }
+
+  @Test fun tabletHintIsConservativeEvenOnAWideFoldingPhone() {
+    fun tablet(width: Int,phone: Boolean=false,folding: Boolean=false,local: Boolean=true) =
+      CustomerSignatureHandoffPolicy.localTablet(local,width,phone,folding)
+    assertTrue(tablet(600))
+    assertTrue(tablet(820))
+    assertFalse(tablet(599))
+    assertFalse(tablet(900,phone=true))
+    assertFalse(tablet(900,folding=true))
+    assertFalse(tablet(300,phone=true,folding=true))
+    assertFalse(tablet(900,local=false))
+  }
 }

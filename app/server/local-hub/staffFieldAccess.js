@@ -29,7 +29,7 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
   const fieldVersion = localAssigned ? 2 : 1;
   const policy = Object.freeze({syntheticDataOnly: !localAssigned, realCustomerDataAllowed: localAssigned});
   const sessions = new Map();
-  const pending = new Set();
+  const pending = new Map();
   let closed = false;
 
   function registration(body, expected) {
@@ -52,22 +52,26 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
     fail('FIELD_MEMBER_MISMATCH',403);
   }
 
-  async function open(body, device) {
+  async function open(body, device, remote, provision) {
     const { deviceId, storeId, realmId, sessionId } = body;
     if (pending.has(deviceId)) fail('FIELD_BUSY', 409);
     if (!id(body.staffId) || typeof body.pin !== 'string' || !/^\d{6}$/.test(body.pin)) fail('FIELD_LOGIN_FAILED', 401);
-    pending.add(deviceId);
+    const attempt = {};
+    pending.set(deviceId, attempt);
     try {
       const { id: staffId, displayName, role, authVersion } = requiredStaff(securityStore, storeId, body.staffId);
+      const enrolled = () => securityStore.localFieldEnrollment?.(device, { id:staffId, role, authVersion }) === true;
+      if (remote && !enrolled()) fail('FIELD_LOGIN_FAILED',401);
       const result = await securityStore.authenticateStaff({ deviceId, staffId, pin: body.pin });
       if (result?.errorCode === 'PIN_LOCKED') fail('PIN_LOCKED', 429);
       const login = result?.session;
       if (!result?.ok || login?.staffId !== staffId || login.deviceId !== deviceId || login.role !== role) {
         fail('FIELD_LOGIN_FAILED', 401);
       }
+      if (pending.get(deviceId) !== attempt) fail();
       registration(body, device);
       const current = requiredStaff(securityStore, storeId, body.staffId);
-      if (current.id !== staffId || current.authVersion !== authVersion || current.role !== role) fail();
+      if (current.id !== staffId || current.authVersion !== authVersion || current.role !== role || (remote && !enrolled())) fail();
       const issued = securityStore.issueAuthGrant({ sessionId: login.sessionId, token: login.token,
         storeId, deviceId, kind: 'request', expiresInMs: SHIFT_MS });
       const grant = issued?.authGrant;
@@ -79,20 +83,22 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
         authorityInstanceId: device.authorityInstanceId, issuedAt: grant.issuedAt, expiresAt: grant.expiresAt };
       if (body.member === true) bound.membership = membershipFor(bound,grant.authGrantId);
       const ticket = randomBytes(32).toString('base64url');
+      if (provision && securityStore.localFieldEnrollment?.(device, current, { enroll:true }) !== true) fail();
       sessions.set(deviceId, { ...bound, grantEpoch: device.grantEpoch, requestId: grant.authGrantId, ticket });
       return { ...bound, ok: true, fieldVersion, ticket, ...policy };
-    } finally { pending.delete(deviceId); }
+    } finally { if (pending.get(deviceId) === attempt) pending.delete(deviceId); }
   }
 
-  async function exchange(body, state) {
+  async function exchange(body, state, remote) {
     const { realmId, storeId, deviceId, request } = body;
     if (!state || state.ticket !== body.ticket || state.sessionId !== body.sessionId ||
         state.realmId !== realmId || state.storeId !== storeId || pending.has(deviceId)) fail('ASSIGNED_CHART_DENIED');
     if (!['assigned-charts-v1', 'assigned-preview-v1', 'assigned-import-v1'].includes(request?.scope)) fail('INVALID_ASSIGNED_REQUEST', 400);
     function assertFieldCurrent() {
       if (sessions.get(deviceId) !== state || pending.has(deviceId)) fail();
-      registration(body, state);
+      const device = registration(body, state);
       const member = requiredStaff(securityStore, storeId, state.staffId);
+      if (remote && securityStore.localFieldEnrollment?.(device,member) !== true) fail();
       if (state.authVersion !== member.authVersion || state.role !== member.role ||
         !(Date.parse(state.issuedAt) <= +now() && +now() < Date.parse(state.expiresAt))) fail();
       const grant = securityStore.verifyAuthGrant({ authGrantId: state.requestId, deviceId, staffId: state.staffId, storeId });
@@ -117,7 +123,8 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
   }
 
   return {
-    async handle(body, signedDeviceId) {
+    async handle(body, signedDeviceId, {remote = false, provision = false} = {}) {
+      if ((remote || provision) && (!localAssigned || (remote && provision))) fail();
       if (!body || closed || hub.boundary?.syntheticDataOnly !== true || !id(body.realmId)
         || body.realmId !== hub.realmId || body.realmId !== securityStore.realmId
         || body.contractVersion !== fieldVersion || body.syntheticDataOnly !== policy.syntheticDataOnly
@@ -129,9 +136,13 @@ export function createStaffFieldAccess({ hub, securityStore, now = Date.now, isI
       if (opening && body.member === true) keys.push('member');
       if (Object.keys(body).length !== keys.length || !keys.every(key => Object.hasOwn(body, key))) fail();
       for (const [key, row] of sessions) if (Date.parse(row.expiresAt) <= +now()) sessions.delete(key);
-      if (opening) return open(body, registration(body));
-      return exchange(body, sessions.get(body.deviceId));
+      if (opening) return open(body, registration(body), remote, provision);
+      return exchange(body, sessions.get(body.deviceId), remote);
     },
-    close() { closed = true; sessions.clear(); },
+    endDevice(deviceId) {
+      pending.delete(deviceId);
+      sessions.delete(deviceId);
+    },
+    close() { closed = true; pending.clear(); sessions.clear(); },
   };
 }

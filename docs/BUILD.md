@@ -10,7 +10,7 @@
 | `app/server/headquarters` | 이전 코드에서 공유하던 로컬 권한 판정, 보관 및 형식 검증 모듈. 본사 서버 실행 구성은 없습니다. |
 | `app/src-tauri/gen/android` | Android 네이티브 소스와 Gradle 설정 |
 | `app/scripts` | 로컬 허브 패키징, 런타임 의존 관계 및 제3자 고지 확인 |
-| `android-inputs` | Android 0.3.103 고지를 검증하는 고정 입력입니다. 앱과 함께 체크아웃하세요. |
+| `android-inputs` | Android 0.3.104 고지를 검증하는 고정 입력입니다. 앱과 함께 체크아웃하세요. |
 
 ## 깨끗한 폴더에서 시작
 
@@ -38,7 +38,7 @@ npm run build
 # app 폴더에서 본인의 실제 경로로 바꿔 실행합니다.
 $env:ANDROID_HOME = 'C:\Android\Sdk'
 $env:JAVA_HOME = 'C:\Java\jdk-17'
-$env:BC_LOCAL_ANDROID_APK = 'C:\Download\Android\BodyConditioner-Local-0.3.103-1158-arm64.apk'
+$env:BC_LOCAL_ANDROID_APK = 'C:\Download\Android\BodyConditioner-Local-0.3.104-1159-arm64.apk'
 npm run tauri:build:local
 ```
 
@@ -68,7 +68,7 @@ npm run tauri:build:local
 담당 차트와 고객 화면을 수정했다면 다음 검사도 실행합니다. USB 복구 메뉴는 배포 구성에 플랫폼 도구가 명시돼 있고 필요한 파일이 모두 있을 때만 표시합니다.
 
 ```powershell
-node --test tests/local-assigned-cursor.test.mjs tests/local-assigned-session.test.mjs tests/local-standby-handoff.test.mjs tests/local-lan-customer-standby-ui.test.mjs tests/local-usb-recovery.test.mjs
+node --test tests/local-tablet-lobby.test.mjs tests/local-assigned-cursor.test.mjs tests/local-assigned-session.test.mjs tests/local-standby-handoff.test.mjs tests/local-lan-customer-standby-ui.test.mjs tests/local-usb-recovery.test.mjs
 ```
 
 버전을 배포하기 전에는 PC 한 대와 서로 다른 Android 기기 두 대에서 가상 자료로 다음 동작을 확인합니다.
@@ -78,3 +78,12 @@ node --test tests/local-assigned-cursor.test.mjs tests/local-assigned-session.te
 3. 직원 화면에서 다른 담당 고객의 자료가 노출되지 않는지 확인합니다. 일반 동기화로 고객 차트를 편집하지 못하는지, PC에서 만든 원본이 그대로 유지되는지도 대조합니다.
 4. 준비한 담당 차트는 PC 연결이 끊겼을 때 초안을 작성해 두고, 다시 연결한 뒤 직접 선택한 것만 반영합니다. 한 기기의 등록을 회수해도 다른 기기에 영향이 없어야 합니다.
 5. 동의받은 가상 상담으로 PC에서 녹음을 시작·일시정지·재개·종료하고 같은 방문에 원음이 한 건 보관되는지 확인합니다.
+
+
+## 외부 직원 연결을 시험할 때
+
+기본값은 매장 네트워크 전용입니다. 빌드에 중계 주소나 접속 키를 넣지 마세요. 매장 관리자가 별도 구성한 경우에만 PC가 외부로 연결합니다. 매장 PC의 데이터베이스, LAN 허브와 고객용 경로를 인터넷에 노출하지 마세요.
+
+- PC와 휴대기기에서 같은 매장 등록과 직원 권한을 확인합니다. 최초 PIN 확인은 매장 네트워크에서 진행합니다. 외부 연결에서는 새 기기나 새 직원을 등록할 수 없어야 합니다.
+- 고객 대기 화면과 장부·설문 요청은 매장 안에서만 처리합니다. 외부에서 직원이 확인할 수 있는 자료는 해당 직원의 담당 범위로 제한합니다.
+- 중계가 없거나 연결이 끊긴 경우, 기기 등록 회수, PIN 변경, 중복 요청을 각각 시험하세요. 전송 결과가 불명확하면 PC의 기록과 요청 식별자를 확인합니다.

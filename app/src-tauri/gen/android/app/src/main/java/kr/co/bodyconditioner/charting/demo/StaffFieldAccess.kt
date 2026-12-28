@@ -51,6 +51,7 @@ internal data class StaffFieldBinding(
   val realm: String, val store: String, val device: String, val pinHash: String,
   val authority: String, val generation: Long, val customerHome: Boolean,
   val localAssigned: Boolean = false,
+  val volatileOnly: Boolean = false,
 ) {
   override fun toString() = "StaffFieldBinding"
   fun expected(id: String) = JSONObject().put("realmId",realm).put("storeId",store)
@@ -72,11 +73,12 @@ internal class StaffFieldAccess(
 ) {
   private val indexSession = binding.session("credentials", "field-index")
   private val query = JSONObject().put("action","read").put("expected",binding.expected(indexSession.staffId))
-  private val stored = vault.exchange(query,indexSession,check)
-  private var version = stored.getLong("version")
-  private val records = if (version == 0L) JSONObject() else JSONObject(stored.getString("content"))
+  private val stored = if (binding.volatileOnly) null else vault.exchange(query,indexSession,check)
+  private var version = stored?.getLong("version") ?: 0L
+  private val records = if (version == 0L) JSONObject() else JSONObject(stored!!.getString("content"))
 
   private fun save() {
+    if (binding.volatileOnly) return
     val write = JSONObject(query.toString()).put("action","write").put("version",version)
       .put("content",records.toString())
     version = vault.exchange(write,indexSession,check).getLong("version")
@@ -86,6 +88,7 @@ internal class StaffFieldAccess(
     .filter { it.getString("staffId") == name || it.getString("displayName") == name }.toList()
 
   fun deny(name: String, device: Boolean) {
+    if (binding.volatileOnly) return
     // A local PIN check may have advanced the index while the PC was replying.
     // Revoke against the latest CAS without undoing another employee's update.
     repeat(3) {
@@ -129,15 +132,18 @@ internal class StaffFieldAccess(
     val id = reply.fieldText("staffId")
     val role = reply.fieldText("role")
     fieldCheck(role in setOf("therapist", "director"))
-    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-    val hash = deriveLocalPinVerifier(pin,salt,kdf)
     val row = JSONObject().put("staffId",id).put("role",role).put("displayName",reply.fieldText("displayName"))
       .put("authVersion",reply.fieldNumber("authVersion")).put("issued",start).put("until",end).put("grantEnd",end)
       .put("pcAheadMs",pcAheadMs)
       .put("boot",now.boot).put("elapsed",now.elapsed).put("wall",now.wall)
       .put("transitDebt",maxOf(0L,transit - (now.wall - sent.wall)))
-      .put("salt",Base64.getEncoder().encodeToString(salt)).put("kdf",kdf)
-      .put("verifier",Base64.getEncoder().encodeToString(hash)).put("ready",false)
+      .put("ready",false)
+    // A shared tablet trusts only this PC response. Never create an offline PIN verifier.
+    if (binding.volatileOnly) return row
+    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+    val hash = deriveLocalPinVerifier(pin,salt,kdf)
+    row.put("salt",Base64.getEncoder().encodeToString(salt)).put("kdf",kdf)
+      .put("verifier",Base64.getEncoder().encodeToString(hash))
     hash.fill(0)
     records.put(id,row)
     save()
@@ -150,6 +156,7 @@ internal class StaffFieldAccess(
   }
 
   fun local(name: String, pin: String): JSONObject {
+    fieldCheck(!binding.volatileOnly,"FIELD_NOT_PREPARED")
     val row = matches(name).singleOrNull() ?: throw StaffFieldFailure("FIELD_NOT_PREPARED")
     fieldCheck(row.getBoolean("ready"),"FIELD_NOT_PREPARED")
     val now = clock()

@@ -48,7 +48,7 @@ export function createCustomerSelfIntakeService({databasePath,realmId,storeId,re
     const fingerprint=hash({action,input,...(action==='submit-pc-intake'?{actorId:context.actorId}:{})}),prior=db.prepare('SELECT * FROM customer_signature_requests WHERE realm_id=? AND store_id=? AND request_id=?').get(realmId,storeId,input.requestId);
     if(prior){if(prior.action!==action||prior.device_id!==context.deviceId||prior.fingerprint!==fingerprint)fail('REQUEST_REUSED','이미 저장한 요청의 내용이 달라졌습니다.');return decode(prior.response_json);}
     db.exec('BEGIN IMMEDIATE');
-    const pc = !['submit-intake','phone-end','customer-home','customer-next','customer-standby'].includes(action);
+    const pc = !['submit-intake','phone-end','customer-home','customer-next','customer-standby','customer-lobby'].includes(action);
     try{check(context,pc);const result=work();check(context,pc);
       db.prepare('INSERT INTO customer_signature_requests VALUES(?,?,?,?,?,?,?)').run(realmId,storeId,input.requestId,action,context.deviceId,fingerprint,canonicalizeJson(result));db.exec('COMMIT');return result;
     }catch(error){try{db.exec('ROLLBACK');}catch{}throw error;}
@@ -66,8 +66,11 @@ export function createCustomerSelfIntakeService({databasePath,realmId,storeId,re
     // Only the runtime can pass the validated PC owner, outside the signed client input.
     prepareStandby(input,context,owner){
       check(context,false);
-      if(context.localStandby!==true || context.role!=='director' || !id(context.actorId)
-        || !id(context.authGrantId) || !id(owner?.pcDeviceId) || owner.actorId!==context.actorId
+      const lobby = context.localLobby === true && context.localStandby !== true
+        && context.role == null && context.actorId == null && context.authGrantId == null;
+      const director = context.localStandby === true && context.localLobby !== true && context.role === 'director'
+        && id(context.actorId) && id(context.authGrantId) && owner?.actorId === context.actorId;
+      if((!lobby && !director) || !id(owner?.pcDeviceId) || !id(owner.actorId)
         || !id(owner.sessionRevision) || typeof owner.storeName!=='string' || owner.storeName.length>200) {
         fail('FORBIDDEN','현재 매장 원장을 확인해 주세요.');
       }
@@ -76,7 +79,7 @@ export function createCustomerSelfIntakeService({databasePath,realmId,storeId,re
         fail('INVALID','고객 대기 요청을 확인해 주세요.');
       }
       const verified = {requestId:input.requestId,actorId:owner.actorId,pcDeviceId:owner.pcDeviceId,revision:owner.sessionRevision};
-      return once('customer-standby',verified,context,()=>{
+      return once(lobby ? 'customer-lobby' : 'customer-standby',verified,context,()=>{
         if(db.prepare('SELECT 1 FROM customer_signature_handoffs WHERE realm_id=? AND store_id=? AND target_device_id=? AND ended_at IS NULL').get(realmId,storeId,context.deviceId)) {
           fail('DEVICE_BUSY','진행 중인 고객 화면을 먼저 마쳐 주세요.');
         }
@@ -141,8 +144,10 @@ export function createCustomerSelfIntakeService({databasePath,realmId,storeId,re
         return once(action,input,context,()=>{
           const terminal=db.prepare('SELECT * FROM customer_terminal_devices WHERE realm_id=? AND store_id=? AND device_id=?').get(realmId,storeId,context.deviceId);
           if(!terminal)fail('FORBIDDEN','직원이 이 기기의 고객 전용 화면을 먼저 준비해 주세요.');
+          context.requirePcOwner?.(terminal);
           if(db.prepare('SELECT 1 FROM customer_signature_handoffs WHERE realm_id=? AND store_id=? AND target_device_id=? AND ended_at IS NULL').get(realmId,storeId,context.deviceId))fail('DEVICE_BUSY','준비된 고객 화면을 먼저 확인해 주세요.');
           beforeTabletHandoff?.({storeId,deviceId:context.deviceId});
+          context.requirePcOwner?.(terminal);
           const documentId=randomUUID(),createdAt=stamp(),document=documentFor(documentId,terminal.store_name,createdAt);
           db.prepare('INSERT INTO customer_self_intake_documents VALUES(?,?,?,?,?,?,?,?)').run(documentId,realmId,storeId,context.deviceId,canonicalizeJson(document),createdAt,terminal.actor_id,terminal.pc_device_id);
           db.prepare('INSERT INTO customer_signature_handoffs VALUES(?,?,?,?,NULL,NULL,NULL)').run(documentId,realmId,storeId,context.deviceId);

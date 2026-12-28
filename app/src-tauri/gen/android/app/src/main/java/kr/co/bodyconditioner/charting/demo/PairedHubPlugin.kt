@@ -112,6 +112,10 @@ private const val PREFS_NAME = "bc_paired_hub_profile_v1"
 private const val SIGNING_ALIAS = "bc_paired_hub_signing_v1"
 private const val GRANT_ALIAS = "bc_paired_hub_grant_v1"
 private const val STORE_NETWORK_ALIAS = "bc_store_network_v1"
+private const val FIELD_RELAY_ALIAS = "bc_field_relay_key_v1"
+private const val FIELD_RELAY_DATA = "fieldRelayDataV1"
+private const val FIELD_RELAY_IV = "fieldRelayIvV1"
+private const val FIELD_REGISTRATION = "fieldRegistrationV1"
 private const val MAX_RESPONSE_BYTES = 1024 * 1024
 private val fieldVisitDevelopmentApk = BuildConfig.APPLICATION_ID == "kr.co.bodyconditioner.charting.demo.fieldvisitdev"
 private val HUB_PORT = if (fieldVisitDevelopmentApk) 43281 else 43181
@@ -194,6 +198,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       throw HubException("VOICE_STORAGE_UNAVAILABLE")
     }
   private val authStateLock = Any()
+  private var pendingPinGeneration: Long? = null
   private val androidTrialInstallJournal by lazy {
     AndroidTrialInstallJournal(AndroidTrialInstallJournalAndroid(File(activity.noBackupFilesDir, "android-trial-install-v1/latest.json")),
       sign = { value -> signBase64Url(value, existingSigningKeyPairForRecovery().private) },
@@ -669,7 +674,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       require(staffId.isNotBlank()) { "STAFF_ID_REQUIRED" }
       require(pin.matches(Regex("^\\d{6}$"))) { "PIN_INVALID" }
       val authGeneration = beginAuthenticationAttempt()
-      runNetworkCommand(invoke, "AUTH_FAILED") {
+      runNetworkCommand(invoke, "AUTH_FAILED", pinGeneration = authGeneration) {
         val offer = currentOffer()
         val body = JSONObject()
           .put("realmId", requirePref("realmId"))
@@ -783,6 +788,8 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           invoke.resolve(JSObject.fromJSONObject(buildLocalAuthPublicResult(authorization)))
         } catch (error: Exception) {
           reject(invoke, "LOCAL_AUTH_FAILED", error)
+        } finally {
+          finishPinAttempt(authGeneration)
         }
       }
     } catch (error: Exception) {
@@ -1484,33 +1491,48 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     signaturePresentationBinding=if(response.opt("devicePresentationSupported")==true) binding else null
   }
 
-  // Only the registered director's current online PIN session can place the
-  // device in customer standby. Never resume an offline grant for this action.
-  private fun standbyGrant(binding: CustomerSignatureHandoffPolicy.Binding): String {
-    if (!BuildConfig.BC_LOCAL_ONLY || assignedOnly || !LocalLanPolicy.fieldPackage(activity.packageName, BuildConfig.DEBUG))
-      throw HubException("CUSTOMER_SIGNATURE_MOBILE_ACTION_FORBIDDEN")
+  private val isLocalCustomerTablet: Boolean
+    get() = BuildConfig.BC_LOCAL_ONLY && runCatching {
+      CustomerSignatureHandoffPolicy.localTablet(true, activity.resources.configuration.smallestScreenWidthDp,
+        activity.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+        activity.packageManager.hasSystemFeature("android.hardware.sensor.hinge_angle") ||
+          Build.MODEL.startsWith("SM-F", true))
+    }.getOrDefault(false)
+
+  // A customer-only screen needs an unlocked foreground, not a configured OS credential.
+  // A lobby is a device request. It must never borrow the director's standby grant.
+  private fun standbyGrant(binding: CustomerSignatureHandoffPolicy.Binding, lobby: Boolean): String? {
+    if (!BuildConfig.BC_LOCAL_ONLY || assignedOnly || !LocalLanPolicy.fieldPackage(activity.packageName, BuildConfig.DEBUG)
+      || (lobby && !isLocalCustomerTablet)) throw HubException("CUSTOMER_SIGNATURE_MOBILE_ACTION_FORBIDDEN")
     ensureAuthenticationEntryAllowed(readOnly = true)
     val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    if (!manager.isDeviceSecure) throw HubException("FIELD_LOCK_REQUIRED")
     if (manager.isDeviceLocked || manager.isKeyguardLocked || !fieldActivity.fieldForeground ||
       activity.isFinishing || activity.isDestroyed || !activity.hasWindowFocus()) throw HubException("AUTH_REQUIRED")
+    if (staffPrivateSession != null || customerSignatureBinding() != binding ||
+      prefs.getBoolean("lanDirectoryVerificationPending", false) || prefs.getBoolean("centralSessionActive", false) ||
+      prefs.contains("pcCurrentSessionRevision") || prefs.getString("authorityRecoveryState", "none") != "none" ||
+      offlineAuthStore.authorityRecoveryState() != null || !allowsFieldVisitPairing(binding.realmId))
+      throw HubException("CUSTOMER_PORTAL_FORBIDDEN")
+    if (pendingPinGeneration != null || lanApprovalAttempt != null || nearbyPairingSession != null ||
+      pendingStoreNetworkPairing != null || fieldActivity.staffFieldGate.occupied() || fieldActivity.memberWorkspace.occupied() ||
+      liveCaptionMicrophone.active() || liveCaptionPermission.get() || pendingVoiceStartFence != null ||
+      tabletCaptionWait != null || ConsultationRecordingForegroundService.isRecording() ||
+      voiceStore.status().optJSONObject("recording") != null) throw HubException("FIELD_BUSY")
+    if (lobby) {
+      if (localAuthorization != null || hasActiveGrant() || pendingAuthBoundConnections.isNotEmpty() ||
+        shopPresence.status().optString("mode") == "emergency") throw HubException("FIELD_BUSY")
+      return null
+    }
     val author = localAuthorization ?: throw HubException("AUTH_REQUIRED")
     val profile = currentProfile()
     LocalStoreWorkProtocol.requireStaff(author, profile, HUB_PORT)
-    if (author.role != "director" || staffPrivateSession != null || customerSignatureBinding() != binding ||
-      prefs.getBoolean("lanDirectoryVerificationPending", false) || prefs.getBoolean("centralSessionActive", false) ||
-      prefs.contains("pcCurrentSessionRevision") || offlineAuthStore.authorityRecoveryState() != null ||
-      !offlineAuthStore.currentBenefitAuthorityVerified(author, profile) || !hasActiveGrant())
+    if (author.role != "director" || !offlineAuthStore.currentBenefitAuthorityVerified(author, profile) || !hasActiveGrant())
       throw HubException("CUSTOMER_PORTAL_FORBIDDEN")
     val grant = decryptGrant()
     LocalStoreWorkProtocol.requireOnlineGrant(author, prefs.getString("actorId", null),
       prefs.getString("actorRole", null), prefs.getString("attributionAuthGrantId", null),
       prefs.getString("grantExpiresAt", null), grant)
     shopPresence.requireVisible()
-    if (fieldActivity.staffFieldGate.occupied() || fieldActivity.memberWorkspace.occupied() ||
-      liveCaptionMicrophone.active() || liveCaptionPermission.get() || pendingVoiceStartFence != null ||
-      tabletCaptionWait != null || voiceStore.status().optJSONObject("recording") != null)
-      throw HubException("FIELD_BUSY")
     return grant.getString("authGrantId")
   }
 
@@ -1523,13 +1545,18 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
 
   private fun customerStandby(invoke: Invoke, request: JSONObject, binding: CustomerSignatureHandoffPolicy.Binding) {
     val policy = customerHandoff.policy
-    val expected: JSONObject
-    val fence: AuthBoundNetworkRequestPolicy.Fence
+    val lobby = request.opt("action") == "customer-lobby"
+    val expected: JSONObject?
+    val fence: AuthBoundNetworkRequestPolicy.Fence?
     val attempt: CustomerSignatureHandoffPolicy.Standby
+    val generation: Long
+    val authority: String
     synchronized(authStateLock) {
-      val grantId = standbyGrant(binding)
-      expected = currentBenefitBinding()
-      fence = captureAuthBoundNetworkFence(currentProfile(), requestActorId(), grantId, expected.getLong("generation"))
+      val grantId = standbyGrant(binding, lobby)
+      generation = prefs.getLong("authGeneration", 0)
+      authority = requirePref("authorityInstanceId")
+      expected = if (lobby) null else currentBenefitBinding()
+      fence = grantId?.let { captureAuthBoundNetworkFence(currentProfile(), requestActorId(), it, generation) }
       attempt = policy.reserveStandby(binding, request)
       customerStandbyAttempt.set(attempt)
     }
@@ -1539,17 +1566,25 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     }
     fun requireCurrent() {
       policy.requireStandby(attempt, binding)
-      requireAuthBoundNetworkFence(fence)
-      BenefitNativeProtocol.requireBinding(expected, currentBenefitBinding())
-      if (standbyGrant(binding) != fence.authGrantId) throw HubException("AUTH_SESSION_SUPERSEDED")
+      if (customerStandbyAttempt.get() !== attempt || prefs.getLong("authGeneration", 0) != generation ||
+        requirePref("authorityInstanceId") != authority || standbyGrant(binding, lobby) != fence?.authGrantId)
+        throw HubException("AUTH_SESSION_SUPERSEDED")
+      if (!lobby) {
+        requireAuthBoundNetworkFence(requireNotNull(fence))
+        BenefitNativeProtocol.requireBinding(requireNotNull(expected), currentBenefitBinding())
+      }
     }
     val accepted = dispatchNetworkAction(allowStoreNetworkSwitch = false, action = {
       synchronized(authStateLock) { requireCurrent() }
-      val body = addSignaturePresentation(JSONObject().put("contractVersion", 1).put("realmId", binding.realmId)
-        .put("storeId", binding.storeId).put("deviceId", binding.deviceId)
-        .put("request", JSONObject().put("action", "customer-standby").put("requestId", attempt.requestId))
-        .put("requestActorId", fence.actorId).put("requestAuthGrantId", fence.authGrantId), binding)
-      val response = signedPost(currentOffer(), CustomerSignatureHandoffPolicy.PATH, body, fence)
+      val body = attempt.body(fence?.actorId, fence?.authGrantId)
+      val response = if (lobby) {
+        // One pinned device POST only. No actor, automatic replay, or grant fallback.
+        val path = CustomerSignatureHandoffPolicy.PATH
+        val (envelope, signed) = signHubRequest(currentProfile(), path, body)
+        postJson(currentOffer(), path, envelope, signed, centralAssertCurrent = {
+          synchronized(authStateLock) { requireCurrent() }
+        })
+      } else signedPost(currentOffer(), CustomerSignatureHandoffPolicy.PATH, addSignaturePresentation(body, binding), fence)
       val data: JSONObject
       val pending: List<HttpsURLConnection>
       val generationSaved: Boolean
@@ -1557,14 +1592,19 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         requireCurrent()
         // Commit the native cover first. Even a subsequent error or lost JS
         // acknowledgement must never reopen the previous employee workspace.
+        shopPresence.requireVisible()
         data = policy.acceptStandby(attempt, binding, response)
-        generationSaved = prefs.edit().putLong("authGeneration",
-          LocalAuthSessionPolicy.nextGeneration(fence.generation)).commit()
+        localAuthorization = null
+        generationSaved = prefs.edit().putLong("authGeneration", LocalAuthSessionPolicy.nextGeneration(generation))
+          .putBoolean("mobileSocialObservationAllowed", false).commit()
         pending = pendingAuthBoundConnections.toList()
         pendingAuthBoundConnections.clear()
         acceptSignaturePresentationSupport(binding, response)
       }
       finishCustomerBoundary(pending)
+      ConsultationRecordingPlayback.stop()
+      AppointmentWidgetProvider.clear(activity)
+      synchronized(authStateLock) { clearAuthenticationState(preserveLastActor = false) }
       if (!generationSaved) throw HubException("DEVICE_SECURITY_FAILED")
       invoke.resolve(JSObject.fromJSONObject(JSONObject(response.toString()).put("data", data)))
     }) { error ->
@@ -1595,7 +1635,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       val observedStandbyRevision = customerHandoff.policy.standbyRevision()
       val binding = customerSignatureBinding()
       customerHandoff.policy.requireBinding(binding)
-      if (action == "customer-standby") {
+      if (action == "customer-standby" || action == "customer-lobby") {
         require(raw === input || raw.length() == 1) { "INVALID_CUSTOMER_SIGNATURE_REQUEST" }
         customerStandby(invoke, request, binding)
         return
@@ -1976,9 +2016,10 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     fieldCheck(!assignedOnly && staffApp &&
       fieldActivity.fieldForeground && !activity.isFinishing && !activity.isDestroyed)
     val manager = activity.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-    fieldCheck(!BuildConfig.BC_LOCAL_ONLY || manager.isDeviceSecure, "FIELD_LOCK_REQUIRED")
     fieldCheck(!manager.isDeviceLocked && !manager.isKeyguardLocked && hasCompleteIdentityProfile())
+    fieldCheck(customerStandbyAttempt.get() == null && pendingPinGeneration == null, "FIELD_BUSY")
     val home = customerHandoff.active()
+    val volatileOnly = BuildConfig.BC_LOCAL_ONLY && (!manager.isDeviceSecure || home || isLocalCustomerTablet)
     if (home) {
       // A terminal may retain the suspended grant that started handoff. Never
       // consume or replace it. Only the bound, idle home permits a field login.
@@ -1995,23 +2036,121 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     val profile = currentProfile()
     fieldCheck(profile.realmId.startsWith("demo-"))
     StaffFieldBinding(profile.realmId, profile.storeId, profile.deviceId, profile.spkiSha256,
-      requirePref("authorityInstanceId"), prefs.getLong("authGeneration",0), home, localAssigned = BuildConfig.BC_LOCAL_ONLY)
+      requirePref("authorityInstanceId"), prefs.getLong("authGeneration",0), home,
+      localAssigned = BuildConfig.BC_LOCAL_ONLY, volatileOnly = volatileOnly)
   }
 
-  private fun fieldPost(body: JSONObject, owner: StaffFieldGate.Attempt, check: () -> Unit): JSONObject {
-    val path = if (owner.binding.localAssigned) "/staff/v2/field" else "/staff/v1/field"
+  // Independent from the ordinary grant and Wi-Fi password. Each pairing has a
+  // separate scope, preserved across staff logout and daily PC authentication.
+  private fun fieldRelayKey(create: Boolean): SecretKey {
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (store.getKey(FIELD_RELAY_ALIAS, null) as? SecretKey)?.let { return it }
+    check(create)
+    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+    generator.init(KeyGenParameterSpec.Builder(FIELD_RELAY_ALIAS,
+      KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+      .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+      .setRandomizedEncryptionRequired(true).build())
+    return generator.generateKey()
+  }
+
+  private fun fieldRelayScope(registration: String): ByteArray {
+    val profile = currentProfile()
+    fieldCheck(BuildConfig.BC_LOCAL_ONLY && !assignedOnly && LocalLanPolicy.fieldPackage(activity.packageName, BuildConfig.DEBUG)
+      && allowsFieldVisitPairing(profile.realmId) && LocalLanPolicy.permitsTarget(URI(profile.endpoint), HUB_PORT)
+      && !prefs.getBoolean("localAuthorizationRevoked",false) && !prefs.getBoolean("unpairConfirmationPending",false)
+      && !prefs.getBoolean("networkCleanupPending",false) && !prefs.getBoolean("lanDirectoryVerificationPending",false)
+      && prefs.getString("authorityRecoveryState","none") == "none" && offlineAuthStore.authorityRecoveryState() == null)
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    val publicKey = store.getCertificate(SIGNING_ALIAS).publicKey
+    return LocalFieldRelayPolicy.scope(profile, requirePref("authorityInstanceId"), registration,
+      PairedHubProtocol.base64Url(MessageDigest.getInstance("SHA-256").digest(publicKey.encoded)))
+  }
+
+  private fun storedFieldRelay(): StaffHttpsRelayRoute? = synchronized(authStateLock) {
+    if (!BuildConfig.BC_LOCAL_ONLY || !prefs.contains(FIELD_RELAY_DATA)) return@synchronized null
+    runCatching {
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.DECRYPT_MODE,fieldRelayKey(false),
+        GCMParameterSpec(128,PairedHubProtocol.base64UrlDecode(requirePref(FIELD_RELAY_IV))))
+      cipher.updateAAD(fieldRelayScope(requirePref(FIELD_REGISTRATION)))
+      val raw = cipher.doFinal(PairedHubProtocol.base64UrlDecode(requirePref(FIELD_RELAY_DATA)))
+      try { StaffHttpsRelayRoute.parse(JSONObject(String(raw,Charsets.UTF_8))) } finally { raw.fill(0) }
+    }.getOrNull()
+  }
+
+  private fun saveFieldRelay(route: StaffHttpsRelayRoute?, check: () -> Unit) {
+    check()
+    val editor = prefs.edit()
+    if (route == null) {
+      editor.remove(FIELD_RELAY_IV).remove(FIELD_RELAY_DATA)
+    } else {
+      val registration = prefs.getString(FIELD_REGISTRATION,null) ?: UUID.randomUUID().toString()
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.ENCRYPT_MODE,fieldRelayKey(true))
+      cipher.updateAAD(fieldRelayScope(registration))
+      val raw = JSONObject().put("url",route.url).put("route",route.route).put("key",route.key)
+        .toString().toByteArray(Charsets.UTF_8)
+      val secret = try { cipher.doFinal(raw) } finally { raw.fill(0) }
+      editor.putString(FIELD_REGISTRATION,registration).putString(FIELD_RELAY_IV,PairedHubProtocol.base64Url(cipher.iv))
+        .putString(FIELD_RELAY_DATA,PairedHubProtocol.base64Url(secret))
+    }
+    check()
+    fieldCheck(editor.commit(),"FIELD_STORAGE")
+  }
+
+  private fun fieldRelayNetwork(viaRelay: Boolean): Network? {
+    val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val active = cm.activeNetwork ?: run {
+      fieldCheck(!viaRelay,"FIELD_STORE_UNAVAILABLE")
+      return null
+    }
+    val caps = cm.getNetworkCapabilities(active) ?: throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE")
+    return active.takeIf { LocalFieldRelayPolicy.useRelay(viaRelay,
+      caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+      caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+      caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN),
+      caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) }
+  }
+
+  private fun fieldPost(body: JSONObject, owner: StaffFieldGate.Attempt, viaRelay: Boolean, check: () -> Unit,
+    receive: (LocalFieldRelayPolicy.Update) -> Unit): JSONObject {
+    val local = BuildConfig.BC_LOCAL_ONLY && owner.binding.localAssigned
+    val path = if (local) LocalFieldRelayPolicy.PATH else "/staff/v1/field"
     try {
       check()
-      // Existing Wi-Fi only. No lease, discovery, retry, VPN, remote relay or offline queue.
-      val network = currentLanWifiNetworkOrNull() ?: throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE")
+      val profile = currentProfile()
       val offer = currentOffer()
-      val (envelope, signed) = signHubRequest(currentProfile(),path,body)
+      // Select once before signing. A timeout or lost reply must never send a
+      // second PIN attempt or import via a different route.
+      val external = if (local) fieldRelayNetwork(viaRelay) else null
+      fieldCheck(!viaRelay || external != null,"FIELD_STORE_UNAVAILABLE")
+      val relay = if (external != null) storedFieldRelay() ?: throw StaffFieldFailure("FIELD_NOT_PREPARED") else null
+      val network = external ?: currentLanWifiNetworkOrNull() ?: throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE")
+      val current = {
+        check()
+        if (external != null) fieldCheck(fieldRelayNetwork(viaRelay) == external,"FIELD_STORE_UNAVAILABLE")
+        else fieldCheck(isReadyWifiNetwork(network),"FIELD_STORE_UNAVAILABLE")
+      }
+      val provision = local && LocalFieldRelayPolicy.prepareRequest(path,owner,body,profile,external != null)
+      val (envelope, signed) = signHubRequest(profile,path,body)
+      current()
+      val response = relay?.let { StaffHttpsRelayTunnel.open(it,network) }.use { tunnel ->
+        postJsonWithPeerCertificate(offer,path,envelope,signed,HubTrust.StoredCertificate,
+          wifiNetwork = network,centralAssertCurrent = current,fieldOwner = owner,fieldTunnel = tunnel).body
+      }
       check()
-      return postJsonWithPeerCertificate(offer,path,envelope,signed,HubTrust.StoredCertificate,
-        wifiNetwork = network,centralAssertCurrent = check,fieldOwner = owner).body
+      LocalFieldRelayPolicy.take(response, provision)?.let(receive)
+      return response
     } catch (e: StaffFieldFailure) { throw e }
     catch (e: HubException) {
-      throw StaffFieldFailure(fieldHttpError(e.httpStatus,e.codeName))
+      val code = fieldHttpError(e.httpStatus,e.codeName)
+      if (local && code == "DEVICE_REVOKED") synchronized(authStateLock) {
+        check()
+        prefs.edit().remove(FIELD_RELAY_DATA).remove(FIELD_RELAY_IV).remove(FIELD_REGISTRATION).commit()
+      }
+      throw StaffFieldFailure(code)
     } catch (_: Exception) { throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE") }
   }
 
@@ -2038,6 +2177,9 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       val input = invoke.getArgs()
       val action = input.fieldText("action")
       if (BuildConfig.BC_LOCAL_ONLY) fieldCheck(!input.has("workspaceId") && action != "archive", "FIELD_ACCESS_DENIED")
+      // Only the new session's post callback captures this choice. The flag
+      // never enters the signed PC body, storage or a subsequent attempt.
+      val viaRelay = LocalFieldRelayPolicy.takeChoice(input,BuildConfig.BC_LOCAL_ONLY)
       val sid = input.fieldText("sessionId")
       fieldCheck(sid.matches(Regex("(?i)[a-f0-9]{8}(-[a-f0-9]{4})-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")))
       val gate = fieldActivity.staffFieldGate
@@ -2053,7 +2195,11 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
         else -> 3
       })
       val work = fieldActivity.memberWorkspace
-      val owner = gate.acquire(sid,fieldBinding(),action == "open")
+      val owner = synchronized(authStateLock) {
+        val binding = fieldBinding()
+        if (action == "open" && binding.volatileOnly) fieldCheck(input.opt("local") == false,"FIELD_NOT_PREPARED")
+        gate.acquire(sid,binding,action == "open")
+      }
       if (action == "open") {
         try {
           fieldCheck(!work.occupied(),"FIELD_BUSY")
@@ -2070,15 +2216,28 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
           }
           check()
           val result = if (action == "open") {
+            var provision: LocalFieldRelayPolicy.Update? = null
             val session = StaffFieldSession(sid,owner.binding,assignedVaultStore,
               { StaffFieldClock(System.currentTimeMillis(),SystemClock.elapsedRealtime(),
                 Settings.Global.getInt(activity.contentResolver,Settings.Global.BOOT_COUNT,-1)) },
               if (Build.VERSION.SDK_INT >= 26) "PBKDF2WithHmacSHA256" else "PBKDF2WithHmacSHA1",
-              check) { body -> fieldPost(body,owner,check) }
-            val response = session.open(input)
-            check()
-            owner.session = session
-            response
+              check) { body -> fieldPost(body,owner,viaRelay,check) { provision = it } }
+            try {
+              val response = session.open(input)
+              // The verified employee, ticket, authority, timestamps and owner must
+              // all be current before any LAN-only route update becomes durable.
+              synchronized(authStateLock) {
+                session.current()
+                provision?.let { saveFieldRelay(it.route,session::current) }
+                provision = null
+                check()
+                owner.session = session
+              }
+              response
+            } catch (error: Exception) {
+              session.close()
+              throw error
+            }
           } else {
             val session = owner.session ?: throw StaffFieldFailure("FIELD_ACCESS_DENIED")
             when(action) {
@@ -3568,6 +3727,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     fallbackCode: String,
     continueSavedSync: Boolean = false,
     allowStoreNetworkSwitch: Boolean = false,
+    pinGeneration: Long? = null,
     action: () -> Unit,
   ) {
     // Start while the user's foreground save is being dispatched, not after
@@ -3578,10 +3738,12 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       allowStoreNetworkSwitch = allowStoreNetworkSwitch,
       action = action,
     ) { error ->
+      pinGeneration?.let(::finishPinAttempt)
       if (error != null) reject(invoke, fallbackCode, error)
       PairedSyncForegroundService.finish(activity, continuation)
     }
     if (!accepted) {
+      pinGeneration?.let(::finishPinAttempt)
       PairedSyncForegroundService.finish(activity, continuation)
       invoke.reject(fallbackCode, fallbackCode)
     }
@@ -3843,6 +4005,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       prefs.edit()
         .putLong("authGeneration", LocalAuthSessionPolicy.nextGeneration(prefs.getLong("authGeneration", 0)))
         .putBoolean("mobileSocialObservationAllowed", false)
+        .remove(FIELD_RELAY_DATA).remove(FIELD_RELAY_IV).remove(FIELD_REGISTRATION)
         .putBoolean("localAuthorizationRevoked", true)
         .commit()
     }
@@ -5041,6 +5204,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       approvalAttempt?.let { requireLanCompletionFence(it) }
       val committed = prefs.edit()
         .putInt("profileVersion", 2)
+        .remove(FIELD_RELAY_DATA).remove(FIELD_RELAY_IV).remove(FIELD_REGISTRATION)
         .putString("endpoint", offer.endpoint.toString())
         .putString("realmId", offer.realmId)
         .putString("certDerBase64", certDerBase64)
@@ -5176,6 +5340,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       recoveryRegistrationId = recoveredRegistrationId
       synchronized(authStateLock) {
         approvalAttempt?.let { requireLanCompletionFence(it) }
+        fieldCheck(prefs.edit().remove(FIELD_RELAY_DATA).remove(FIELD_RELAY_IV).remove(FIELD_REGISTRATION).commit(),"FIELD_STORAGE")
         offlineAuthStore.beginAuthorityRecovery(
           recoveredAuthorityInstanceId,
           recoveredRegistrationId,
@@ -5602,6 +5767,8 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     shopPresence.endEmergency("authentication_changed")
     val (next, pendingConnections) = synchronized(authStateLock) {
       ensureAuthenticationEntryAllowed(allowExpiredCentral = true)
+      if (customerStandbyAttempt.get() != null || (activity as? MainActivity)?.staffFieldGate?.occupied() == true)
+        throw HubException("FIELD_BUSY")
       val current = prefs.getLong("authGeneration", 0)
       val nextGeneration = LocalAuthSessionPolicy.nextGeneration(current)
       if (!prefs.edit().putLong("authGeneration", nextGeneration).putBoolean("mobileSocialObservationAllowed", false).commit()) {
@@ -5611,12 +5778,17 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       pendingVoiceStartFence = null
       val connections = pendingAuthBoundConnections.toList()
       pendingAuthBoundConnections.clear()
+      pendingPinGeneration = nextGeneration
       nextGeneration to connections
     }
     // Do not let a store-network TLS connect delay the newly requested local
     // PIN attempt. The generation was already durably invalidated above.
     pendingConnections.forEach { connection -> runCatching { connection.disconnect() } }
     return next
+  }
+
+  private fun finishPinAttempt(generation: Long) = synchronized(authStateLock) {
+    if (pendingPinGeneration == generation) pendingPinGeneration = null
   }
 
   private fun requireAuthenticationAttemptCurrent(expectedGeneration: Long, readOnly: Boolean = false) {
@@ -6308,6 +6480,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     sendFence: AuthBoundNetworkRequestPolicy.Fence? = null,
     centralAssertCurrent: (() -> Unit)? = null,
     fieldOwner: StaffFieldGate.Attempt? = null,
+    fieldTunnel: StaffHttpsRelayTunnel? = null,
   ): HubPostResult {
     if (BuildConfig.BC_LOCAL_ONLY && !allowsFieldVisitPairing(offer.realmId)) throw HubException("REALM_MISMATCH")
     if (path in unsupportedStoreRoutes) throw HubException("PLATFORM_NOT_SUPPORTED")
@@ -6317,17 +6490,35 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     var centralBodyMayHaveBeenSent = false
     var centralConnection: HttpsURLConnection? = null
     try {
-    val target = offer.endpoint.resolve(path)
+    if (fieldTunnel != null) {
+      fieldCheck(BuildConfig.BC_LOCAL_ONLY && path == LocalFieldRelayPolicy.PATH && signed != null &&
+        fieldOwner?.binding?.localAssigned == true && wifiNetwork != null && trust == HubTrust.StoredCertificate &&
+        centralAssertCurrent != null && sendFence == null && LocalLanPolicy.permitsTarget(offer.endpoint,HUB_PORT))
+    }
+    val target = if (fieldTunnel == null) offer.endpoint.resolve(path) else URI("https://127.0.0.1:${fieldTunnel.port}$path")
     require(target.scheme == "https") { "HTTPS_REQUIRED" }
     val selectedNetwork = wifiNetwork ?: currentWifiNetwork()
     val presenceEpoch = shopPresence.networkEpoch()
-    val connection = openWifiBoundConnection(target, selectedNetwork)
+    val connection = if (fieldTunnel == null) openWifiBoundConnection(target, selectedNetwork)
+      else target.toURL().openConnection(Proxy.NO_PROXY) as HttpsURLConnection
     if (fieldOwner != null) {
-      fieldOwner.abort = { Thread { runCatching { connection.disconnect() } }.start() }
+      fieldOwner.abort = { Thread {
+        runCatching { fieldTunnel?.close() }
+        runCatching { connection.disconnect() }
+      }.start() }
       centralConnection = connection
       centralAssertCurrent!!.invoke()
     }
     if (centralLogin) centralConnection = connection
+    if (fieldTunnel != null) {
+      connection.hostnameVerifier = javax.net.ssl.HostnameVerifier { host, handshake ->
+        host == "127.0.0.1" && runCatching {
+          val leaf = handshake.peerCertificates.first() as X509Certificate
+          leaf.checkValidity()
+          PairedHubProtocol.spkiSha256(leaf) == offer.spkiSha256 && leaf == offer.certificate()
+        }.getOrDefault(false)
+      }
+    }
     connection.sslSocketFactory = when (trust) {
       HubTrust.StoredCertificate -> sslContextFor(offer.certificate()).socketFactory
       HubTrust.SpkiPin -> sslContextForSpkiPin(offer.spkiSha256).socketFactory
@@ -6361,9 +6552,18 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
       val bytes = canonicalBody.toByteArray(Charsets.UTF_8)
       connection.setFixedLengthStreamingMode(bytes.size)
       connection.connect()
+      if (fieldOwner.binding.localAssigned) {
+        val peer = connection.serverCertificates.firstOrNull() as? X509Certificate ?: throw HubException("FINGERPRINT_MISMATCH")
+        peer.checkValidity()
+        require(PairedHubProtocol.spkiSha256(peer) == offer.spkiSha256 && peer == offer.certificate()) { "FINGERPRINT_MISMATCH" }
+      }
       centralAssertCurrent!!.invoke()
       connection.outputStream.use { centralAssertCurrent(); it.write(bytes) }
     } else if (sendFence == null) {
+      if (path == CustomerSignatureHandoffPolicy.PATH && centralAssertCurrent != null) {
+        connection.connect()
+        centralAssertCurrent()
+      }
       OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { it.write(canonicalBody) }
     } else {
       val output = openAuthBoundRequestBodyStream(connection, sendFence)
@@ -7121,6 +7321,8 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     return JSObject()
       .put("platform", "android")
       .put("customerHandoffActive", customerHandoffActive)
+      .put("localCustomerTablet", isLocalCustomerTablet)
+      .put("localFieldRelayReady", paired && storedFieldRelay() != null)
       .apply {
         if (BuildConfig.BC_LOCAL_ONLY) {
           // Advisory only. Access checks always query the current device state.
@@ -7476,6 +7678,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     keyStore.deleteEntry(SIGNING_ALIAS)
     keyStore.deleteEntry(GRANT_ALIAS)
     keyStore.deleteEntry(STORE_NETWORK_ALIAS)
+    if (keyStore.containsAlias(FIELD_RELAY_ALIAS)) keyStore.deleteEntry(FIELD_RELAY_ALIAS)
     offlineAuthStore.clearAll()
   }
 
@@ -7590,4 +7793,69 @@ private fun publicKeyPem(keyPair: KeyPair): String {
   val body = Base64.getMimeEncoder(64, "\n".toByteArray())
     .encodeToString(keyPair.public.encoded)
   return "-----BEGIN PUBLIC KEY-----\n$body\n-----END PUBLIC KEY-----"
+}
+
+// This extension carries transport configuration only. It is never part of the
+// web response, an employee grant, a PIN verifier or the chart vault.
+internal object LocalFieldRelayPolicy {
+  const val PATH = "/staff/v2/field"
+  class Update(val route: StaffHttpsRelayRoute?)
+
+  fun scope(profile: PairedHubProtocol.DeviceProfile, authority: String, registration: String,
+    signer: String): ByteArray {
+    val fields = listOf("field-relay-v1",profile.realmId,profile.storeId,profile.deviceId,
+      profile.spkiSha256,authority,registration,signer)
+    fieldCheck(fields.none { it.isBlank() })
+    return JSONArray(fields).toString().toByteArray(Charsets.UTF_8)
+  }
+
+  fun takeChoice(input: JSONObject, localBuild: Boolean): Boolean {
+    if (!input.has("viaRelay")) return false
+    fieldCheck(localBuild && input.opt("action") == "open" && input.opt("local") == false &&
+      input.opt("viaRelay") == true && input.keys().asSequence().toSet() ==
+        setOf("action","sessionId","staffId","pin","local","viaRelay"))
+    input.remove("viaRelay")
+    return true
+  }
+
+  fun useRelay(viaRelay: Boolean, cell: Boolean, wifi: Boolean, vpn: Boolean, internetVerified: Boolean): Boolean {
+    fieldCheck(!vpn && !(cell && wifi),"FIELD_STORE_UNAVAILABLE")
+    if (!viaRelay && !cell) return false
+    fieldCheck((cell || wifi) && internetVerified,"FIELD_STORE_UNAVAILABLE")
+    return true
+  }
+
+  // The PC alone records per-staff enrolment. The provision flag is covered by
+  // the device signature and never accepted from the UI or sent via a relay.
+  fun prepareRequest(path: String, owner: StaffFieldGate.Attempt, body: JSONObject,
+    profile: PairedHubProtocol.DeviceProfile, external: Boolean): Boolean {
+    requireRequest(path,owner,body,profile)
+    if (external || body.opt("action") != "open") return false
+    body.put("provisionRelay",true)
+    return true
+  }
+
+  fun requireRequest(path: String, owner: StaffFieldGate.Attempt, body: JSONObject, profile: PairedHubProtocol.DeviceProfile) {
+    val b = owner.binding
+    fieldCheck(b.localAssigned && path == PATH && b.realm == profile.realmId && b.store == profile.storeId &&
+      b.device == profile.deviceId && b.pinHash == profile.spkiSha256 && body.opt("contractVersion") == 2 &&
+      body.opt("sessionId") == owner.id && body.opt("deviceId") == b.device && body.opt("realmId") == b.realm &&
+      body.opt("storeId") == b.store && body.opt("syntheticDataOnly") == false && body.opt("realCustomerDataAllowed") == true)
+    val fields = setOf("contractVersion","sessionId","realmId","deviceId","storeId","action","syntheticDataOnly","realCustomerDataAllowed")
+    fieldCheck(when (body.opt("action")) {
+      "open" -> body.keys().asSequence().toSet() == fields + setOf("staffId","pin")
+      "exchange" -> body.keys().asSequence().toSet() == fields + setOf("ticket","request") &&
+        body.optJSONObject("request")?.opt("scope") in setOf("assigned-charts-v1","assigned-preview-v1","assigned-import-v1")
+      else -> false
+    })
+  }
+
+  fun take(response: JSONObject, lanOpen: Boolean): Update? {
+    val raw = response.remove("relay") ?: return null
+    if (!lanOpen || response.opt("ok") != true) return null
+    if (raw === JSONObject.NULL) return Update(null)
+    val route = (raw as? JSONObject)?.let(StaffHttpsRelayRoute::parse)
+      ?: throw StaffFieldFailure("FIELD_STORE_UNAVAILABLE")
+    return Update(route)
+  }
 }

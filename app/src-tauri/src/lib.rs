@@ -87,6 +87,11 @@ pub fn run() {
     #[allow(unused_mut)]
     #[cfg(all(target_os = "android", not(dev)))]
     let mut context = include!(concat!(env!("OUT_DIR"), "/bc-android-context.rs"));
+    #[cfg(all(target_os = "android", not(dev)))]
+    {
+        assert_eq!(context.config().identifier, "kr.co.bodyconditioner.charting.demo");
+        context.config_mut().identifier = "kr.co.bodyconditioner.charting.demo.local".to_owned();
+    }
     #[cfg(windows)]
     assert!(desktop_channel::identifier_matches(&context.config().identifier),
         "desktop build channel and configured installation identifier differ");

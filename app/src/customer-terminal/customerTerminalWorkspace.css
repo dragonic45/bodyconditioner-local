@@ -78,3 +78,118 @@
 @media(max-width:440px) { .terminal-customer-search>div { gap:8px;padding-left:12px; }.terminal-customer-search>div>svg { display:none; }.terminal-customer-results>button { gap:8px;padding:16px; }.terminal-customer-results strong { font-size:18px; }.terminal-unsigned-count { font-size:12px; } }
 @media(prefers-reduced-motion:reduce) { .customer-terminal-workspace * { animation:none!important;transition:none!important; } }
 
+
+/* Local customer home. Keep the two customer actions separate from staff verification. */
+.customer-terminal-workspace.terminal-local-home {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: 0;
+  background: #f5f9ff;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.terminal-local-home .terminal-header-context { flex: none; }
+.terminal-local-home .terminal-settings-trigger {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #385879;
+}
+.terminal-local-home .terminal-home {
+  width: min(100%, 936px);
+  max-width: none;
+  margin: auto;
+  padding: clamp(22px, 5vh, 56px) clamp(16px, 4vw, 44px);
+  box-sizing: border-box;
+}
+.terminal-local-home .terminal-home h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: -.035em;
+}
+.terminal-local-home .terminal-home-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: clamp(20px, 4vh, 36px) 0 24px;
+  gap: clamp(14px, 2.4vw, 24px);
+}
+.terminal-local-home .terminal-home-choices button {
+  min-width: 0;
+  min-height: clamp(176px, 33vh, 268px);
+  padding: 22px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #b9ceed;
+  border-radius: 22px;
+  box-shadow: 0 5px 18px #1339630b;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+}
+.terminal-local-home .terminal-home-choices .primary-button {
+  color: white;
+  background: var(--terminal-accent);
+  border-color: var(--terminal-accent);
+}
+.terminal-local-home .terminal-home-choices svg { font-size: 50px; color: #1255b4; margin-bottom: 8px; }
+.terminal-local-home .terminal-home-choices .primary-button svg { color: white; }
+.terminal-local-home .terminal-home-choices strong { font-size: clamp(22px, 3vw, 31px); letter-spacing: -.03em; }
+.terminal-local-home .terminal-home-choices span { font-size: clamp(16px, 1.9vw, 19px); font-weight: 400; }
+.terminal-local-home .terminal-home p { margin: 0; font-size: clamp(15px, 1.9vw, 18px); }
+.terminal-local-home button:enabled:active { filter: brightness(.92); }
+.terminal-local-home .chart-utility-dialog { width: min(440px, calc(100vw - 24px)); }
+.terminal-local-home .chart-utility-dialog .icon-button { display: grid; place-items: center; padding: 0; }
+.terminal-login-options { display: grid; gap: 12px; }
+.terminal-local-home .terminal-login-options button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: normal;
+}
+.terminal-login-options small { font-size: 14px; font-weight: 400; }
+.terminal-local-home .terminal-login-options button:last-child { font-size: 16px; border-color: transparent; color: #385879; }
+@media (max-width: 620px) {
+  .terminal-local-home .terminal-home-choices { grid-template-columns: minmax(0, 1fr); }
+  .terminal-local-home .terminal-home-choices button { min-height: clamp(118px, 22vh, 180px); padding: 16px 8px; gap: 5px; }
+  .terminal-local-home .terminal-home-choices svg { font-size: 34px; margin-bottom: 0; }
+}
+@media (max-height: 540px) {
+  .terminal-local-home .terminal-header { padding-block: 6px; min-height: 0; }
+  .terminal-local-home .terminal-home { padding-block: 12px; }
+  .terminal-local-home .terminal-home-choices { margin: 12px 0; }
+  .terminal-local-home .terminal-home-choices button { min-height: 98px; padding: 10px; gap: 4px; }
+  .terminal-local-home .terminal-home-choices svg { display: none; }
+}
+
+.terminal-waiting .terminal-home p { margin: 10px auto 0; max-width: 38em; text-wrap: balance; }
+.terminal-waiting .terminal-retry { margin-top: 16px; min-width: 168px; min-height: 52px; font-size: 18px; }
+.terminal-waiting .terminal-home-choices { margin-bottom: 0; }
+.terminal-waiting .terminal-home-choices button:disabled {
+  opacity: 1;
+  color: #576d87;
+  background: #e9eff7;
+  border-color: #d7e2ef;
+  box-shadow: none;
+}
+.terminal-waiting .terminal-home-choices button:disabled svg { color: inherit; }
+@media (max-height: 640px) {
+  .terminal-waiting .terminal-home { padding-block: 12px; }
+  .terminal-waiting .terminal-home h1 { font-size: 23px; }
+  .terminal-waiting .terminal-home p { font-size: 15px; margin-top: 6px; }
+  .terminal-waiting .terminal-retry { margin-top: 10px; min-height: 48px; }
+  .terminal-waiting .terminal-home-choices { margin-top: 14px; }
+  .terminal-waiting .terminal-home-choices button { min-height: 98px; padding-block: 10px; }
+  .terminal-waiting .terminal-home-choices svg { display: none; }
+}

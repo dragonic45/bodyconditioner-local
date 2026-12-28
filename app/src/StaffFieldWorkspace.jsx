@@ -7,19 +7,22 @@ import './staffField.css';
 
 const IDLE = 10 * 60 * 1000;
 
-export default function StaffFieldWorkspace({ terminal = false, prepare = false, onExit, invoke, member = null, localStoreId, refreshStaffDirectory, deviceSecure }) {
+export default function StaffFieldWorkspace({ terminal = false, prepare = false, onExit, invoke, member = null, localStoreId, refreshStaffDirectory, deviceSecure, volatileOnly = false, relayReady = false }) {
   const [session, show] = useState(null), [busy, wait] = useState(false);
-  const [local, useLocal] = useState(!prepare), [error, warn] = useState('');
+  const [local, useLocal] = useState(!prepare && !volatileOnly), [error, warn] = useState('');
   const [name, identify] = useState(''), [pin, type] = useState('');
   const attempt = useRef(null), alive = useRef(false), lastUse = useRef(Date.now());
   const [manual, setManual] = useState(false);
+  const [external, setExternal] = useState(false);
+  const allowRelay = relayReady && !!localStoreId && !local && !member;
+  const viaRelay = allowRelay && external;
   const [roster, setRoster] = useState(null);
-  const canChoose = !!localStoreId && !member && !terminal && !local && !!refreshStaffDirectory;
+  const canChoose = !!localStoreId && !member && !terminal && !local && !viaRelay && !!refreshStaffDirectory;
   const picking = canChoose && !manual;
   const selected = picking && roster?.find(row => row.id === name);
   const ready = picking ? !!selected : !!name.trim();
   function changeEntry(nextLocal, direct = false) {
-    useLocal(nextLocal); setManual(direct); type(''); warn('');
+    setExternal(false); useLocal(nextLocal && !volatileOnly); setManual(direct); type(''); warn('');
     if (localStoreId) identify('');
   }
   useEffect(() => {
@@ -49,15 +52,15 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
   const reset = useCallback((code, prepare = false) => {
     cancel();
     if (!alive.current) return;
-    wait(false); show(null); setManual(false); setRoster(null); type(''); identify(''); warn(code ? fieldNotice(code) : ''); useLocal(!prepare);
-  }, [cancel]);
+    wait(false); show(null); setManual(false); setRoster(null); type(''); identify(''); warn(code ? fieldNotice(code) : ''); useLocal(!prepare && !volatileOnly);
+  }, [cancel, volatileOnly]);
   const exit = () => { cancel(); onExit(); };
   useEffect(() => {
     alive.current = true;
     const lock = () => {
       reset('FIELD_IDLE');
       // Remount the customer home so its native privacy cover is acknowledged only after safe paint.
-      if (terminal) exitCallback.current();
+      if (terminal || volatileOnly) exitCallback.current();
     };
     const hidden = () => { if (document.hidden) lock(); };
     const touch = () => { lastUse.current = Date.now(); };
@@ -76,7 +79,7 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
       window.removeEventListener('bodyconditioner:staff-field-closed', lock);
       for (const event of ['pointerdown','keydown','input','scroll']) document.removeEventListener(event, touch, true);
     };
-  }, [reset, cancel, terminal]);
+  }, [reset, cancel, terminal, volatileOnly]);
   useEffect(() => {
     if (!session) return;
     const owner = attempt.current;
@@ -105,7 +108,7 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
     attempt.current = owner;
     wait(true); warn(''); type('');
     try {
-      const current = await owner.enter({ staffId: name.trim(), pin, local, workspaceId:member?.workspaceId });
+      const current = await owner.enter({ staffId: name.trim(), pin, local, workspaceId:member?.workspaceId, viaRelay });
       if (attempt.current !== owner || !alive.current) return;
       if (document.hidden) { reset('FIELD_IDLE'); return; }
       if (selected && (current.actor.id !== selected.id || current.actor.storeId !== localStoreId)) {
@@ -116,7 +119,8 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
     } catch (reason) {
       if (attempt.current !== owner) return;
       attempt.current = null;
-      warn(fieldNotice(reason));
+      warn(volatileOnly && reason?.code === 'FIELD_STORE_UNAVAILABLE'
+        ? '매장 PC에 연결할 수 없습니다. PC 앱과 네트워크를 확인해 주세요.' : fieldNotice(reason));
       if (['FIELD_NOT_PREPARED','FIELD_LOCAL_EXPIRED'].includes(reason.code)) {
         if (localStoreId) { identify(''); setManual(false); }
         useLocal(false);
@@ -126,7 +130,7 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
     }
   }
 
-  if (session) return <AssignedChartPanel {...session} exitLabel={exitLabel}
+  if (session) return <AssignedChartPanel {...session} exitLabel={exitLabel} volatileOnly={volatileOnly} autoPreview={!!localStoreId && session.online}
     onLogout={exit} onReconnect={() => reset('',true)} />;
   return <main className="sf-shell" aria-label="직원 차팅 로그인">
     <section className="sf-card" aria-labelledby="sf-title">
@@ -138,18 +142,27 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
         <div><p>BODY CONDITIONER</p><h1 id="sf-title">직원 차팅</h1></div>
       </div>
       {member && <p className="mm-hint">매장 소속을 확인했습니다. 같은 직원의 ID와 PIN으로 연결하면 이 기기의 개인 차트를 선택해 가져올 수 있습니다.</p>}
-      {(!member || member.remote) && <div role="group" className="sf-options" aria-label="차트 열기 방식">
+      {!volatileOnly && (!member || member.remote) && <div role="group" className="sf-options" aria-label="차트 열기 방식">
         <button type="button" aria-pressed={local} disabled={busy}
           onClick={() => changeEntry(true)}>{member ? '외부에서 PC 연결' : '기기에서 열기'}</button>
         <button type="button" aria-pressed={!local} disabled={busy}
           onClick={() => changeEntry(false)}>매장에서 준비</button>
       </div>}
-      <p className="sf-help">{local && member ? '이 기기에서 PIN을 확인한 뒤 매장 PC의 담당 차트를 엽니다. 매장에서 먼저 준비한 직원만 연결됩니다.'
+      <p className="sf-help">{volatileOnly
+        ? '이름 또는 직원 ID와 PIN으로 매장 PC에 연결합니다. 차트는 이 기기에 보관하지 않습니다.'
+        : !local && relayReady ? '매장 PC가 켜져 있으면 외부에서도 직원 PIN으로 연결할 수 있습니다.'
+        : local && member ? '이 기기에서 PIN을 확인한 뒤 매장 PC의 담당 차트를 엽니다. 매장에서 먼저 준비한 직원만 연결됩니다.'
         : localStoreId ? local ? '기기 보관함에서 담당 차트와 내 초안을 엽니다. 준비할 때 쓴 직원 ID 또는 이름과 PIN을 입력하세요.'
           : '매장 Wi-Fi에 연결하고 PC 앱을 열어 주세요. 담당 차트와 내 초안만 최대 8시간 보호 보관합니다.'
         : local ? '보관한 담당 차트와 내 초안을 PC 없이 엽니다. 처음이라면 매장에서 먼저 준비해 주세요.'
         : '매장 Wi-Fi에 연결하고 PC 앱을 열어 주세요. 내 담당 차트를 받아 최대 8시간 동안 이 기기에서 쓸 수 있습니다.'}</p>
       <form onSubmit={signIn} autoComplete="off">
+        {allowRelay && <label className="sf-external">
+          <input type="checkbox" checked={viaRelay} disabled={busy} onChange={e => {
+            setExternal(e.target.checked); identify(''); type(''); warn(''); setManual(false);
+          }}/>
+          <span>외부 Wi-Fi·핫스팟으로 연결<small>5G·LTE로 접속할 때는 자동으로 연결됩니다.</small></span>
+        </label>}
         {picking ? <div className="sf-staff-choice">
           {roster ? <MobileStaffPicker roster={roster} selected={selected} busy={busy}
             choose={id => { identify(id); type(''); warn(''); }} />
@@ -172,10 +185,10 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
         {error && <p role="alert" className="sf-error">{error}</p>}
         <button type="submit" className="sf-submit" disabled={busy || !ready || pin.length !== 6}>
           {busy ? <span role="status">{local && !member ? '기기에서 확인 중…' : '매장 PC에서 확인 중…'}</span>
-            : <>{local ? member ? '매장 PC에 연결' : '내 차트 열기' : '담당 차트 준비하고 열기'}<ArrowRight size={18} weight="bold"/></>}
+            : <>{local ? member ? '매장 PC에 연결' : '내 차트 열기' : volatileOnly ? '담당 차트 열기' : '담당 차트 준비하고 열기'}<ArrowRight size={18} weight="bold"/></>}
         </button>
       </form>
-      <p className="sf-caption">{localStoreId ? <><LockKey size={18}/>{deviceSecure === true ? '기기 화면 잠금 확인됨.' : deviceSecure === false
+      <p className="sf-caption">{volatileOnly ? <><LockKey size={18}/>앱을 나가거나 10분간 사용하지 않으면 직원 화면이 닫힙니다. 나가기 전에 PC 저장을 확인하세요.</> : localStoreId ? <><LockKey size={18}/>{deviceSecure === true ? '기기 화면 잠금 확인됨.' : deviceSecure === false
         ? '기기 화면 잠금 미설정. 안드로이드 설정에서 PIN·패턴·비밀번호 중 하나를 설정해 주세요.'
         : '기기 화면 잠금이 필요합니다.'} 앱을 나가거나 10분간 사용하지 않으면 보관함이 잠깁니다.</> : local ? <><LockKey size={18}/>자리를 비우면 직원 화면이 잠깁니다.</>
         : <><WifiHigh size={19}/>준비할 때는 매장 PC에 직원 정보를 보냅니다.</>}</p>

@@ -46,7 +46,7 @@ import { customerAccountPage } from './domain/customerAccountOverview.js';
 import { createCustomerPortalClient } from './native/customerPortalClient.js';
 import { useCustomerPortalProcessor } from './useCustomerPortalProcessor.js';
 import { registerReceivedSelfIntakeFromClinic, startReceivedSelfIntakeConsultation } from './customerPortalProcessor.js';
-import { CustomerSignatureHandoffScreen, CustomerSignaturePendingNotice, useCustomerSignatureHandoff } from './CustomerSignatureHandoff.jsx';
+import { CustomerSignatureHandoffScreen, WaitingTabletHome, CustomerSignaturePendingNotice, useCustomerSignatureHandoff } from './CustomerSignatureHandoff.jsx';
 
 import { fieldDeviceKey, mobileMemberDoor, mobileStaffDoor } from './staffFieldGate.js';
 import './staffFieldEntry.css';
@@ -326,7 +326,10 @@ export function App() {
   });
   const [activeField, setActiveField] = useState(null);
   const fieldKey = activeField?.key;
+  const localTablet = LOCAL_DISTRIBUTION && pairedHub.localCustomerTablet === true;
   const customerHandoff = useCustomerSignatureHandoff({ status: pairedHub, suspended: !!fieldKey,
+    autoLobby: localTablet && clinic.ready && !clinic.error && staffSession.locked
+      && !connectionRequired && !recoveryBlocked && !androidInstallPending && !unpairConfirmationPending,
     staffReady: APP_EDITION === 'store' && clinic.ready && !workspaceBlocked && !offlineChartsOnly && activeStaffActor?.authenticated === true,
     dirty: workspaceDirty, recording: voice.recording,
     onStatusChange: () => { nativeSessionRestoreAttemptedRef.current = false; return clinic.refreshPairedHubStatus({ refreshData: false }); },
@@ -1003,14 +1006,22 @@ export function App() {
 
   if (currentField && fieldKey === currentField) return <Suspense fallback={<p role="status">직원 차팅 준비 중…</p>}>
     {activeField.member ? <MobileMemberWorkspace key={fieldKey} paired={pairedHub.paired} onExit={() => setActiveField(null)} />
-      : <StaffFieldWorkspace key={fieldKey} prepare={activeField.prepare} terminal={staffDoor === 'terminal'}
+      : <StaffFieldWorkspace key={fieldKey} prepare={activeField.prepare} terminal={localTablet || staffDoor === 'terminal'}
           localStoreId={LOCAL_DISTRIBUTION ? pairedHub.storeId : undefined}
           deviceSecure={LOCAL_DISTRIBUTION ? pairedHub.staffDeviceSecure : undefined}
+          volatileOnly={LOCAL_DISTRIBUTION && (localTablet || staffDoor === 'terminal' || pairedHub.staffDeviceSecure === false)}
+          relayReady={LOCAL_DISTRIBUTION && pairedHub.localFieldRelayReady === true}
           refreshStaffDirectory={LOCAL_DISTRIBUTION && staffDoor === 'phone' ? clinic.refreshStaffDirectory : undefined}
-          onExit={() => setActiveField(null)} />}
+          onExit={() => {
+            setActiveField(null);
+            if (LOCAL_DISTRIBUTION) void Promise.resolve(clinic.refreshPairedHubStatus({ refreshData:false })).catch(() => {});
+          }} />}
   </Suspense>;
+  if (customerHandoff.waiting) return <WaitingTabletHome busy={customerHandoff.busy}
+    error={customerHandoff.standbyError} onRetry={customerHandoff.startLobby}
+    onStaffField={staffDoor === 'phone' ? () => setActiveField({ key: currentField, prepare: true }) : undefined} />;
   if (customerHandoff.active) return <CustomerSignatureHandoffScreen controller={customerHandoff}
-    onStaffField={staffDoor === 'terminal' ? () => setActiveField({ key: currentField }) : undefined}
+    onStaffField={staffDoor === 'terminal' ? () => setActiveField({ key: currentField, prepare: LOCAL_DISTRIBUTION }) : undefined}
     staffLedgerAvailable={APP_EDITION === 'store' && canUseFeature('ledger')} />;
 
   return (

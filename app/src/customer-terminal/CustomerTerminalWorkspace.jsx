@@ -5,10 +5,107 @@ import { CustomerTerminalStaffLedger } from './CustomerTerminalStaffLedger.jsx';
 import { useCustomerTabletCaption } from './useCustomerTabletCaption.js';
 import { customerTerminalLedgerView } from '../domain/customerTerminalLedger.js';
 import { terminalCustomerSearch } from '../domain/customerTerminalSearch.js';
-import { MagnifyingGlass,ArrowLeft,ArrowRight,ClipboardText } from '@phosphor-icons/react';
+import { LOCAL_DISTRIBUTION } from '../domain/appEdition.js';
+import { MagnifyingGlass,ArrowLeft,ArrowRight,ClipboardText,GearSix,Notebook } from '@phosphor-icons/react';
 import './customerTerminalWorkspace.css';
 
+function CustomerChoices({disabled, startSurvey, openLedger}) {
+  return <div className="terminal-home-choices">
+    <button type="button" className="primary-button" disabled={disabled} onClick={startSurvey}>
+      <ClipboardText aria-hidden="true" weight="duotone" />
+      <strong>새 설문 시작</strong>
+      <span aria-hidden="true">상담 전에 작성해 주세요</span>
+    </button>
+    <button type="button" disabled={disabled} onClick={openLedger}>
+      <Notebook aria-hidden="true" weight="duotone" />
+      <strong>내 장부·서명 열기</strong>
+      <span aria-hidden="true">이용 내역을 확인하고 서명하세요</span>
+    </button>
+  </div>;
+}
+
+function SettingsTrigger({onClick}) {
+  return <button type="button" className="terminal-settings-trigger" aria-label="설정" aria-haspopup="dialog"
+    onClick={onClick}><GearSix size={28} aria-hidden="true"/></button>;
+}
+
+function CustomerHome({busy, caption, captionBusy, waiting, saved, startSurvey, openLedger}) {
+  return <main className="terminal-home">
+    <h1 aria-live="polite">{caption.capturing ? '상담 진행 중' : captionBusy ? '잠시만 기다려 주세요.'
+      : waiting ? '상담 대기' : '무엇을 하시겠어요?'}</h1>
+    {!caption.capturing && <>
+      <CustomerChoices disabled={busy || captionBusy} startSurvey={startSurvey} openLedger={openLedger}/>
+      {!captionBusy && <p>{saved ? '접수 완료 · 이전 고객의 답변과 장부는 닫혔습니다.' : '설문을 제출하면 매장 직원이 확인합니다.'}</p>}
+    </>}
+  </main>;
+}
+
+function StaffSettings({onLogin, onLedger, onClose}) {
+  return <ChartUtilityDialog title="설정" onClose={onClose}>
+    <div className="terminal-login-options">
+      {onLogin && <button type="button" className="primary-button" onClick={onLogin} aria-label="직원 로그인">
+        직원 로그인<small>직원 차팅 · 본인 PIN 확인</small>
+      </button>}
+      {onLedger && <button type="button" onClick={onLedger} aria-label="직원 장부 작성">
+        직원 장부 작성<small>매장 PC의 장부 비밀번호 또는 승인 번호 필요</small>
+      </button>}
+      <button type="button" onClick={onClose}>고객 화면으로 돌아가기</button>
+    </div>
+  </ChartUtilityDialog>;
+}
+
 const amount=(value,unit='원')=>value===null||value===undefined?'확인 필요':`${value.toLocaleString('ko-KR')}${unit}`;
+// A registered tablet can reach the staff PIN screen before PC sign-in.
+// No customer API, staff ledger or device configuration is available here.
+export function WaitingTabletHome({busy, error, onRetry, onStaffField}) {
+  const [settingsOpen,setSettingsOpen]=useState(false);
+  const [pending,setPending]=useState('');
+  const [failed,setFailed]=useState('');
+  const running=useRef(false);
+  const blocked=busy || !!pending;
+  const canLogin=!blocked && typeof onStaffField==='function';
+  useEffect(()=>{if(!canLogin)setSettingsOpen(false);},[canLogin]);
+
+  async function enter(action) {
+    const login=action==='login';
+    const callback=login ? onStaffField : onRetry;
+    if(blocked || running.current || document.hidden || typeof callback!=='function'
+      || (login && !settingsOpen))return;
+    running.current=true;
+    setSettingsOpen(false);
+    setFailed('');
+    setPending(action);
+    try { await callback(); }
+    catch { setFailed(action); }
+    finally { running.current=false; setPending(''); }
+  }
+
+  const message=pending==='login' ? '직원 로그인 준비 중…'
+    : blocked ? '매장 PC 연결 중…'
+    : failed==='login' ? '직원 로그인을 다시 시도해 주세요'
+    : error || failed==='retry' ? '매장 PC에 연결할 수 없습니다'
+    : '매장 PC 연결 대기 중';
+  return <section className="customer-terminal-workspace terminal-local-home terminal-waiting" aria-label="고객 설문·장부·서명">
+    <header className="terminal-header">
+      <div className="terminal-brand">
+        <img src="/assets/brand/bodyconditioner-silver.jpg" alt="Body Conditioner"/>
+        <strong>바디컨디셔너</strong>
+      </div>
+      <div className="terminal-header-context">
+        {canLogin && <SettingsTrigger onClick={()=>setSettingsOpen(true)}/>}
+      </div>
+    </header>
+    <main className="terminal-home">
+      <h1 aria-live="polite">{message}</h1>
+      <p>매장 PC에서 원장으로 로그인하고 태블릿이 매장 Wi-Fi에 연결됐는지 확인해 주세요.</p>
+      {typeof onRetry==='function' && <button type="button" className="primary-button terminal-retry"
+        disabled={blocked} onClick={()=>void enter('retry')}>다시 연결</button>}
+      <CustomerChoices disabled/>
+    </main>
+    {canLogin && settingsOpen && <StaffSettings onClose={()=>setSettingsOpen(false)} onLogin={()=>void enter('login')}/>}
+  </section>;
+}
+
 // Customer-only ledger selection stays separate from employee charts/settings.
 export function CustomerTerminalWorkspace({api,storeName='바디컨디셔너',scopeKey,restoredHandoff=null,staffLedgerClient=null,tabletCaptionClient=null,deviceSettings=null,onStaffField}) {
   const resume=restoredHandoff?.state==='prepared'&&['self_intake','ledger_ack'].includes(restoredHandoff.document?.kind)?restoredHandoff:null;
@@ -17,6 +114,7 @@ export function CustomerTerminalWorkspace({api,storeName='바디컨디셔너',sc
   const [previous,setPrevious]=useState(null),[filter,setFilter]=useState('all');
   const [closing,setClosing]=useState(false),[submissionPending,setSubmissionPending]=useState(false);
   const [query,setQuery]=useState(''),[customers,setCustomers]=useState([]),[unsignedOnly,setUnsignedOnly]=useState(true),[searched,setSearched]=useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(false);
   const [staffLedgerOpen,setStaffLedgerOpen]=useState(false);
   const [captionReceipt,setCaptionReceipt]=useState(null);
   const caption=useCustomerTabletCaption(page==='home'&&!resume&&!staffLedgerOpen?captionReceipt:null,tabletCaptionClient);
@@ -29,7 +127,7 @@ export function CustomerTerminalWorkspace({api,storeName='바디컨디셔너',sc
   const version=useRef(0),flight=useRef(null),mounted=useRef(false),apiRef=useRef(api);apiRef.current=api;
   const pendingPrepare=useRef(null),pendingSurvey=useRef(null),resumeRef=useRef(resume);resumeRef.current=resume;
   useEffect(()=>{const restored=resumeRef.current;mounted.current=true;version.current++;flight.current=null;setPage(restored?(restored.document.kind==='self_intake'?'survey':'signature'):'home');setLedger(null);setHandoff(restored);setPrevious(null);setSaved(null);setBusy(false);setFilter('all');setError('');setNotice('');pendingPrepare.current=null;pendingSurvey.current=null;
-    setClosing(false);setSubmissionPending(false);setStaffLedgerOpen(false);setCaptionReceipt(null);
+    setClosing(false);setSubmissionPending(false);setSettingsOpen(false);setStaffLedgerOpen(false);setCaptionReceipt(null);
     setQuery('');setCustomers([]);setUnsignedOnly(true);setSearched(false);
     return()=>{mounted.current=false;version.current++;};},[api,scopeKey]);
   async function run(work,failureNotice){if(flight.current)return;const generation=version.current,owned=apiRef.current,request={};flight.current=request;setBusy(true);setError('');
@@ -87,14 +185,47 @@ export function CustomerTerminalWorkspace({api,storeName='바디컨디셔너',sc
     await leaveCaption();
     if (current() && !resumeRef.current) onStaffField();
   }) : null;
-  const settings=typeof deviceSettings==='function'?deviceSettings(enterStaff):deviceSettings;
+  // The local gear replaces the legacy settings dialog. The parent still owns
+  // staff entry availability and the PIN check, including when the PC is offline.
+  const settings=LOCAL_DISTRIBUTION ? null : typeof deviceSettings==='function'?deviceSettings(enterStaff):deviceSettings;
+  const localHome=LOCAL_DISTRIBUTION && page==='home' && !resume && !handoff && !staffLedgerOpen;
+  const canOpenSettings=localHome && !busy && !captionBusy && !closing && !submissionPending
+    && !!(onStaffField || (deviceSettings && staffLedgerAvailable));
+  useEffect(()=>{ if(!canOpenSettings)setSettingsOpen(false); },[canOpenSettings]);
+  const entries=useRef(null);
+  entries.current={onStaffField,staffLedgerClient,allowed:localHome&&!captionBusy&&!closing&&!submissionPending};
+  function openStaff(kind) {
+    if(!canOpenSettings || !settingsOpen || document.hidden)return;
+    setSettingsOpen(false);
+    if(pendingSurvey.current || pendingPrepare.current) {
+      setError('설문·서명 요청을 확인한 후 다시 열어 주세요.');
+      return;
+    }
+    void run(async(_,current)=>{
+      await leaveCaption();
+      if(!current() || document.hidden || resumeRef.current || !entries.current.allowed)return;
+      if(kind==='ledger') {
+        if(staffLedgerAvailable && entries.current.staffLedgerClient===staffLedgerClient) {
+          setSaved(null);setNotice('');setStaffLedgerOpen(true);
+        }
+        return;
+      }
+      await entries.current.onStaffField?.();
+    }, '직원 확인을 시작하지 못했습니다. 다시 시도해 주세요.');
+  }
   if(staffLedgerOpen&&staffLedgerAvailable)return <section className="customer-terminal-workspace" aria-label="직원 장부 작성">
     <CustomerTerminalStaffLedger client={staffLedgerClient} onClose={closeStaffLedger}/>
   </section>;
-  return <section className="customer-terminal-workspace" aria-label="고객 설문·장부·서명">
-    <header className="terminal-header"><div className="terminal-brand"><img src="/assets/brand/bodyconditioner-silver.jpg" alt="Body Conditioner"/><strong>{storeName}</strong></div><div className="terminal-header-context"><span>{page==='home'?'고객 확인 화면':page==='survey'?'상담 설문':'장부·서명'}</span>{['customers','ledger'].includes(page)&&<button type="button" disabled={busy} onClick={returnHome}>처음으로</button>}</div></header>
+  return <section className={localHome?'customer-terminal-workspace terminal-local-home':'customer-terminal-workspace'} aria-label="고객 설문·장부·서명">
+    <header className="terminal-header"><div className="terminal-brand"><img src="/assets/brand/bodyconditioner-silver.jpg" alt="Body Conditioner"/><strong>{storeName}</strong></div><div className="terminal-header-context">{localHome ? canOpenSettings && <SettingsTrigger onClick={()=>setSettingsOpen(true)}/>
+        : <span>{page==='home'?'고객 확인 화면':page==='survey'?'상담 설문':'장부·서명'}</span>}{['customers','ledger'].includes(page)&&<button type="button" disabled={busy} onClick={returnHome}>처음으로</button>}</div></header>
     {error&&<p className="terminal-error" role="alert">{error}</p>}{busy&&<p role="status">매장 PC에서 확인 중…</p>}{notice&&!captionBusy&&<p className="terminal-notice" role="status">{notice}</p>}
-    {page==='home'&&<main className="terminal-home">{!caption.status.capturing&&<p className="terminal-eyebrow">상담 설문·이용 확인</p>}
+    {localHome && <CustomerHome busy={busy} caption={caption.status} captionBusy={captionBusy}
+      waiting={tabletCaptionClient&&captionReceipt} saved={saved} startSurvey={startSurvey} openLedger={openLedger}/>}
+    {canOpenSettings && settingsOpen && <StaffSettings onClose={()=>setSettingsOpen(false)}
+      onLogin={onStaffField && (()=>openStaff('login'))}
+      onLedger={staffLedgerAvailable && (()=>openStaff('ledger'))}/>}
+    {!LOCAL_DISTRIBUTION&&page==='home'&&<main className="terminal-home">{!caption.status.capturing&&<p className="terminal-eyebrow">상담 설문·이용 확인</p>}
       <h1 aria-live="polite">{caption.status.capturing?'상담 진행 중':captionBusy?'잠시만 기다려 주세요.':
         tabletCaptionClient&&captionReceipt?'상담 대기':'무엇을 확인할까요?'}</h1>
       {!caption.status.capturing&&<>

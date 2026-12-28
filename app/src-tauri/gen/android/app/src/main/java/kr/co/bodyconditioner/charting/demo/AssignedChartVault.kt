@@ -16,10 +16,20 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** One encrypted file and one non-exportable key per approved PC, device, store and employee.
  * Neither a grant renewal nor a PIN re-entry changes the durable namespace. */
-internal class AssignedChartVault(
+internal class AssignedChartVault private constructor(
   private val storage: (String) -> Blob,
   private val key: (String, Boolean) -> SecretKey,
+  initialMemory: MutableMap<String, Pair<Long, String>>?,
 ) {
+  constructor(storage: (String) -> Blob, key: (String, Boolean) -> SecretKey) :
+    this(storage, key, null)
+
+  // Only a foreground session owns this instance. No disk or Android Keystore
+  // callback is installed, including for the selected-transfer journal.
+  private val memoryOnly = initialMemory != null
+  @Volatile private var activeMemory = initialMemory
+  fun closeMemory() { activeMemory = null }
+
   constructor(context: Context) : this(
     { tag -> AndroidBlob(File(context.noBackupFilesDir, "assigned-charts-v1/$tag.enc")) },
     ::androidKey,
@@ -62,13 +72,16 @@ internal class AssignedChartVault(
 
   // Called inside the native auth fence. This lock also serializes two plugin
   // instances if Android replaces an activity while a request is finishing.
-  fun exchange(input: JSONObject, session: Session, confirm: () -> Unit): JSONObject = synchronized(lock) {
+  fun exchange(input: JSONObject, session: Session, confirm: () -> Unit): JSONObject = synchronized(if (memoryOnly) this else lock) {
+    val memory = activeMemory
+    if (memoryOnly && memory == null) throw Failure(DENIED)
     val expected = input.optJSONObject("expected") ?: throw Failure(INVALID)
     val action = input.opt("action")
     val writing = action == "write"
     if ((!writing && action != "read") || input.length() != (if (writing) 4 else 2)) throw Failure(INVALID)
     fun verify() {
       confirm()
+      if (memoryOnly && activeMemory == null) throw Failure(DENIED)
       session.check(expected, System.currentTimeMillis())
     }
     verify()
@@ -79,9 +92,9 @@ internal class AssignedChartVault(
       value
     } else null
     val tag = session.tag()
-    val file = storage(tag)
-    val original = file.read()
-    val saved = original?.let { unseal(tag, it) }
+    val file = if (memory == null) storage(tag) else null
+    val original = file?.read()
+    val saved = memory?.get(tag) ?: original?.let { unseal(tag, it) }
     val version = saved?.first ?: 0L
     if (next != null) {
       val supplied = input.opt("version")
@@ -89,17 +102,22 @@ internal class AssignedChartVault(
       val requestedVersion = (supplied as Number).toLong()
       if (requestedVersion !in 0L until LIMIT) throw Failure(INVALID)
       if (requestedVersion != version) throw Failure(CONFLICT)
-      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-      cipher.init(Cipher.ENCRYPT_MODE, key(tag, original == null))
-      cipher.updateAAD(tag.toByteArray(Charsets.UTF_8))
-      val data = next.toByteArray(Charsets.UTF_8)
-      val raw = ByteBuffer.allocate(8 + data.size).putLong(version + 1).put(data).array()
-      val encrypted = cipher.doFinal(raw)
-      check(cipher.iv.size == 12)
-      val bytes = cipher.iv + encrypted
-      verify()
-      file.write(bytes)
-      check(bytes.contentEquals(file.read()))
+      if (memory != null) {
+        verify()
+        memory[tag] = (version + 1) to next
+      } else {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key(tag, original == null))
+        cipher.updateAAD(tag.toByteArray(Charsets.UTF_8))
+        val data = next.toByteArray(Charsets.UTF_8)
+        val raw = ByteBuffer.allocate(8 + data.size).putLong(version + 1).put(data).array()
+        val encrypted = cipher.doFinal(raw)
+        check(cipher.iv.size == 12)
+        val bytes = cipher.iv + encrypted
+        verify()
+        file!!.write(bytes)
+        check(bytes.contentEquals(file.read()))
+      }
     }
     verify()
     JSONObject().put("ok", true).put("version", if (writing) version + 1 else version)
@@ -150,6 +168,9 @@ internal class AssignedChartVault(
   }
 
   companion object {
+    fun sessionMemory() = AssignedChartVault(
+      { throw Failure(DENIED) }, { _, _ -> throw Failure(DENIED) }, mutableMapOf(),
+    )
     const val DENIED = "ASSIGNED_VAULT_DENIED"
     const val INVALID = "ASSIGNED_VAULT_INVALID"
     const val CONFLICT = "ASSIGNED_VAULT_CONFLICT"

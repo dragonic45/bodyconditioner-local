@@ -326,6 +326,15 @@ async function main() {
   let tlsServers = [];
   let staffPrivateServer;
   let staffRelayConnector;
+  let localFieldGroup;
+  async function closeFieldNetwork() {
+    const group = localFieldGroup;
+    localFieldGroup = null;
+    if (!group) return;
+    group.closed = true;
+    group.field?.close();
+    await group.connector?.close();
+  }
   let discoveryServer;
   let desktopBridge;
   let androidInstallPortal;
@@ -382,6 +391,7 @@ async function main() {
           closeError ??= error;
         }
       }
+      try { await closeFieldNetwork(); } catch (error) { closeError ??= error; }
       staffRelayConnector?.close();
       if (staffPrivateServer) {
         try { await staffPrivateServer.close({ force: true }); }
@@ -566,13 +576,20 @@ async function main() {
     const androidPackageService = createAndroidPackageService({ packageDir: options.androidPackageDir });
     const networkTargets = [];
     async function startNetwork(cert, port) {
+      const local = LOCAL_RUNTIME && !DESKTOP_CHANNEL.publicRelease && !DESKTOP_CHANNEL.validation
+        && options.realmId === DESKTOP_CHANNEL.storeRealm;
+      const fieldEligible = local && process.platform === 'win32' && !options.syntheticFixtureStaff
+        && options.parentPid && /^[a-f0-9]{64}$/i.test(process.env.BC_DESKTOP_BRIDGE_TOKEN ?? '');
+      localFieldGroup = local ? {
+        configPath: fieldEligible ? resolve(dirname(options.securityDatabasePath),'local-field-relay.json') : null,
+      } : null;
       const listenerKey = key ?? (networkBindings.length ? await readFile(options.keyPath, "utf8") : null);
       for (const binding of networkBindings) {
         const firstPort = tlsServers[0]?.port ?? port;
         tlsServers.push(await startPairedSyntheticTlsServer({
           hub,
-          localAssigned: LOCAL_RUNTIME && !DESKTOP_CHANNEL.publicRelease && !DESKTOP_CHANNEL.validation
-            && options.realmId === DESKTOP_CHANNEL.storeRealm,
+          localAssigned: local,
+          localFieldGroup,
           staffFieldEnabled: (LOCAL_RUNTIME || process.env.BC_STORE_DIRECT_OFFICE === "1") && !DESKTOP_CHANNEL.publicRelease
             && !DESKTOP_CHANNEL.validation && options.realmId === DESKTOP_CHANNEL.storeRealm,
           mobileWorkroomHub,
@@ -802,6 +819,7 @@ async function main() {
     }
     async function closeNetwork() {
       lanApprovalSession.invalidateForManagerChange();
+      await closeFieldNetwork();
       networkTargets.splice(0);
       // Cancel endpoint-bound offers without ending any employee session.
       for (const resource of [qrPage, discoveryServer, androidInstallPortal, ...tlsServers].filter(Boolean)) {

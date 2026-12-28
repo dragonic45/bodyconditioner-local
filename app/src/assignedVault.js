@@ -318,13 +318,16 @@ export function createAssignedVault({ actor, vault, exchange, assertCurrent, now
       opened.set(customerId, committed);
     });
   }
-  async function preview(customerId) {
+  async function preview(customerId, recordId) {
     const { request, version } = await exclusive(async () => {
       const { state, version } = await read();
       check(state, 'ASSIGNED_SCOPE'); live(state);
       const customer = findCustomer(state, customerId);
       check(!opened.has(customerId) || opened.get(customerId) === version, 'ASSIGNED_CONFLICT');
-      const records = chartLiveDrafts(entriesFor(state, customer).map(row => restore(row, customer, displayName)),
+      const entries = entriesFor(state, customer);
+      const selected = recordId === undefined ? entries : entries.filter(row => row.id === recordId);
+      if (recordId !== undefined) check(docId(recordId) && selected.length === 1, 'ASSIGNED_CHANGED');
+      const records = chartLiveDrafts(selected.map(row => restore(row, customer, displayName)),
         row => dirty(row) && (row.saved ? !same(row.draft.content.blocks, row.draft.baseline.blocks)
           : row.draft.content.blocks.some(block => block.text.trim())));
       const request = validateChartLiveRequest({ version:1, customerId, sessionId, sequence:++sequence, records });

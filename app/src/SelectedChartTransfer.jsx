@@ -6,7 +6,7 @@ import './mobileMember.css';
 
 // Review has no network effect. Only Commit can add one new record. An
 // interrupted Commit moves to a read-only status check, never an automatic retry.
-export default function SelectedChartTransfer({ transfers, api, rows, draft, onBack }) {
+export default function SelectedChartTransfer({ transfers, api, rows, draft, onBack, volatileOnly = false }) {
   const [source, select] = useState(draft);
   const [review, show] = useState(null);
   const [phase, change] = useState('choose');
@@ -86,8 +86,8 @@ export default function SelectedChartTransfer({ transfers, api, rows, draft, onB
           <div><dt>그림 표시</dt><dd>{review.marks}개</dd></div>
         </dl>
         {review.sample && <p className="mm-sample">{review.sample}</p>}
-        {review.unplaced && <p className="mm-caution">그림에 놓지 않은 메모는 기기에만 남습니다.</p>}
-        <p className="sf-help">{phase === 'done' ? '기존 PC 차트와 기기 원본은 그대로 보관됩니다.'
+        {review.unplaced && <p className="mm-caution">{volatileOnly ? '그림에 놓지 않은 메모는 저장되지 않습니다. 돌아가서 위치를 지정해 주세요.' : '그림에 놓지 않은 메모는 기기에만 남습니다.'}</p>}
+        <p className="sf-help">{phase === 'done' ? volatileOnly ? '매장 PC에 새 기록이 저장됐습니다. 기존 기록은 그대로 유지됩니다.' : '기존 PC 차트와 기기 원본은 그대로 보관됩니다.'
           : phase === 'check' ? '같은 요청으로 저장된 차트가 있는지 먼저 확인합니다. 이 단계에서는 저장하지 않습니다.'
           : '고객과 방문이 맞는지 확인하세요. 선택한 글과 그림만 추가하고 기존 기록은 유지합니다.'}</p>
       </> : <>

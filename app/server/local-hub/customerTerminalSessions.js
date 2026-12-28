@@ -53,7 +53,7 @@ export function createCustomerTerminalSessions({databasePath,realmId,storeId,por
   db.prepare(`INSERT INTO customer_terminal_ledger_sessions VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(realm_id,store_id,device_id) DO UPDATE SET
    assignment_id=excluded.assignment_id,customer_id=excluded.customer_id,actor_id=excluded.actor_id,pc_device_id=excluded.pc_device_id,document_id=excluded.document_id`)
    .run(realmId,storeId,context.deviceId,`terminal-select:${input.requestId}`,customer.id,currentOwner.actorId,currentOwner.pcDeviceId,'');
-  selectedSessions.set(context.deviceId,currentOwner);return assignment(context);
+  selectedSessions.set(context.deviceId,structuredClone(currentOwner));return assignment(context);
  }
  function projectSearch(result,context){
   terminal(context);if(!exact(result,['customers'])||!Array.isArray(result.customers)||result.customers.length>20)fail('RESPONSE','고객 검색 결과를 다시 확인해 주세요.');
@@ -99,8 +99,34 @@ export function createCustomerTerminalSessions({databasePath,realmId,storeId,por
   staffFieldIdle(deviceId) {
    if (closed) return false;
    requireIdleTerminal(deviceId);
-   return !db.prepare('SELECT 1 FROM customer_terminal_ledger_sessions WHERE realm_id=? AND store_id=? AND device_id=?')
+   const row=db.prepare('SELECT * FROM customer_terminal_ledger_sessions WHERE realm_id=? AND store_id=? AND device_id=?')
     .get(realmId,storeId,deviceId);
+   if (!row) return true;
+   // Only an unlinked search selection can outlive its in-memory PC login.
+   // An assignment or a document handoff must be ended through its own workflow.
+   const prefix='terminal-select:';
+   if (row.document_id!=='' || !row.assignment_id.startsWith(prefix) ||
+     !validId(row.assignment_id.slice(prefix.length))) return false;
+   const registered=db.prepare('SELECT pc_device_id FROM customer_terminal_devices WHERE realm_id=? AND store_id=? AND device_id=?')
+    .get(realmId,storeId,deviceId);
+   if (!registered || registered.pc_device_id!==row.pc_device_id) return false;
+   const expected=selectedSessions.get(deviceId);
+   if (expected) {
+    const current=readPcSession({sourceDeviceId:registered.pc_device_id,deviceId,localStoreId:storeId});
+    if (current && canonicalizeJson(current)===canonicalizeJson(expected)) return false;
+   }
+   // Compare the original row and check for a newly opened handoff in the
+   // same statement, even if another connection changed the device meanwhile.
+   const removed=db.prepare(`DELETE FROM customer_terminal_ledger_sessions
+    WHERE realm_id=? AND store_id=? AND device_id=? AND assignment_id=? AND customer_id=?
+     AND actor_id=? AND pc_device_id=? AND document_id=''
+     AND NOT EXISTS (SELECT 1 FROM customer_signature_handoffs
+       WHERE realm_id=? AND store_id=? AND target_device_id=? AND ended_at IS NULL)`)
+    .run(realmId,storeId,deviceId,row.assignment_id,row.customer_id,row.actor_id,row.pc_device_id,
+      realmId,storeId,deviceId);
+   if (removed.changes!==1) return false;
+   selectedSessions.delete(deviceId);
+   return true;
   },
   authorizeLedgerDevice,
   authorizeLedgerApproval(deviceId,context,{ idle = true }={}){

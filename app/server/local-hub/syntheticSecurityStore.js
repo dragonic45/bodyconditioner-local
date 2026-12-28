@@ -2041,6 +2041,13 @@ export function createSyntheticSecurityStore({
   }
 
   // A mobile caller cannot supply a PC identity, actor, or store label for a new terminal.
+  function customerLobbyPcContext({ deviceId, localStoreId }) {
+    const sourceDeviceId = pcCurrentSessionReader?.()?.sourceDeviceId;
+    if (!sourceDeviceId) return null;
+    const owner = customerTerminalPcContext({sourceDeviceId, deviceId, localStoreId});
+    return owner ? { ...owner, storeName: getFirstOwnerStatus().storeName ?? "" } : null;
+  }
+
   function customerStandbyPcContext({ deviceId, localStoreId, actorId }) {
     const sourceDeviceId = pcCurrentSessionReader?.()?.sourceDeviceId;
     if (!sourceDeviceId || !actorId) return null;
@@ -3244,6 +3251,26 @@ export function createSyntheticSecurityStore({
     return { deviceId: row.device_id, realmId, storeId: normalizeStoreId(row.store_id), platform: row.platform,
       status: row.status, grantEpoch: Number(row.grant_epoch), publicKeyFingerprint: row.fingerprint,
       authorityInstanceId: authorityInstanceId() };
+  }
+
+  // Only an authenticated field login on the shop LAN records an enrolment.
+  // A staff PIN reset, role change, device reset or replacement invalidates it.
+  // No ticket, PIN, chart or relay credential is part of this local record.
+  function localFieldEnrollment(device, member, { enroll = false } = {}) {
+    if (installationKind !== 'store' || !device?.deviceId || !member?.id) return false;
+    const live = getDeviceAuthorizationBinding(device.deviceId);
+    const staff = statements.getStaff.get(member.id);
+    if (!live || live.status !== 'active' || !['android','foldable'].includes(live.platform)
+        || !live.publicKeyFingerprint || live.grantEpoch !== device.grantEpoch
+        || live.authorityInstanceId !== device.authorityInstanceId || live.storeId !== device.storeId
+        || staff?.employment_state !== 'active' || normalizeStoreId(staff.store_id) !== live.storeId
+        || staff.role !== member.role || staff.staff_auth_version !== member.authVersion) return false;
+    const key = 'local-field-v1:' + JSON.stringify([live.realmId,live.storeId,live.deviceId,member.id]);
+    const value = JSON.stringify([live.authorityInstanceId,live.grantEpoch,live.publicKeyFingerprint,member.role,member.authVersion]);
+    if (statements.getSecurityMeta.get(key)?.value === value) return true;
+    if (!enroll) return false;
+    db.prepare('INSERT INTO security_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,value);
+    return statements.getSecurityMeta.get(key)?.value === value;
   }
 
   // Before accepting the first assigned-only LAN connection, remember which
@@ -5067,6 +5094,8 @@ export function createSyntheticSecurityStore({
     hasStaffPrivateAccess,
     customerTerminalPcContext,
     customerStandbyPcContext,
+    customerLobbyPcContext,
+    localFieldEnrollment,
     listCustomerRequestKnownDevices,
     legacyWorkspaceRecipients,
     acquireStoreDeviceLease,

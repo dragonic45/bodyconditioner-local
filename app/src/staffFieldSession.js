@@ -19,7 +19,7 @@ const TEXT = {
   FIELD_NOT_PREPARED: '이 직원의 차트가 준비되지 않았습니다. 매장 Wi-Fi에서 먼저 준비해 주세요.',
   FIELD_HUB_UPDATE_REQUIRED: '직원 차팅을 지원하는 매장 PC 버전으로 업데이트한 뒤 다시 준비해 주세요.',
   FIELD_LOCAL_EXPIRED: '이 기기의 이용 시간이 끝났습니다. 매장 Wi-Fi에서 다시 준비해 주세요.',
-  FIELD_STORE_UNAVAILABLE: '매장 PC에 연결되지 않습니다. 매장 Wi-Fi와 PC 앱을 확인해 주세요. 준비한 차트는 기기에서 열 수 있습니다.',
+  FIELD_STORE_UNAVAILABLE: '매장 PC에 연결되지 않습니다. 네트워크와 PC 앱을 확인해 주세요.',
   FIELD_BUSY: '진행 중인 업무가 있습니다. 마친 뒤 다시 시도해 주세요.',
   FIELD_ACCESS_DENIED: '기기 등록과 직원 권한을 확인한 뒤 매장에서 다시 준비해 주세요.',
   FIELD_TIMEOUT: '응답이 지연되어 잠갔습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
@@ -161,12 +161,13 @@ export function createStaffFieldSession({ invoke = nativeCall, onLock, now = Dat
       commit: reviewId => transfer({ action:'commit', reviewId, confirmed:true }),
     });
   }
-  async function enter({ staffId, pin, local, workspaceId }) {
-    requireLive(!started && !closed && typeof local === 'boolean');
+  async function enter({ staffId, pin, local, workspaceId, viaRelay = false }) {
+    requireLive(!started && !closed && typeof local === 'boolean' && typeof viaRelay === 'boolean'
+      && (!viaRelay || (!local && !workspaceId)));
     started = true;
     online = !local || !!workspaceId;
     try {
-      const reply = await call('open', { staffId, pin, local, ...(workspaceId ? {workspaceId} : {}) });
+      const reply = await call('open', { staffId, pin, local, ...(workspaceId ? {workspaceId} : {}), ...(viaRelay ? {viaRelay:true} : {}) });
       verify(reply);
       actor = Object.freeze({ ...reply.actor });
       api = createAssignedVault({ actor, assertCurrent: valid, now, localAssigned: fieldVersion === 2,
