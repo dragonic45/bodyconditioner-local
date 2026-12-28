@@ -1,0 +1,19 @@
+.terminal-settings-trigger, .terminal-login-options button, .sidebar-utilities > summary { position:relative; }
+.release-dot.release-dot { display:block; pointer-events:none; position:absolute; top:3px; right:3px; width:11px; height:11px; border:2px solid white; border-radius:50%; background:#075ede; box-shadow:0 0 0 1px #336ec8; }
+button.release-button.release-button {
+  min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-width:0; padding:8px 12px; border-radius:10px; background:transparent;
+  color:#345677; border:1px solid #c7d7e7; font-size:14px; font-weight:600; cursor:pointer;
+}
+button.release-button.has-release.has-release { color:#113f96; background:#eaf3ff; border-color:#89b6ee; }
+.sidebar-utilities button.release-button { width:100%; justify-content:flex-start; }
+.release-info { display:grid; gap:16px; color:#183954; font-size:16px; line-height:1.6; overflow-wrap:anywhere; }
+.release-info strong { font-size:18px; }
+.release-info p { margin:0; color:#455f77; }
+.release-info p[role="alert"] { color:#9a351d; }
+.release-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.release-actions button { flex:1 1 160px; min-height:46px; padding:10px; border:1px solid #a9bfd6; border-radius:10px; background:white; font:inherit; font-weight:600; color:#184674; cursor:pointer; }
+.release-actions button:first-child { background:#1559d6; border-color:transparent; color:white; }
+.release-actions button:disabled { color:#526981; background:#ecf2f8; cursor:default; }
+.release-actions button:focus-visible, button.release-button:focus-visible { outline:3px solid #1862cc; outline-offset:2px; }
+@media print { button.release-button, .release-dot { display:none; } }

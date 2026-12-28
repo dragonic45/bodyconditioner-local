@@ -1,3 +1,4 @@
+import { ReleaseButton } from './LocalRelease.jsx';
 import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
 import { useState } from "react";
 import { Camera, ShieldCheck, WarningCircle, UserCircle, CaretRight } from "@phosphor-icons/react";
@@ -51,6 +52,7 @@ export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false,
         <UserCircle weight="duotone" size={24} aria-hidden="true" />바디컨디셔너 계정으로 로그인<CaretRight weight="bold" size={17} aria-hidden="true" />
       </button>
     </section>}
+    <ReleaseButton blocked={blocked || lanBusy} />
     <div className="paired-setup-copy">
       <h1 id="paired-setup-title">매장 PC 연결</h1>
       <p>평소 사용하는 Wi-Fi를 그대로 두세요. 처음 한 번만 PC와 휴대폰에서 확인합니다.</p>

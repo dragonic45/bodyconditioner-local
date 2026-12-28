@@ -1,3 +1,4 @@
+import { ReleaseDot } from '../LocalRelease.jsx';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { CustomerSignatureCustomerScreen } from '../CustomerSignatureCustomerScreen.jsx';
 import { ChartUtilityDialog } from '../ChartUtilityDialog.jsx';
@@ -26,7 +27,7 @@ function CustomerChoices({disabled, startSurvey, openLedger}) {
 
 function SettingsTrigger({onClick}) {
   return <button type="button" className="terminal-settings-trigger" aria-label="설정" aria-haspopup="dialog"
-    onClick={onClick}><GearSix size={28} aria-hidden="true"/></button>;
+    onClick={onClick}><GearSix size={28} aria-hidden="true"/><ReleaseDot /></button>;
 }
 
 function CustomerHome({busy, caption, captionBusy, waiting, saved, startSurvey, openLedger}) {
@@ -44,7 +45,7 @@ function StaffSettings({onLogin, onLedger, onClose}) {
   return <ChartUtilityDialog title="설정" onClose={onClose}>
     <div className="terminal-login-options">
       {onLogin && <button type="button" className="primary-button" onClick={onLogin} aria-label="직원 로그인">
-        직원 로그인<small>직원 차팅 · 본인 PIN 확인</small>
+        직원 로그인<small>직원 차팅 · 본인 PIN 확인</small><ReleaseDot />
       </button>}
       {onLedger && <button type="button" onClick={onLedger} aria-label="직원 장부 작성">
         직원 장부 작성<small>매장 PC의 장부 비밀번호 또는 승인 번호 필요</small>

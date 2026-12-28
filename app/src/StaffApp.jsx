@@ -1,3 +1,4 @@
+import { ReleaseButton, ReleaseDot } from './LocalRelease.jsx';
 import { ServiceFeedbackWorkspace } from './feedback-survey/ServiceFeedbackWorkspace.jsx';
 import { WorkbookExportButton } from './WorkbookExportButton.jsx';
 import { basicStatisticsWorkbook, customerWorkbook, detailStatisticsWorkbook, programWorkbook } from './domain/businessWorkbookReports.js';
@@ -1177,7 +1178,8 @@ export function StaffApp({
         <div className="sidebar-bottom">
           <div className="sidebar-action-row">
           {pcNavigation && onOpenWorkWindow && WORK_WINDOW_PAGES.includes(activeNav) && <button type="button" onClick={openWorkWindow} disabled={openingWindow || !workspaceActive} title={`${activeWorkspaceLabel} 새 창`} aria-label={`${activeWorkspaceLabel} 새 창`}><ArrowSquareOut size={22} /><span>{openingWindow ? '여는 중' : '현재 업무 새 창'}</span></button>}
-          <details className="sidebar-utilities"><summary aria-label="업무 도구·도움말" title="업무 도구·도움말"><Question size={20} /><span>업무 도구·도움말</span></summary>
+          <details className="sidebar-utilities"><summary aria-label="업무 도구·도움말" title="업무 도구·도움말"><Question size={20} /><span>업무 도구·도움말</span><ReleaseDot /></summary>
+            <ReleaseButton menu blocked={!workspaceActive || !storageReady || workspaceDirty || !!voice?.recording} />
             {closeRequestApi && APP_EDITION !== "headquarters" && <button type="button" disabled={!workspaceActive || !storageReady} title="마감 확인 요청" aria-label="마감 확인 요청" onClick={() => { setMobileNavOpen(false); setCloseRequestOpen(true); }}><ListChecks size={20} /><span>마감 확인 요청</span></button>}
             {pcSurveyAvailable && typeof onOpenIntake === 'function' && <button type="button" onClick={openIntake} disabled={!!pcIntakeTarget} aria-label="관리사 상담·기존 문진" title="관리사가 사용하는 기존 상담과 재방문 문진"><NotePencil size={20} /><span>관리사 상담·기존 문진</span></button>}
             <AppVersionBadge /><UserManualButton /></details>

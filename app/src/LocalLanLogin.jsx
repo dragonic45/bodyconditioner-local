@@ -1,3 +1,4 @@
+import { ReleaseButton } from './LocalRelease.jsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CaretDown, Check, LockKey, WifiHigh } from '@phosphor-icons/react';
 import { StoreLoginFrame } from './StoreLoginFrame.jsx';
@@ -35,6 +36,7 @@ function NewStore({ create, busy }) {
     if (valid) create({ storeName: name.trim(), displayName: '원장', pin });
   }}>
     <header><h1>매장 처음 설정</h1><p>이 PC에서 사용할 매장 이름과 원장 PIN을 정하세요.</p></header>
+    <ReleaseButton blocked={!!(busy || name || pin || repeat)} />
     <label>매장 이름<input required maxLength={80} value={name} disabled={busy} autoComplete="off"
       onChange={event => setName(event.target.value)} /></label>
     {invalidName && <p role="alert">매장 이름에서 줄바꿈이나 탭을 지워 주세요.</p>}
@@ -174,7 +176,7 @@ export function mobileLoginRoster(staffMembers, storeId, currentDeviceId = '') {
 
 function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId, staffDirectoryError,
   refreshStaffDirectory, authenticateStaff, onAuthenticated, onLoginInteractionChange, previousStaffId,
-  storeLabel, onBack, onRequestHostExit }) {
+  storeLabel, onBack, onRequestHostExit, updateBlocked }) {
   const mobile = device.platform === 'android';
   const [id, select] = useState('');
   const [pin, setPin] = useState('');
@@ -253,6 +255,7 @@ function StaffPin({ pairedHubStatus: device, staffMembers = [], currentDeviceId,
   }
   return <>
     <header><h1>직원 로그인</h1><p>{storeLabel ? storeLabel + ' · ' : ''}본인 이름과 역할을 확인하세요.</p></header>
+    <ReleaseButton blocked={updateBlocked || interacting} />
     <form onSubmit={submit}>
       {mobile ? <MobileStaffPicker roster={roster} selected={selected} busy={busy} choose={choose} />
         : <label>직원 선택<select value={available ? id : ''} disabled={busy || !roster.length || !!staffDirectoryError}
@@ -368,6 +371,7 @@ function MobileEntry(props) {
     <PhoneDiscoveryCheck discover={props.lanPairedHubAction} onChecking={setChecking}/>;
   if (props.onStaffField && props.pairedHubStatus?.staffDeviceSecure === false) return <>
     <header><h1>오늘의 업무 시작</h1><p>매장 PC에 연결해 담당 차트를 엽니다.</p></header>
+    <ReleaseButton blocked={checking || props.updateBlocked} />
     <button type="button" className="lan-primary" disabled={checking} onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>직원 차팅</button>
     <p>{remote ? '외부에서도 직원 PIN으로 시작할 수 있습니다.' : '먼저 매장 Wi-Fi에서 연결하세요.'} 이 기기에는 차트가 남지 않습니다.</p>
     {diagnostic}
@@ -375,6 +379,7 @@ function MobileEntry(props) {
   if (!props.onStaffField || pc) return <StaffPin {...props} onBack={props.onStaffField && (() => open(false))} />;
   return <>
     <header><h1>오늘의 업무 시작</h1><p>본인 PIN으로 시작하세요. 기기 화면 잠금을 설정해 주세요.</p></header>
+    <ReleaseButton blocked={checking || props.updateBlocked} />
     <button className="lan-primary" type="button" disabled={checking} onClick={() => props.onStaffField('local')}><LockKey aria-hidden="true"/>직원 차팅</button>
     <p>기기 보관함에서 내 담당 차트와 초안을 엽니다. PC 없이도 사용할 수 있습니다.</p>
     <button type="button" disabled={checking} onClick={() => props.onStaffField('prepare')}><WifiHigh aria-hidden="true"/>{remote ? 'PC에 연결해 차팅' : '매장에서 준비'}</button>

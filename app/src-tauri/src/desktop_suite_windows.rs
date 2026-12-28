@@ -28,7 +28,11 @@ const HOST_EXIT_REQUEST_TTL: Duration = Duration::from_secs(60);
 struct PendingHostExit {
     request_id: String,
     issued_at: Instant,
+    local_install: Option<LocalInstall>,
 }
+
+#[cfg(windows)]
+type LocalInstall = Box<dyn FnOnce() -> Result<(), Value> + Send>;
 
 pub struct DesktopHostExitRuntime {
     #[cfg(windows)]
@@ -64,7 +68,7 @@ pub(crate) struct UpdateExitPreparation {
 impl UpdateExitPreparation {
     pub(crate) fn cancel(mut self) -> Result<(), Value> { self.restore().map(|_| ()) }
 
-    // Only the verified helper coordinator calls this after its COMMIT ack.
+    // Only after verified installer handoff (helper COMMIT or local wizard).
     // app.exit is the ordinary Tauri exit, never a process-kill fallback.
     pub(crate) fn commit_exit(mut self) {
         self.active = false;
@@ -246,7 +250,7 @@ pub async fn desktop_host_exit_respond(
         if window.label() != CHARTING_WINDOW_LABEL || !valid_exit_request_id(&request_id) {
             return Err(exit_error("DESKTOP_HOST_EXIT_REQUEST_INVALID"));
         }
-        {
+        let local_install = {
         let mut pending = state
             .pending_request
             .lock()
@@ -277,8 +281,8 @@ pub async fn desktop_host_exit_respond(
             crate::desktop_store_workspaces::cancel_pending(&app);
             return Err(exit_error("DESKTOP_HOST_EXIT_IN_PROGRESS"));
         }
-        *pending = None;
-        }
+        pending.take().and_then(|p| p.local_install)
+        };
 
         let workspace_exit_request = request_id.clone();
         if let Err(error) = crate::desktop_work_windows::prepare_exit(app.clone(), request_id).await {
@@ -297,6 +301,27 @@ pub async fn desktop_host_exit_respond(
             crate::desktop_work_windows::release_exit(&app);
             crate::desktop_store_workspaces::cancel_pending(&app);
             return Err(error);
+        }
+        if let Some(install) = local_install {
+            let mut preparation = UpdateExitPreparation { app: app.clone(), request_id: workspace_exit_request.clone(),
+                hub_attempted: true, active: true, cancelled: Arc::new(AtomicBool::new(false)) };
+            let drain_app = app.clone();
+            let cancelled = preparation.cancelled.clone();
+            let result = tauri::async_runtime::spawn_blocking(move || {
+                if drain_app.try_state::<crate::desktop_store_workspaces::StoreWorkspaces>().is_some_and(|w| w.has_pending()) {
+                    return Err(exit_error("UPDATE_BUSY"));
+                }
+                drain_app.state::<crate::paired_fold_hub_runtime::PairedFoldHubRuntime>()
+                    .prepare_update_exit(&workspace_exit_request, &cancelled)?;
+                install()
+            }).await.map_err(|_| exit_error("UPDATE_INSTALL_FAILED")).and_then(|result| result);
+            if let Err(error) = result {
+                let restored = preparation.restore();
+                services.resume_after_cancelled_exit();
+                return Err(update_exit_failure(error, restored));
+            }
+            preparation.commit_exit();
+            return Ok(json!({"state":"exiting","nativeAvailable":true}));
         }
         if app.try_state::<crate::desktop_store_workspaces::StoreWorkspaces>().is_some_and(|workspaces| workspaces.has_pending()) {
             // Reuse the installer drain guard after the ordinary all-window
@@ -374,20 +399,55 @@ fn show_and_focus_charting_window(app: &AppHandle) -> Result<(), ()> {
 
 #[cfg(windows)]
 fn begin_host_exit_request(app: &AppHandle) -> Result<(), Value> {
-    let result = begin_host_exit_request_inner(app);
+    let result = begin_host_exit_request_inner(app, None);
     if result.is_err() { crate::desktop_store_workspaces::cancel_pending(app); }
     result
 }
 
 #[cfg(windows)]
-fn begin_host_exit_request_inner(app: &AppHandle) -> Result<(), Value> {
+pub(crate) fn request_local_update_exit(app: &AppHandle, install: LocalInstall) -> Result<(), Value> {
+    if !crate::desktop_channel::LOCAL_ONLY || !crate::desktop_channel::is_store(&app.config().identifier)
+        || app.try_state::<crate::desktop_store_workspaces::StoreWorkspaces>().is_some_and(|w| w.has_pending()) {
+        return Err(exit_error("UPDATE_BUSY"));
+    }
+    // Called on the updater's blocking worker. The sender is consumed with
+    // this exact pending exit, even when consent is denied or work is blocked.
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let callback = Box::new(move || {
+        let result = install();
+        let _ = sender.send(result.clone());
+        result
+    });
+    begin_host_exit_request_inner(app, Some(callback))?;
+    match receiver.recv_timeout(HOST_EXIT_REQUEST_TTL) {
+        Ok(result) => result,
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(exit_error("UPDATE_BUSY")),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            // If already confirmed, the exit probe owns the callback and must
+            // finish. Otherwise expire only the unconfirmed update request.
+            let state = app.state::<DesktopHostExitRuntime>();
+            let mut pending = state.pending_request.lock().map_err(|_| exit_error("UPDATE_BUSY"))?;
+            if pending.as_ref().is_some_and(|p| p.local_install.is_some() && p.issued_at.elapsed() >= HOST_EXIT_REQUEST_TTL) {
+                *pending = None;
+            }
+            drop(pending);
+            receiver.recv().unwrap_or_else(|_| Err(exit_error("UPDATE_BUSY")))
+        }
+    }
+}
+
+#[cfg(windows)]
+fn begin_host_exit_request_inner(app: &AppHandle, install: Option<LocalInstall>) -> Result<(), Value> {
+    let updating = install.is_some();
     let exit = app.state::<DesktopHostExitRuntime>();
     if exit.exiting.load(Ordering::Acquire) {
+        if updating { return Err(exit_error("UPDATE_BUSY")); }
         crate::desktop_store_workspaces::cancel_pending(app);
         return Ok(());
     }
     let addons = app.state::<crate::desktop_addons::DesktopAddonsRuntime>();
     if addons.has_running_processes() {
+        if updating { return Err(exit_error("UPDATE_BUSY")); }
         crate::desktop_store_workspaces::cancel_pending(app);
         addons.request_close_all()?;
         let _ = show_and_focus_charting_window(app);
@@ -398,29 +458,38 @@ fn begin_host_exit_request_inner(app: &AppHandle) -> Result<(), Value> {
             .pending_request
             .lock()
             .map_err(|_| exit_error("DESKTOP_HOST_EXIT_STATE_UNAVAILABLE"))?;
+        if exit.exiting.load(Ordering::Acquire) { return Err(exit_error("DESKTOP_HOST_EXIT_IN_PROGRESS")); }
         if let Some(existing) = pending
             .as_ref()
             .filter(|value| pending_request_is_current(value, &value.request_id))
         {
+            if updating || existing.local_install.is_some() { return Err(exit_error("DESKTOP_HOST_EXIT_IN_PROGRESS")); }
             existing.request_id.clone()
         } else {
             let next = exit_request_id()?;
             *pending = Some(PendingHostExit {
                 request_id: next.clone(),
                 issued_at: Instant::now(),
+                local_install: install,
             });
             next
         }
     };
-    if let Some(workspaces) = app.try_state::<crate::desktop_store_workspaces::StoreWorkspaces>() {
-        workspaces.bind_exit(&request_id).map_err(|code| json!({"code":code,"originalsPreserved":true}))?;
+    if !updating {
+        if let Some(workspaces) = app.try_state::<crate::desktop_store_workspaces::StoreWorkspaces>() {
+            workspaces.bind_exit(&request_id).map_err(|code| json!({"code":code,"originalsPreserved":true}))?;
+        }
     }
-    show_and_focus_charting_window(app).map_err(|_| window_error())?;
-    app.emit(
+    let result = show_and_focus_charting_window(app).map_err(|_| window_error()).and_then(|_| app.emit(
         HOST_EXIT_EVENT,
         json!({ "contractVersion": 1, "requestId": request_id }),
-    )
-    .map_err(|_| exit_error("DESKTOP_HOST_EXIT_EVENT_FAILED"))
+    ).map_err(|_| exit_error("DESKTOP_HOST_EXIT_EVENT_FAILED")));
+    if updating && result.is_err() {
+        if let Ok(mut pending) = exit.pending_request.lock() {
+            if pending.as_ref().is_some_and(|p| p.request_id == request_id) { *pending = None; }
+        }
+    }
+    result
 }
 
 #[cfg(any(windows, test))]
@@ -565,11 +634,13 @@ mod tests {
         let current = PendingHostExit {
             request_id: request_id.to_string(),
             issued_at: Instant::now(),
+            local_install: None,
         };
         assert!(pending_request_is_current(&current, request_id));
         let stale = PendingHostExit {
             request_id: request_id.to_string(),
             issued_at: Instant::now() - HOST_EXIT_REQUEST_TTL - Duration::from_secs(1),
+            local_install: None,
         };
         assert!(!pending_request_is_current(&stale, request_id));
     }

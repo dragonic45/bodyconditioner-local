@@ -326,6 +326,7 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   override fun onDestroy() {
+    localRelease.close()
     stopApprovalDiscovery()
     customerStandbyAttempt.getAndSet(null)?.let { customerHandoff.policy.cancelStandby(it) }
     stopLiveCaption()
@@ -3314,6 +3315,13 @@ class PairedHubPlugin(private val activity: Activity) : Plugin(activity) {
     } catch (error: Exception) {
       reject(invoke, "VOICE_SYNC_FAILED", error)
     }
+  }
+
+  private val localRelease = LocalReleaseUpdate(activity)
+
+  @Command
+  fun localReleaseUpdate(invoke: Invoke) {
+    localRelease.execute(invoke)
   }
 
   @Command

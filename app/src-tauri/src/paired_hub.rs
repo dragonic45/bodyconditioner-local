@@ -37,6 +37,30 @@ impl PairedHubMobile {
         self.invoke("openFieldVisitMap", json!({"url":url})).await
     }
 
+    // No hub, clinic, identity or credentials are used for public release checks.
+    // The native plugin pins the application id, feed, signing key and destination.
+    #[cfg(not(windows))]
+    pub(crate) async fn local_update(&self, action: String, version: String) -> Result<Value, Value> {
+        #[cfg(target_os = "android")]
+        {
+            let request = json!({"action":action,"version":version});
+            self.handle.run_mobile_plugin_async("localReleaseUpdate", request).await
+                .map_err(|error| {
+                    let message = error.to_string();
+                    let code = ["UPDATE_OFFLINE", "UPDATE_INVALID", "UPDATE_BUSY", "UPDATE_INSTALL_FAILED",
+                                "UPDATE_DOWNLOAD_FAILED", "UPDATE_SPACE", "UPDATE_CHANGED"]
+                        .into_iter().find(|c| message == *c || message == format!("[{c}] - {c}"))
+                        .unwrap_or("UPDATE_INVALID");
+                    json!({"code":code})
+                })
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = (action, version);
+            Err(json!({"code":"UPDATE_INVALID"}))
+        }
+    }
+
     // A synchronous SDK call blocks the WebView IPC thread for the entire
     // native/network wait, even when Kotlin uses a background executor.
     // Yield end-to-end so local UI/auth/storage remain usable while the PC is off.

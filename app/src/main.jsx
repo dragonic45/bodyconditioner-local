@@ -1,3 +1,4 @@
+import { LocalReleaseProvider } from './LocalRelease.jsx';
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.jsx";
@@ -8,14 +9,19 @@ import "@fontsource/noto-sans-kr/700.css";
 import "./styles.css";
 import "./foldable.css";
 import { registerServiceWorker } from "./registerServiceWorker.js";
-import { initializeWorkWindowContext } from "./desktopWorkWindow.js";
+import { LOCAL_DISTRIBUTION } from './domain/appEdition.js';
+import { getWorkWindowContext, initializeWorkWindowContext } from "./desktopWorkWindow.js";
 import { ActiveStorageBootGate } from './ActiveStoragePanel.jsx';
 import { initializeShopPrivacy } from './shopPrivacy.js';
 
 const root = createRoot(document.getElementById("root"));
-Promise.all([initializeWorkWindowContext(), initializeShopPrivacy()]).then(() => { root.render(
+Promise.all([initializeWorkWindowContext(), initializeShopPrivacy()]).then(() => {
+  const checkUpdates = LOCAL_DISTRIBUTION && !getWorkWindowContext().secondary &&
+    !!globalThis.__TAURI_INTERNALS__?.invoke;
+  const content = <ActiveStorageBootGate><App /></ActiveStorageBootGate>;
+  root.render(
   <React.StrictMode>
-    <ActiveStorageBootGate><App /></ActiveStorageBootGate>
+    {checkUpdates ? <LocalReleaseProvider>{content}</LocalReleaseProvider> : content}
   </React.StrictMode>,
 );
 

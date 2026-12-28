@@ -1,3 +1,4 @@
+import { ReleaseButton } from './LocalRelease.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ClipboardText, LockKey, WifiHigh } from '@phosphor-icons/react';
 import { createStaffFieldSession, fieldNotice, requestTabletRoster } from './staffFieldSession.js';
@@ -161,6 +162,7 @@ export default function StaffFieldWorkspace({ terminal = false, prepare = false,
         <span><ClipboardText size={30} weight="duotone" aria-hidden="true"/></span>
         <div><p>BODY CONDITIONER</p><h1 id="sf-title">직원 차팅</h1></div>
       </div>
+      <ReleaseButton blocked={busy || !!pin} />
       {member && <p className="mm-hint">매장 소속을 확인했습니다. 같은 직원의 ID와 PIN으로 연결하면 이 기기의 개인 차트를 선택해 가져올 수 있습니다.</p>}
       {!volatileOnly && (!member || member.remote) && <div role="group" className="sf-options" aria-label="차트 열기 방식">
         <button type="button" aria-pressed={local} disabled={busy}

@@ -1,6 +1,23 @@
 use tauri::Manager;
 mod desktop_channel;
 #[cfg(windows)]
+mod local_release_update;
+#[cfg(not(windows))]
+mod local_release_update {
+    #[tauri::command]
+    pub async fn local_release_update(
+        window: tauri::WebviewWindow,
+        state: tauri::State<'_, crate::paired_hub::PairedHubMobile>,
+        action: String,
+        version: String,
+    ) -> Result<serde_json::Value, serde_json::Value> {
+        if window.label() != "main" {
+            return Err(serde_json::json!({"code":"UPDATE_INVALID"}));
+        }
+        state.local_update(action, version).await
+    }
+}
+#[cfg(windows)]
 mod desktop_headquarters_profile;
 #[cfg(windows)]
 mod local_recovery_helper;
@@ -203,6 +220,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             workbook_export::save_workbook_file,
             paired_hub::app_build_info,
+            local_release_update::local_release_update,
             paired_hub::android_update_runtime_info,
             desktop_first_run::desktop_first_run,
             desktop_store_workspaces::desktop_store_workspace,

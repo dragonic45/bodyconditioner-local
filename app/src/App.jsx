@@ -1102,6 +1102,7 @@ export function App() {
       {!staffSession.locked && loginNotice && <div className="staff-login-preference-notice" role="status"><span>{loginNotice}</span><button type="button" onClick={() => setLoginNotice("")}>닫기</button></div>}
       {staffSession.locked && !clinic.desktopRecovery?.restartRequired && !connectionRequired && !unpairConfirmationPending && (
         <StaffLoginScreen
+          updateBlocked={workspaceDirty || voice.recording || exitFrozen || androidInstallPending || customerHandoff.busy}
           onMember={memberDoor === 'phone' ? enterMember : undefined}
           onStaffField={staffDoor === 'phone' ? mode => setActiveField({ key: currentField, prepare: mode === 'prepare' }) : undefined}
           onLoginInteractionChange={setMobileLoginInteraction}
