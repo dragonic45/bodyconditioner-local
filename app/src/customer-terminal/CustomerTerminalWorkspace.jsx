@@ -1,3 +1,4 @@
+import { DeviceAccountEntry } from '../DeviceAccountEntry.jsx';
 import { ReleaseDot } from '../LocalRelease.jsx';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { CustomerSignatureCustomerScreen } from '../CustomerSignatureCustomerScreen.jsx';
@@ -41,12 +42,13 @@ function CustomerHome({busy, caption, captionBusy, waiting, saved, startSurvey, 
   </main>;
 }
 
-function StaffSettings({onLogin, onLedger, onClose}) {
+function StaffSettings({onLogin, onLedger, onClose, prepareDevice}) {
   return <ChartUtilityDialog title="설정" onClose={onClose}>
     <div className="terminal-login-options">
       {onLogin && <button type="button" className="primary-button" onClick={onLogin} aria-label="직원 로그인">
         직원 로그인<small>직원 차팅 · 본인 PIN 확인</small><ReleaseDot />
       </button>}
+      {LOCAL_DISTRIBUTION && onLogin && <DeviceAccountEntry prepare={prepareDevice} label="기기 전용 로그인 · 회원가입"/>}
       {onLedger && <button type="button" onClick={onLedger} aria-label="직원 장부 작성">
         직원 장부 작성<small>매장 PC의 장부 비밀번호 또는 승인 번호 필요</small>
       </button>}
@@ -195,6 +197,20 @@ export function CustomerTerminalWorkspace({api,storeName='바디컨디셔너',sc
   useEffect(()=>{ if(!canOpenSettings)setSettingsOpen(false); },[canOpenSettings]);
   const entries=useRef(null);
   entries.current={onStaffField,staffLedgerClient,allowed:localHome&&!captionBusy&&!closing&&!submissionPending};
+  async function prepareDevice() {
+    if(!canOpenSettings || !settingsOpen || flight.current || document.hidden)return false;
+    if(pendingSurvey.current || pendingPrepare.current){
+      setSettingsOpen(false);setError('설문·서명 요청을 확인한 후 다시 열어 주세요.');return false;
+    }
+    const generation=version.current;
+    try {
+      if(captionReceipt)await leaveCaption();
+      return mounted.current && generation===version.current && !flight.current &&
+        !resumeRef.current && entries.current.allowed && !document.hidden;
+    } catch {
+      setSettingsOpen(false);setError('상담 대기 상태를 확인하고 다시 시도해 주세요.');return false;
+    }
+  }
   function openStaff(kind) {
     if(!canOpenSettings || !settingsOpen || document.hidden)return;
     setSettingsOpen(false);
@@ -223,7 +239,7 @@ export function CustomerTerminalWorkspace({api,storeName='바디컨디셔너',sc
     {error&&<p className="terminal-error" role="alert">{error}</p>}{busy&&<p role="status">매장 PC에서 확인 중…</p>}{notice&&!captionBusy&&<p className="terminal-notice" role="status">{notice}</p>}
     {localHome && <CustomerHome busy={busy} caption={caption.status} captionBusy={captionBusy}
       waiting={tabletCaptionClient&&captionReceipt} saved={saved} startSurvey={startSurvey} openLedger={openLedger}/>}
-    {canOpenSettings && settingsOpen && <StaffSettings onClose={()=>setSettingsOpen(false)}
+    {canOpenSettings && settingsOpen && <StaffSettings prepareDevice={prepareDevice} onClose={()=>setSettingsOpen(false)}
       onLogin={onStaffField && (()=>openStaff('login'))}
       onLedger={staffLedgerAvailable && (()=>openStaff('ledger'))}/>}
     {!LOCAL_DISTRIBUTION&&page==='home'&&<main className="terminal-home">{!caption.status.capturing&&<p className="terminal-eyebrow">상담 설문·이용 확인</p>}

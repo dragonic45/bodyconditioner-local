@@ -1949,7 +1949,7 @@ async function retryDeviceSyncCycle(db, input = {}, {
     const shouldPull = !blockingErrorCode && (
       input.pairedNetworkConnected === true
       || allowStoreNetworkSwitch
-      || input.reason === "manual_refresh"
+      || input.reason === "manual_refresh" || input.reason === "store_login"
     );
     if (shouldPull) {
       hubReachabilityVerified = true;
@@ -2268,7 +2268,7 @@ export async function retryDeviceSync(db, input = {}, options = {}) {
     // A save may have committed after the in-flight cycle captured its snapshot.
     // Neither a customer save nor a full refresh behind a scoped cycle can reuse
     // that old promise as evidence that its own requested records were sent.
-    if (input.scope === "customer" || current.customerScoped) {
+    if (input.reason === "store_login" || input.scope === "customer" || current.customerScoped) {
       return current.promise.catch(() => null).then(() => retryDeviceSync(db, input, options));
     }
     if (input.allowStoreNetworkSwitch === true) {

@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 
 const fixture = `
 import {createRoot} from 'react-dom/client';
+import {DeviceAccountHost} from './src/DeviceAccountEntry.jsx';
 import {CustomerTerminalWorkspace} from './src/customer-terminal/CustomerTerminalWorkspace.jsx';
 import {MobileDeviceSettings} from './src/MobileChartDemo.jsx';
 import '@fontsource/noto-sans-kr/400.css';
@@ -37,7 +38,7 @@ const props={api,storeName:'가상 매장',scopeKey:'sample-home',
   staffLedgerClient:{terminalLedgerWork:async()=>{lab.calls.push('staff-ledger');throw Error('unapproved')}},
   deviceSettings:enter=><MobileDeviceSettings onStaffField={enter}/>,
   onStaffField:()=>{lab.calls.push('login')}};
-lab.render=delta=>{Object.assign(props,delta);root.render(<CustomerTerminalWorkspace {...props}/>)};
+lab.render=delta=>{Object.assign(props,delta);root.render(<DeviceAccountHost><CustomerTerminalWorkspace {...props}/></DeviceAccountHost>)};
 lab.restore=kind=>lab.render({restoredHandoff:documentFor(kind)});
 lab.render();
 `;
@@ -106,12 +107,27 @@ test('고객 첫 화면은 설문과 장부 두 가지, 설정 한 곳에서만 
   await gear(p).focus();await p.keyboard.press('Enter');
   await button(p,'직원 로그인').waitFor();
   await capture(p,'settings-360');
+  await button(p,'기기 전용 로그인 · 회원가입').tap();
+  await p.getByLabel('새 ID').fill('로컬테스트');
+  await button(p,'돌아가기').click();
+  await button(p,'직원 로그인').waitFor();
   assert.deepEqual(await calls(p),[]);
   await p.keyboard.press('Escape');
   await p.waitForFunction(()=>document.activeElement?.classList.contains('terminal-settings-trigger'));
   await gear(p).tap();await button(p,'직원 로그인').tap();
   await p.waitForFunction(()=>lab.calls.length);
   assert.deepEqual(await calls(p),['login']);
+});
+test('PC의 새 서명 요청이 기기 전용 입력을 덮지 않고 돌아간 뒤 표시된다',async t=>{
+  const p=await mount(t);
+  await gear(p).tap();await button(p,'기기 전용 로그인 · 회원가입').tap();
+  await p.getByLabel('새 ID').fill('기기전용');
+  await p.evaluate(()=>lab.restore('ledger_ack'));
+  await p.locator('.terminal-settings-trigger').waitFor({state:'detached'});
+  assert.equal(await p.getByLabel('새 ID').inputValue(),'기기전용');
+  await button(p,'돌아가기').tap();
+  await button(p,'장부 목록으로').waitFor();
+  assert.deepEqual(await calls(p),[]);
 });
 test('직원 장부는 PC 승인 전 열리지 않으며 직원 차팅 진입과 분리',async t=>{
   const p=await mount(t);

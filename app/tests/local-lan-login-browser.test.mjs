@@ -35,7 +35,8 @@ window.__TAURI_INTERNALS__={invoke:async(command,{action,input})=>{
    if (f.statusError) throw Error('private');
    return f.state||{ok:true,requiredRole:'director',installationKind:'store',configured:!f.first,available:!!f.first,storeName:f.storeName};
  }
- f.correct=input.storeName==='테스트 매장' && input.displayName==='원장' && input.pin==='628391';
+ f.correct=input.storeName==='테스트 매장' && input.displayName===(input.ownerId||'원장') && input.pin==='628391';
+ f.ownerId=input.ownerId;
  f.storeName=input.storeName;
  if (f.hold) await new Promise(r=>f.release=r);
  f.first=false;
@@ -61,6 +62,13 @@ const props={storageReady:true,previousStaffId:'director-1',staffDirectoryStatus
   authenticateStaff:async({staffId,pin,mode})=>{
     f.trace.push([staffId,pin==='628391',mode]);
     if(f.hold)await new Promise(r=>f.release=r);
+    if(f.pullFailure) {
+      const prior=props.pairedHubStatus;
+      f.render({pairedHubStatus:{...prior,logoutPending:true}});
+      await new Promise(done=>f.completeLogout=done);
+      f.render({pairedHubStatus:prior});
+      throw {code:'STORE_PULL_REQUIRED'};
+    }
     if(f.fail)throw {code:'PIN_INVALID',message:'private',lockedUntil:new Date(Date.now()+5000).toISOString()};
     const actor=roster.find(row=>row.id===staffId);
     return {...actor,id:f.wrong?'unexpected':staffId,authenticated:true,authGrantId:'synthetic'};
@@ -114,7 +122,7 @@ async function start(t,opts={},width=1024,assets=local){
 async function screen(p,label){
   await p.evaluate(()=>document.fonts.ready);
   const body=await p.locator('body').innerText();
-  assert.doesNotMatch(body,/이메일|사이트|본사|가입|AI|구독|요금제|간편로그인|개인 차트|개발판|private/);
+  assert.doesNotMatch(body.replaceAll("기기 전용 로그인 · 회원가입",""),/이메일|사이트|본사|가입|AI|구독|요금제|간편로그인|개인 차트|개발판|private/);
   assert.equal(await p.evaluate(()=>Math.max(document.documentElement.scrollWidth-innerWidth,...Array.from(document.querySelectorAll('.lan-signin, .store-access'),e=>e.scrollWidth-e.clientWidth))),0);
   if(out)await p.screenshot({path:join(out,label+'.png'),animations:'disabled'});
 }
@@ -131,14 +139,18 @@ test('빈 PC 원장 등록과 중복 방지, 직접 선택 전 잠금',async t=>
   await p.getByLabel('매장 이름').fill('테스트\u2028매장');
   assert.ok(await btn(p,'매장 설정 완료').isDisabled());
   await p.getByLabel('매장 이름').fill('  테스트 매장  ');
+  await p.getByLabel('원장 ID (선택)').fill('!');
+  assert.ok(await btn(p,'매장 설정 완료').isDisabled());
+  await p.getByLabel('원장 ID (선택)').fill('first_owner');
   await screen(p,'pc-new');
   await p.evaluate(()=>{f.hold=true});
   await btn(p,'매장 설정 완료').evaluate(b=>{b.click();b.click()});
   await p.waitForFunction(()=>!!f.release);
+  assert.equal(await p.evaluate(()=>f.ownerId),'first_owner');
   assert.ok(await btn(p,'프로그램 종료').isDisabled());
   await p.evaluate(()=>{f.hold=false;f.release()});
   await p.getByRole('combobox').waitFor();
-  await p.getByText(/테스트 매장 · 본인 이름/).waitFor();
+  await p.getByText(/테스트 매장 · 직원을 선택/).waitFor();
   assert.deepEqual(await p.evaluate(()=>[f.correct,f.trace,f.entered]),[true,['status','create','status'],[]]);
   assert.equal(await p.getByRole('combobox').inputValue(),'');
   assert.ok(await p.getByLabel('내 PIN 6자리').isDisabled());
@@ -149,7 +161,7 @@ test('등록 결과 유실 후 상태 확인만, 자동 재발급 없음',async 
   await btn(p,'매장 설정 완료').click();
   await btn(p,'등록 상태 확인').click();
   await p.getByRole('combobox').waitFor();
-  await p.getByText(/테스트 매장 · 본인 이름/).waitFor();
+  await p.getByText(/테스트 매장 · 직원을 선택/).waitFor();
   assert.deepEqual(await p.evaluate(()=>f.trace),['status','create','status']);
   await screen(p,'pc-rechecked');
 });
@@ -189,30 +201,39 @@ async function tapStaff(p,name) {
   assert.match(await toggleStaff(p).innerText(),name);
 }
 
-test('등록된 휴대폰, PC 미연결 시 기존 담당 차트와 명시 PIN만 사용',async t=>{
+test('등록된 휴대폰은 명단을 바로 열고 저장된 PIN이 있어도 PC에서 확인한다',async t=>{
   const p=await start(t,{platform:'android',device:{networkConnected:false,actorId:'director-1'}},360);
   await screen(p,'android-360');
-  await btn(p,'직원 차팅').click();await btn(p,'매장에서 준비').click();
-  await btn(p,'PC 연동 로그인').click();
+  assert.ok(await btn(p,'기기 전용 로그인 · 회원가입').isVisible());
   assert.match(await toggleStaff(p).innerText(),/본인을 선택하세요/);
+  await p.locator('summary').filter({hasText:'외부·오프라인 담당 차트'}).click();
+  await btn(p,'보관한 담당 차트 열기').click();await btn(p,'PC에서 담당 차트 받기').click();
   await tapStaff(p,/가상 직원/);await p.getByLabel('내 PIN 6자리').fill('628391');
   await screen(p,'android-360-pin');
-  await btn(p,'업무 시작으로').click();
-  await btn(p,'PC 연동 로그인').click();
-  assert.match(await toggleStaff(p).innerText(),/본인을 선택하세요/);
-  assert.equal(await p.getByLabel('내 PIN 6자리').inputValue(),'');
-  await tapStaff(p,/가상 직원/);await p.getByLabel('내 PIN 6자리').fill('628391');
+  assert.ok(await btn(p,'기기 전용 로그인 · 회원가입').isDisabled());
+  assert.ok(await btn(p,'보관한 담당 차트 열기').isDisabled());
   await btn(p,'업무 시작').click();
   await p.waitForFunction(()=>f.entered.length===1);
-  assert.deepEqual(await p.evaluate(()=>[f.trace,f.selected,f.refresh,f.entered]),[[['sim-b',true,'local']],['local','prepare'],['local','local'],['sim-b']]);
+  assert.deepEqual(await p.evaluate(()=>[f.trace,f.selected,f.refresh,f.entered]),[[['sim-b',true,'online']],['local','prepare'],['local'],['sim-b']]);
 });
 
+test('첫 동기화 실패로 중간 로그아웃 화면이 열려도 다시 로그인할 이유가 남는다',async t=>{
+  const p=await start(t,{platform:'android'},360);
+  await p.evaluate(()=>{f.pullFailure=true;});
+  await tapStaff(p,/가상 직원/);
+  await p.getByLabel('내 PIN 6자리').fill('628391');
+  await btn(p,'업무 시작').click();
+  await p.getByText(/이전 직원의 로그아웃/).waitFor();
+  await p.evaluate(()=>f.completeLogout());
+  await p.getByText(/PC 자료 수신을 확인하지 못했습니다/).waitFor();
+  assert.equal(await p.getByLabel('내 PIN 6자리').inputValue(),'');
+  assert.deepEqual(await p.evaluate(()=>f.entered),[]);
+});
 test('등록 태블릿, PIN 재확인은 PC로만 요청하고 다른 직원 결과는 거절',async t=>{
   const p=await start(t,{platform:'android'},1280);
   await screen(p,'android-1280');
-  await btn(p,'PC 연동 로그인').click();
   await tapStaff(p,/가상 직원/);
-  await btn(p,'PC에서 바꾼 PIN 확인').click();
+  assert.deepEqual(await p.evaluate(()=>f.refresh),['local','hub']);
   await p.evaluate(()=>{f.wrong=true});
   await p.getByLabel('내 PIN 6자리').fill('628391');
   await btn(p,'업무 시작').click();await p.getByRole('alert').waitFor();
@@ -296,7 +317,7 @@ test('Android 작은 폭에서 반복 터치·명단 교체 후 PIN과 늦은 �
   await p.getByText('본인을 선택하세요').waitFor();
   await p.evaluate(()=>f.release());
   await btn(p,'업무 시작').waitFor();
-  assert.deepEqual(await p.evaluate(()=>[f.trace,f.entered]),[[['director-1',true,'local']],[]]);
+  assert.deepEqual(await p.evaluate(()=>[f.trace,f.entered]),[[['director-1',true,'online']],[]]);
 });
 
 test('미등록·권한 확인·고객 모드·등록 해제·로그아웃 중 모두 차단',async t=>{
@@ -366,13 +387,17 @@ test('기존 Android 개발판은 개인 회원 및 기존 PIN 경로 유지',as
   assert.deepEqual(await p.evaluate(()=>f.entered),[]);
 });
 
+async function fieldTools(p){
+  await p.getByText('외부·오프라인 담당 차트',{exact:true}).click();
+}
 const fieldDevice={platform:'android',field:true,device:{storeId:'store',realmId:'qa-field',deviceId:'lab'}};
 const fieldPin=p=>p.getByLabel('직원 PIN',{exact:true});
 async function mockDirectory(p){
   await p.evaluate(()=>{
     const a={id:'qa-s1',displayName:'가상 직원',role:'therapist',storeId:'store',employmentState:'active'};
     f.directory=async opts=>{
-      if(opts.source!=='hub'||!opts.throwOnError) throw Error('wrong directory');
+      if(!opts?.throwOnError)return f.roster;
+      if(opts.source!=='hub')throw Error('wrong directory');
       return [a,{...a,id:'other',displayName:'다른 직원'},...f.roster,
         {...a,id:'left',employmentState:'departed'},{...a,id:'del',deletedAt:'2026-01-01'},
         {...a,id:'hq',role:'hq'}];
@@ -389,8 +414,8 @@ async function mockDirectory(p){
 test('매장에서 준비 · 직원 ID 선택 후 PIN 1회로 담당 차트, 같은 보관함 이름으로 오프라인 열기',async t=>{
   const p=await start(t,fieldDevice,360);
   await mockDirectory(p);
-  assert.match(await p.locator('body').innerText(),/장부·설문/);
-  await btn(p,'매장에서 준비').tap();
+  assert.match(await p.locator('body').innerText(),/고객·설문·장부/);
+  await fieldTools(p);await btn(p,'PC에서 담당 차트 받기').tap();
   await toggleStaff(p).tap();
   assert.equal(await staffList(p).getByRole('button').count(),2);
   assert.equal(await p.locator('select,dialog,[role=dialog]').count(),0);
@@ -408,13 +433,13 @@ test('매장에서 준비 · 직원 ID 선택 후 PIN 1회로 담당 차트, 같
   await p.getByText('가상 담당 고객',{exact:true}).waitFor();
   assert.deepEqual(await p.evaluate(()=>[f.opens,f.lab.written,f.entered,f.trace]),[[['qa-s1',false]],1,[],[]]);
   await btn(p,'로그인 화면으로').click();
-  await btn(p,'직원 차팅').tap();
+  await fieldTools(p);await btn(p,'보관한 담당 차트 열기').tap();
   assert.equal(await toggleStaff(p).count(),0);
   await p.getByLabel('직원 ID 또는 이름').fill('가상 직원');
   await fieldPin(p).fill('203040');
   await fieldPin(p).press('Enter');
   await p.getByText('가상 담당 고객',{exact:true}).waitFor();
-  assert.deepEqual(await p.evaluate(()=>[f.opens,f.refresh,f.lab.online]),[[['qa-s1',false],['가상 직원',true]],['hub'],false]);
+  assert.deepEqual(await p.evaluate(()=>[f.opens,f.refresh,f.lab.online]),[[['qa-s1',false],['가상 직원',true]],['local','hub','hub','local','hub'],false]);
 });
 
 test('매장에서 준비 · 수동 전환과 늦은 명단, 다시 선택과 복귀, 키보드 입력',async t=>{
@@ -424,7 +449,7 @@ test('매장에서 준비 · 수동 전환과 늦은 명단, 다시 선택과 �
     const original=f.directory;
     f.directory=opts=>new Promise(resolve=>{f.release=()=>{f.directory=original;resolve(original(opts))}});
   });
-  await btn(p,'매장에서 준비').click();
+  await fieldTools(p);await btn(p,'PC에서 담당 차트 받기').click();
   await btn(p,'직원 ID 또는 이름 직접 입력').click();
   await p.getByLabel('직원 ID 또는 이름').fill('qa-s1');
   await fieldPin(p).fill('203040');
@@ -441,7 +466,7 @@ test('매장에서 준비 · 수동 전환과 늦은 명단, 다시 선택과 �
   assert.equal(await fieldPin(p).inputValue(),'');
   assert.equal(await p.getByLabel('직원 ID 또는 이름').inputValue(),'');
   await btn(p,'로그인 화면으로').click();
-  await btn(p,'PC 연동 로그인').click();
+  assert.ok(await btn(p,'업무 시작').isVisible());
   assert.match(await toggleStaff(p).innerText(),/본인을 선택하세요/);
   assert.deepEqual(await p.evaluate(()=>[f.opens,f.trace]),[[],[]]);
 });
@@ -454,7 +479,7 @@ test('매장에서 준비 · 조회 오류 시 직접 입력 유지, 다른 직�
     const original=f.lab.invoke;
     f.lab.invoke=(cmd,args)=>original(cmd,args.input.action==='open'?{input:{...args.input,staffId:'qa-s1'}}:args);
   });
-  await btn(p,'매장에서 준비').click();
+  await fieldTools(p);await btn(p,'PC에서 담당 차트 받기').click();
   await p.getByText(/명단을 불러오지 못했습니다/).waitFor();
   await p.getByLabel('직원 ID 또는 이름').fill('qa-s1');
   await fieldPin(p).fill('203040');
@@ -475,12 +500,12 @@ test('등록 기기에서 기존 직원 ID·PIN으로 준비한 뒤 오프라인
     await p.locator('.sf-submit').click();
     await p.getByText('가상 담당 고객',{exact:true}).waitFor();
   }
-  await btn(p,'매장에서 준비').click();await signIn();
+  await fieldTools(p);await btn(p,'PC에서 담당 차트 받기').click();await signIn();
   const before=await p.evaluate(()=>f.lab.calls);
   assert.ok(before>0);
   await btn(p,'로그인 화면으로').click();
   await p.evaluate(()=>f.render({pairedHubStatus:{platform:'android',paired:true,nativeAvailable:true,storeId:'store',realmId:'qa-field',deviceId:'lab',networkConnected:false}}));
-  await btn(p,'직원 차팅').click();await signIn();
+  await fieldTools(p);await btn(p,'보관한 담당 차트 열기').click();await signIn();
   assert.deepEqual(await p.evaluate(()=>[f.lab.calls,f.lab.online,f.trace]),[before,false,[]]);
   await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
   await p.getByLabel('직원 ID 또는 이름').waitFor();

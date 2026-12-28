@@ -1396,7 +1396,7 @@ export function createSyntheticSecurityStore({
     };
   }
 
-  async function createFirstOwner({ displayName, pin, localStoreName } = {}) {
+  async function createFirstOwner({ displayName, pin, localStoreName, localOwnerId } = {}) {
     // A label for this PC, never the store ID or a source of authorization.
     if (localStoreName !== undefined && (installationKind !== "store" || typeof localStoreName !== "string"
       || !localStoreName.trim() || localStoreName.length > 80 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(localStoreName))) {
@@ -1418,7 +1418,11 @@ export function createSyntheticSecurityStore({
     }
 
     const firstRole = installationKind === "headquarters" ? "hq" : "director";
-    const staffId = `STAFF-${firstRole.toUpperCase()}-${randomUUID()}`;
+    if (localOwnerId !== undefined && (installationKind !== "store" || !localStoreName ||
+        typeof localOwnerId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,31}$/.test(localOwnerId))) {
+      throw new SyntheticSecurityError(SYNTHETIC_SECURITY_ERROR_CODES.INVALID_REQUEST, "원장 ID를 확인하세요.");
+    }
+    const staffId = localOwnerId ?? `STAFF-${firstRole.toUpperCase()}-${randomUUID()}`;
     const salt = randomBytes(effectivePinPolicy.saltLength);
     const hash = await derivePinHash(
       pepperedPinInput({

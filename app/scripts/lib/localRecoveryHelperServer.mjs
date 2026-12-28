@@ -8,7 +8,7 @@ import { describeLocalRecoveryConfiguration, inspectLocalRecoveryConfiguration }
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), "../recovery-helper-ui");
 const STATIC = Object.freeze({ "/": ["index.html", "text/html; charset=utf-8"], "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"] });
-const APP_NAME = "bodyconditioner-charting-demo.exe";
+const APP_NAME = "bodyconditioner-charting-local.exe";
 const MAX_REQUEST = 128;
 const samePath = (a, b) => process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
 

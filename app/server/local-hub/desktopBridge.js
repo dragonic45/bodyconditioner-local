@@ -1709,7 +1709,7 @@ export async function startDesktopBridgeServer({
       return firstRunRecovery.createOwner(() => securityStore.createFirstOwner({
         displayName: input.displayName,
         pin: input.pin,
-        ...(LOCAL_RUNTIME ? { localStoreName: input.storeName ?? null } : {}),
+        ...(LOCAL_RUNTIME ? { localStoreName: input.storeName ?? null, localOwnerId: input.ownerId } : {}),
       }));
     }
     if (action === "first-run-recovery") {

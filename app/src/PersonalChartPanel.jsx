@@ -99,7 +99,7 @@ function ChartReview({ doc, draft, onPick, busy }) {
   </article>;
 }
 
-export default function PersonalChartPanel({ api, readOnly = false, onExit, onPick, onDirtyChange, exitLabel = '닫기' }) {
+export default function PersonalChartPanel({ api, readOnly = false, onExit, onPick, onDirtyChange, deviceOnly = false, exitLabel = '닫기' }) {
   const noticeId = useId();
   const [rows, setRows] = useState([]), [doc, setDoc] = useState(null);
   const [busy, setBusy] = useState('list'), [error, warn] = useState('');
@@ -259,7 +259,7 @@ export default function PersonalChartPanel({ api, readOnly = false, onExit, onPi
       </div>
       {!doc ? <>
         <p className="personal-guide">{readOnly ? 'PC에 추가할 차트 한 건을 열어 내용을 확인하세요. 자동으로 전송되지 않습니다.'
-          : '매장 합류 후 직접 고른 차트만 PC에 새 기록으로 추가할 수 있습니다.'}</p>
+          : deviceOnly ? '이 기기의 선택한 고객에게만 보관합니다.' : '매장 합류 후 직접 고른 차트만 PC에 새 기록으로 추가할 수 있습니다.'}</p>
         {error && <button type="button" disabled={!!busy} onClick={list}>목록 다시 확인</button>}
         {!busy && !error && !rows.length && <p className="personal-empty">아직 이 기기에 보관한 차트가 없습니다.</p>}
         <ul className="personal-list">{rows.map(row => <li key={row.id}>

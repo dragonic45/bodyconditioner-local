@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "windows": {
-    "version": "0.3.172"
+    "version": "0.3.173"
   },
   "android": {
-    "versionName": "0.3.109",
-    "versionCode": 1164,
+    "versionName": "0.3.110",
+    "versionCode": 1165,
     "packageId": "kr.co.bodyconditioner.charting.demo.local",
     "abi": [
       "arm64-v8a"
     ],
     "signerSha256": "AD024F14A1F91F55227F0F38DCFB89CED6F92AA6F7F2A42C6DD634B766043686",
-    "bytes": 49563100,
-    "sha256": "16175A8C599B5069B7B4C98959F9A40A5D842806B6F0981D101A30DCB229DD4E"
+    "bytes": 49559004,
+    "sha256": "476FB3D00932597B0B3776DFF26E8C697C57EA74636C4944914C37FF15D6CFC3"
   }
 }

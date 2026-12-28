@@ -13,6 +13,7 @@ import { DesktopRecoveryGate } from "./DesktopRecoveryGate.jsx";
 import { customers as fallbackCustomers, initialPrograms } from "./data.js";
 import { detectDeviceKind } from "./deviceKind.js";
 import { canRestoreNativeStaffSession, isPairedSessionAuthorized, isPairedWorkspaceAuthorized } from "./pairedSessionLifecycle.js";
+import { initialWorkspaceMode, openCustomerListOnLogin } from './localStoreEntry.js';
 import { readStaffRoute, writeAppRoute } from "./staffRoute.js";
 import { useClinicStore } from "./useClinicStore.js";
 import { STAFF_SESSION_LOCK_REASONS, useStaffSession } from "./useStaffSession.js";
@@ -57,12 +58,9 @@ const StaffFieldWorkspace = APP_EDITION === 'store' && !PUBLIC_DISTRIBUTION
 const MobileMemberWorkspace = APP_EDITION === 'store' && !PUBLIC_DISTRIBUTION && !LOCAL_DISTRIBUTION
   ? lazy(() => import('./MobileMemberWorkspace.jsx')) : null;
 const OfflineStaffCharts = lazy(() => import('./OfflineStaffCharts.jsx'));
-const getInitialMode = () => {
-  if (APP_EDITION === "headquarters") return "staff";
-  const requested = new URLSearchParams(window.location.search).get("mode");
-  if (requested === "intake" || requested === "staff") return requested;
-  return window.innerWidth < 900 ? "intake" : "staff";
-};
+const getInitialMode = () => initialWorkspaceMode({
+  edition: APP_EDITION, local: LOCAL_DISTRIBUTION, search: window.location.search, width: window.innerWidth,
+});
 
 function buildAppDeviceOperationsCenter({
   summary = {},
@@ -608,7 +606,11 @@ export function App() {
       if (!confirmed) return false;
     }
     if (pairedNativeMode && !clinic.resumeStaffSession(nextActor)) return false;
-    if (switchingStaff) {
+    if (switchingStaff || openCustomerListOnLogin({
+      local: LOCAL_DISTRIBUTION, device: pairedHub, dirty: workspaceDirty, recording: voice.recording,
+    })) {
+      setIntakeCustomerId(null);
+      setIntakeAppointmentId(null);
       setWorkspaceDirty(false);
       setWorkspaceKey((current) => current + 1);
       setSelectedCustomerId(null);

@@ -21,6 +21,7 @@ import { createCustomerSaveSyncQueue } from "./customerSaveSync.js";
 import { detectDeviceKind } from "./deviceKind.js";
 import { loadChartNotebook, saveChartNotebook } from "./storage/chartNotebook.js";
 import { assertOfflineRecord, checkpointOfflineChart, mayReadOfflineCharts, offlineDenied, readOfflineCharts } from "./offlineStaffCharts.js";
+import { syncBeforeEntry } from './localStoreEntry.js';
 import { needsOfflineStaffCharts } from "./localOperationUi.js";
 import { getWorkWindowContext, withDesktopWorkspaceLock } from './desktopWorkWindow.js';
 import { observeOpenedClinicDatabaseVersion } from './useDesktopWorkWindow.js';
@@ -854,7 +855,11 @@ export function useClinicStore() {
         if (syncActivityIdRef.current === activityId) setState((current) => ({ ...current, syncActivity: { running: false, customerId: input.customerId ?? null, reason: input.reason, result, pcRequestScope, stage: result?.errorStage ?? "result",
           errorCode: result?.errorCode ?? null, checkedAt: new Date().toISOString() } }));
       }
-      await refresh();
+      const snapshot = await refresh();
+      // A newer refresh can supersede this read. Never enter using an older list.
+      if (input.reason === "store_login" && !snapshot && !await refresh()) {
+        throw Object.assign(new Error("STORE_PULL_REQUIRED"), { code: "STORE_PULL_REQUIRED" });
+      }
       return result;
     } catch (error) {
       const errorCode = String(error?.code ?? "").toUpperCase();
@@ -2770,6 +2775,23 @@ export function useClinicStore() {
         // Publish that state now and let roster refresh follow the first screen.
         setState(current => ({ ...current, pairedHub: pairedHubRef.current }));
         void refreshStaffDirectory({ source: "hub" }).catch(() => {});
+      } else if (LOCAL_DISTRIBUTION && !localMode && pairedHubRef.current.platform === 'android') {
+        const currentLogin = () => coordinator.isCurrent(generation) && dbRef.current === db
+          && pairedActorMatchesStatus(actor, pairedHubRef.current)
+          && isPairedSyncRequestAuthorized(pairedHubRef.current);
+        try {
+          // Only unlock after the current grant has pulled and published the
+          // customer snapshot. A cached roster is not a successful sync.
+          await syncBeforeEntry(() => performDeviceSync({
+            scope: 'current_device', reason: 'store_login',
+          }, actor), currentLogin);
+        } catch (error) {
+          if (coordinator.isCurrent(generation) && dbRef.current === db) {
+            await logoutStaff().catch(() => {}); // preserve the pending logout marker
+          }
+          throw error;
+        }
+        void refreshStaffDirectory({ source: 'hub' }).catch(() => {});
       } else {
         await refreshAfterPairedAuthentication({
           localMode,
@@ -2789,7 +2811,7 @@ export function useClinicStore() {
     });
     await refresh();
     return actor;
-  }, [refresh, refreshStaffDirectory, scheduleProgramSync, state.staffMembers, state.settings?.security?.centralSessionHours]);
+  }, [refresh, refreshStaffDirectory, scheduleProgramSync, performDeviceSync, logoutStaff, state.staffMembers, state.settings?.security?.centralSessionHours]);
 
   const authenticateStaff = useCallback(input => authenticateClinicStaff(input), [authenticateClinicStaff]);
 
@@ -2832,6 +2854,9 @@ export function useClinicStore() {
   }), [withBusinessForeground]);
 
   const createStaffMember = useCallback(async (input, actor) => {
+    if (LOCAL_DISTRIBUTION && (pairedHubRef.current?.platform !== 'windows' || actor?.role !== 'director')) {
+      throw Object.assign(new Error('매장 PC에서 원장이 직원 ID를 만들 수 있습니다.'), {code:'ONLINE_AUTH_REQUIRED'});
+    }
     if (pairedHubRef.current.nativeAvailable) {
       assertPairedCentralManagement(pairedHubRef.current, actor);
       const member = await pairedHubClient.manageStaff({ action: "create", input });

@@ -101,7 +101,8 @@ test("local PC setup, lost creation reply, staff PIN, restart and LAN-only permi
   const initial = await call("first-owner-status");
   assert.equal(initial.available, true);
   for (const entry of ["socialEntry","emailEntry","selfRegistration"]) assert.equal(initial[entry].enabled,false);
-  const owner = {displayName:"원장", pin:ownerPin, storeName};
+  const owner = {displayName:"first_owner", pin:ownerPin, storeName, ownerId:"first_owner"};
+  await call("create-first-owner",{...owner,ownerId:"bad id"},false);
   await call("create-first-owner",{...owner, storeName:"  "},false);
   assert.equal((await call("first-owner-status")).available,true);
   await call("create-first-owner",owner);
@@ -111,6 +112,7 @@ test("local PC setup, lost creation reply, staff PIN, restart and LAN-only permi
   assert.equal(list.length,1);
   const director = list[0];
   assert.equal(director.role,"director");
+  assert.equal(director.id,"first_owner");
   await call("authenticate",{staffId:director.id,pin:ownerPin});
   await checkRemovedRoutes();
   const offer = bridge.issuePairingCodeForCurrentManager();

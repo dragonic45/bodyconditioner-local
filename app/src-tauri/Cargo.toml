@@ -1,6 +1,6 @@
 [package]
 name = "bodyconditioner-charting-demo"
-version = "0.3.172"
+version = "0.3.173"
 description = "Body Conditioner charting demo client"
 authors = ["Body Conditioner"]
 license-file = "../../LICENSE"

@@ -11,6 +11,7 @@ import "./foldable.css";
 import { registerServiceWorker } from "./registerServiceWorker.js";
 import { LOCAL_DISTRIBUTION } from './domain/appEdition.js';
 import { getWorkWindowContext, initializeWorkWindowContext } from "./desktopWorkWindow.js";
+import { DeviceAccountHost } from './DeviceAccountEntry.jsx';
 import { ActiveStorageBootGate } from './ActiveStoragePanel.jsx';
 import { initializeShopPrivacy } from './shopPrivacy.js';
 
@@ -18,7 +19,7 @@ const root = createRoot(document.getElementById("root"));
 Promise.all([initializeWorkWindowContext(), initializeShopPrivacy()]).then(() => {
   const checkUpdates = LOCAL_DISTRIBUTION && !getWorkWindowContext().secondary &&
     !!globalThis.__TAURI_INTERNALS__?.invoke;
-  const content = <ActiveStorageBootGate><App /></ActiveStorageBootGate>;
+  const content = <ActiveStorageBootGate>{LOCAL_DISTRIBUTION ? <DeviceAccountHost><App /></DeviceAccountHost> : <App />}</ActiveStorageBootGate>;
   root.render(
   <React.StrictMode>
     {checkUpdates ? <LocalReleaseProvider>{content}</LocalReleaseProvider> : content}

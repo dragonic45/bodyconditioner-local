@@ -1,3 +1,4 @@
+import { DeviceAccountEntry } from './DeviceAccountEntry.jsx';
 import { ReleaseButton } from './LocalRelease.jsx';
 import { LOCAL_DISTRIBUTION } from "./domain/appEdition.js";
 import { useState } from "react";
@@ -52,6 +53,9 @@ export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false,
         <UserCircle weight="duotone" size={24} aria-hidden="true" />바디컨디셔너 계정으로 로그인<CaretRight weight="bold" size={17} aria-hidden="true" />
       </button>
     </section>}
+    {LOCAL_DISTRIBUTION && pairedHub.platform==='android' && pairedHub.paired===false && !pairedHub.customerHandoffActive &&
+      !pairedHub.identityRecoveryInProgress && !pairedHub.unpairConfirmationPending &&
+      <DeviceAccountEntry disabled={busy||lanBusy} label="PC 없이 이 기기에서 시작 · 회원가입"/>}
     <ReleaseButton blocked={blocked || lanBusy} />
     <div className="paired-setup-copy">
       <h1 id="paired-setup-title">매장 PC 연결</h1>
@@ -74,7 +78,7 @@ export function PairedHubSetup({ onMember, pairedHub = {}, storageReady = false,
         : qrErrorMessage && <p role="alert">{qrErrorMessage}</p>}
     </details>
     {LOCAL_DISTRIBUTION && demo}
-    <div className="paired-setup-boundary"><ShieldCheck size={18} /><span>{LOCAL_DISTRIBUTION ? "매장 Wi-Fi에서 PC에 등록한 뒤 직원 차팅에서 본인 PIN으로 담당 차트를 준비하세요." : "시험용 설치본 · 실제 고객정보 입력 금지"}</span></div>
+    <div className="paired-setup-boundary"><ShieldCheck size={18} /><span>{LOCAL_DISTRIBUTION ? "매장 자료를 보려면 Wi-Fi에서 PC에 등록하고 직원 PIN을 입력하세요. 기기 전용 계정은 매장 자료와 분리됩니다." : "시험용 설치본 · 실제 고객정보 입력 금지"}</span></div>
   </section></main>;
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "prototype",
-  "version": "0.3.172",
+  "version": "0.3.173",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,9 +11,9 @@
     "notices:desktop": "node scripts/build-desktop-notices.mjs",
     "tauri:build:local": "tauri build --config src-tauri/tauri.local.windows.conf.json --bundles nsis",
     "check:hub": "node scripts/stage-paired-hub-runtime.mjs --local-only --check",
-    "test": "node --test tests/local-lan-hub.test.mjs tests/local-lan-hub-v2.test.mjs tests/local-lan-speech.test.mjs tests/local-lan-android.test.mjs tests/connected-business-props.test.mjs",
+    "test": "node --test tests/local-lan-hub.test.mjs tests/local-lan-hub-v2.test.mjs tests/local-lan-speech.test.mjs tests/local-lan-android.test.mjs tests/connected-business-props.test.mjs tests/local-recovery-helper.test.mjs",
     "build:android:web": "vite build --mode store-local --outDir dist/client",
-    "test:ui": "node --test tests/local-lan-login-browser.test.mjs tests/local-lan-recording-browser.test.mjs"
+    "test:ui": "node --test --test-concurrency=2 tests/local-lan-login-browser.test.mjs tests/local-lan-recording-browser.test.mjs tests/local-signin-sync.test.mjs tests/local-login-pull-browser.test.mjs tests/local-device-account-browser.test.mjs tests/local-customer-terminal-home-ui.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-kr": "^5.3.0",

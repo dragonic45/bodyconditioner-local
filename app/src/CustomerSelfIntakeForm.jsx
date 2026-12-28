@@ -9,13 +9,15 @@ import './customerPortal.css';
 
 // Answers and validation are shared; PC/native transport belongs to the caller.
 export function CustomerSelfIntakeForm({ storeName, notice, onSubmit, language='ko', onLanguageChange, purpose='store', locked=false, initialEntryMode='customer',
-  onDirtyChange, initialProfile, consentOverride, presentationFactory=createSelfIntakePresentation, availableCategories, onChooseDestination, bodyImages={front:'/assets/chart-front.png',back:'/assets/chart-back.png'} }) {
+  onDirtyChange, initialProfile, deviceOnly=false, consentOverride, presentationFactory=createSelfIntakePresentation, availableCategories, onChooseDestination, bodyImages={front:'/assets/chart-front.png',back:'/assets/chart-back.png'} }) {
   const [form,setForm]=useState(()=>({...blankCustomerSelfIntake(),profile:{...blankCustomerSelfIntake().profile,...Object.fromEntries(['name','birth','phone','job'].map(key=>[key,typeof initialProfile?.[key]==='string'?initialProfile[key]:'']))}})),[pageId,setPageId]=useState('identity'),[showProfile,setShowProfile]=useState(false);
   const [ratings,setRatings]=useState({});
   const [busy,setBusy]=useState(false),[error,setError]=useState(null),[view,setView]=useState('front'),[dirty,setDirty]=useState(false);
   const [authorship,setAuthorship]=useState({mode:initialEntryMode});
   const branches=useRef({skin:{},body:{}}),flight=useRef(false),heading=useRef(null),errorBox=useRef(null),lastPage=useRef('identity');
-  const words=selfIntakeCopy(language,purpose),consent=consentOverride||selfIntakeConsent(language,purpose),requireIdentity=purpose==='relay';
+  const baseCopy=selfIntakeCopy(language,purpose);
+  const words=deviceOnly?{...baseCopy,busy:'이 기기에 저장 중…',submit:'이 기기에 설문 저장'}:baseCopy;
+  const consent=consentOverride||selfIntakeConsent(language,purpose),requireIdentity=purpose==='relay';
   const pages=customerSelfIntakePages(form,language),pageIndex=Math.max(0,pages.findIndex(row=>row.id===pageId)),page=pages[pageIndex];
   const destinationText={ko:'희망 지역 선택하기',en:'Choose a preferred area',ja:'希望エリアを選ぶ'}[language];
   const pageLabel=onChooseDestination&&page.kind==='review'?destinationText:page.label;
@@ -133,7 +135,7 @@ export function CustomerSelfIntakeForm({ storeName, notice, onSubmit, language='
         </fieldset>}
         <label className="customer-self-entry">{words.entryTitle}<select aria-label={words.entryTitle} disabled={disabled} value={authorship.mode} onChange={event=>{setAuthorship({mode:event.target.value});setDirty(true);}}><option value="customer">{words.entrySelf}</option><option value="staff_assisted">{words.entryStaff}</option></select></label>
       </section>}
-      {error&&<p role="alert" tabIndex={-1} ref={errorBox} className="customer-portal-error">{selfIntakeError(error,language)}</p>}
+      {error&&<p role="alert" tabIndex={-1} ref={errorBox} className="customer-portal-error">{deviceOnly && error?.code==='DEVICE_SAVE'?'저장하지 못했습니다. 답변을 유지했습니다. 기기 저장 공간과 계정을 확인하세요.':selfIntakeError(error,language)}</p>}
       <footer className="customer-self-actions">
         <span className="customer-self-bottom-progress" aria-hidden="true"><span>{pageLabel}</span><strong>{progress}</strong></span>
         {pageIndex>0&&<button type="button" disabled={disabled} onClick={()=>{setError(null);setPageId(pages[pageIndex-1].id);}}><ArrowLeft size={19} aria-hidden="true"/>{words.previous}</button>}
