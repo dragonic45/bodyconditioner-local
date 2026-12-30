@@ -13,6 +13,12 @@
 .consultation-settings .consultation-choice small,
 .consultation-settings .consultation-footnote { display: block; margin: 3px 0 0; color: #476078; font-size: 13px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .consultation-settings .consultation-footnote { margin-top: 12px; }
+.consultation-microphone { margin-top:12px; padding:12px 15px; border:1px solid #d5e0ec; border-radius:10px; background:#fff; color:#233b54; }
+.consultation-microphone label { display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:15px; font-weight:700; }
+.consultation-microphone select { min-height:38px; max-width:100%; border:1px solid #adc4df; border-radius:6px; padding:5px 10px; background:#fff; color:inherit; }
+.consultation-microphone p, .consultation-microphone ol { margin:8px 0; color:#46617c; line-height:1.6; font-size:13px; word-break:keep-all; overflow-wrap:anywhere; }
+.consultation-microphone ol { padding-left:20px; }
+.consultation-microphone summary { cursor:pointer; color:#094fa5; font-size:14px; font-weight:600; }
 .settings-page .consultation-settings .consultation-choice input[type="checkbox"] {
   margin: 0; padding: 0; justify-self: end; width: 18px; height: 18px;
   min-width: 18px; min-height: 18px; accent-color: #1058cd; cursor: inherit;

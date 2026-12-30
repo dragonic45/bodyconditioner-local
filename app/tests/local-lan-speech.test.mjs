@@ -41,7 +41,7 @@ async function recordingRoot(t) {
     await mkdir(dirname(join(dir, name)), { recursive: true });
     await writeFile(join(dir, name), source);
   }
-  for (const name of ['audioStore.js', 'liveCaptionService.js']) {
+  for (const name of ['audioStore.js', 'recordingHistory.js', 'liveCaptionService.js']) {
     const rel = 'server/local-hub/' + name;
     await copyFile(join(root, rel), join(dir, rel));
   }
@@ -175,6 +175,43 @@ test('local tablet preserves consent, device, visit, survey receipt and owner ch
   assert.equal(chunk(id, 0), frame(id, 5).pcm);
   assert.equal(chunk(id, 1), frame(next, 6).pcm);
   await assert.rejects(desk({ ...request, visitId: 'other' }), { code: 'LIVE_CAPTION_TABLET_NOT_READY' });
+});
+
+for (const usingTablet of [true, false]) test('quiet auto pause keeps one recording after a fresh ' + (usingTablet ? 'tablet' : 'PC') + ' claim', async t => {
+  const { desk, capture, read, chunk } = await recording(t);
+  const send = req => capture(req, usingTablet ? tablet : pc);
+  const claim = id => send(usingTablet ? {action:'tablet-claim', id, activationId:wait.activationId} : {action:'claim', id});
+  if (usingTablet) await send(wait);
+  const { id } = await desk(usingTablet ? {...open, action:'open-tablet', targetDeviceId:tablet.deviceId, receiptId:wait.receiptId} : open);
+  await claim(id);
+  const quiet = Buffer.alloc(32000).toString('base64');
+  let sequence = 0;
+  const second = () => ({action:'frame', id, sequence:++sequence, pcm:quiet});
+  for (let n=0; n<119; n++) assert.equal((await send(second())).phase, 'recording');
+  const speech = frame(id, 4, ++sequence);
+  assert.equal((await send(speech)).phase,'recording');
+  for (let n=0; n<119; n++) {
+    const req = second();
+    assert.equal((await send(req)).phase,'recording');
+    if (n===118) assert.equal((await send(req)).phase,'recording');
+  }
+  assert.equal((await send(second())).phase,'stopping');
+  await send({action:'release',id});
+  const paused = await read(id);
+  assert.equal(paused.phase,'paused');
+  assert.equal(paused.silencePaused,true);
+  assert.equal(paused.audioState,'saved');
+  if (usingTablet) await send(wait);
+  const offered = await desk({action:'resume',id});
+  const next = usingTablet ? (await send(wait)).offer.id : offered.captureId;
+  assert.notEqual(next,id);
+  await claim(next);
+  assert.equal((await send(frame(next, 7))).phase,'recording');
+  assert.equal((await read(id)).silencePaused,false);
+  await desk({action:'end',id});
+  await send({action:'release',id:next});
+  assert.equal((await read(id)).phase, 'stopped');
+  assert.equal(chunk(id,1),frame(next,7).pcm);
 });
 
 test('stage checks local dependency graph without using model, private relay or HQ configuration', () => {

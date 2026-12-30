@@ -83,6 +83,7 @@ const serverFiles = [
   "assignedChartImport.js",
   "audioService.js",
   "audioStore.js",
+  "recordingHistory.js",
   "authenticatedSyncAdapter.js",
   "benefitBaselineAdoption.js",
   "benefitCustomerMemoCleanup.js",
@@ -136,6 +137,7 @@ const serverFiles = [
   "index.js",
   "lanApprovalSession.js",
   "liveCaptionService.js",
+  "pcApiController.js", "pcApiBudget.js", "pcApiSpeech.js",
   "managedEmployeeAccessFileGuard.js",
   "managedEmployeeAccessFiles.js",
   "managedStaffPayStatementFiles.js",
@@ -356,7 +358,7 @@ const overrides = localOnly ? await localHubOverrides(projectRoot) : new Map();
 const sourceCheck = await verifySourceDependencies();
 const desktopEntryAssets = new Map();
 if (checkOnly) {
-  if (localOnly) console.log("Local-only runtime: original audio enabled, transcription and private relay excluded.");
+  if (localOnly) console.log("Local-only runtime: original audio enabled, optional PC OpenAI connection, local transcription model and private relay excluded.");
   console.log(`Paired-hub source dependencies verified: ${sourceCheck.sources} sources, ${sourceCheck.packages} packages. No resources changed; no service started.`);
   process.exit(0);
 }
@@ -401,6 +403,7 @@ await Promise.all([
 ]);
 
 await Promise.all(stagedServers.map(name => stageSource(`server/local-hub/${name}`)));
+await stageSource("server/local-hub/pcApiDemo.pcm");
 
 // Drop only these generated public assets when the next build omits them.
 // An installed PC's profile and private configuration are never touched.

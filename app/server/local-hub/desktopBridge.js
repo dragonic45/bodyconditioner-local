@@ -2326,14 +2326,22 @@ export async function startDesktopBridgeServer({
           label: device.displayName,
         }))] };
       }
-      if (['open', 'open-tablet', 'tablet-status'].includes(request.action)) {
-        if (request.action !== 'open' || request.targetDeviceId !== identity.deviceId) {
+      const history = typeof request.action === 'string' && request.action.startsWith('history-');
+      if (history || ['open', 'open-tablet', 'tablet-status'].includes(request.action)) {
+        if (!history && (request.action !== 'open' || request.targetDeviceId !== identity.deviceId)) {
           requireCustomerSignaturePhone(securityStore, { realmId: hub.realmId, storeId, deviceId: request.targetDeviceId });
         }
-        const workspace = hub.getRecordHead('customerWorkspaces', request.customerId)?.payload;
-        if (workspace?.storeId !== storeId || workspace.customer?.deletedAt
-          || !workspace.visits?.some(visit => visit.id === request.visitId && !visit.deletedAt)) {
+        const customerId = request.customerId, visitId = request.visitId;
+        const checkVisit = () => {
+          const workspace = hub.getRecordHead('customerWorkspaces', customerId)?.payload;
+          if (workspace?.storeId === storeId && !workspace.customer?.deletedAt
+            && workspace.visits?.some(visit => visit.id === visitId && !visit.deletedAt)) return;
           throw new DesktopBridgeRequestError('LIVE_CAPTION_VISIT_REQUIRED', '현재 고객의 방문을 먼저 저장해 주세요.', 409);
+        };
+        checkVisit();
+        if (history) {
+          if (grant.role !== 'director') throw new DesktopBridgeRequestError('LIVE_CAPTION_FORBIDDEN','원장으로 확인해 주세요.',403);
+          context.assertCurrent = () => {assertCurrent();checkVisit();};
         }
       }
       return liveCaptionService.desk(request, context);

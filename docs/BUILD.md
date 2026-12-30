@@ -92,3 +92,14 @@ node --test tests/local-tablet-lobby.test.mjs tests/local-assigned-cursor.test.m
 ## 앱 업데이트 배포
 
 [업데이트 형식과 배포 순서](../updates/README.md)를 확인하세요. 빌드만으로 공식 업데이트를 만들 수 없습니다. 자체 배포판에는 별도 앱 ID, 공개키와 배포 주소를 사용하세요. 앱에 개인키나 인증 토큰을 넣지 마세요.
+
+## PC 녹음과 API 검사
+
+`app`에서 아래 검사는 가상 데이터와 모의 응답을 사용합니다. 실제 키나 고객 파일을 넣지 마세요. 200분 분량의 합성 신호와 무음을 검사할 경우 임시 디스크 공간을 확보하세요.
+
+```powershell
+$env:BC_CHECK_LONG_RECORDING='1'
+node --test --test-concurrency=1 tests/pc-api-header-browser.test.mjs tests/pc-api-hub.test.mjs tests/pc-api-range-browser.test.mjs tests/pc-api-range.test.mjs tests/pc-recording-history.test.mjs tests/consultation-assist-panel.test.mjs tests/consultation-assist.test.mjs tests/pc-stt-safety.test.mjs
+```
+
+`server/local-hub/pcApiDemo.pcm`은 연결 확인용으로 새로 작성한 가상 상담 문장을 합성한 약 11초 분량의 16 kHz 단일 채널 PCM입니다. 기기에 저장된 상담이나 마이크를 읽지 않습니다. 위 자동 검사와 달리 앱에서 원장이 직접 시작하는 연결 확인은 실제 API 요청이므로 비용이 발생합니다.

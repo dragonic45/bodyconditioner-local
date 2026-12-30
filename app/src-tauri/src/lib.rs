@@ -226,6 +226,7 @@ pub fn run() {
             desktop_store_workspaces::desktop_store_workspace,
             administrator_identity::hub_administrator_identity,
             desktop_connection_preparation::desktop_connection_preparation,
+            desktop_external_sites::desktop_api_help,
             desktop_external_sites::desktop_open_smartplace,
             desktop_external_sites::open_field_visit_map,
             desktop_external_sites::resolve_field_visit_naver_link,

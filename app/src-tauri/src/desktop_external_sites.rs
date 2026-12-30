@@ -12,6 +12,26 @@ fn open_in_default_browser(url: &str, error_code: &str) -> Result<(), Value> {
     if opened.0 as isize > 32 { Ok(()) } else { Err(json!({"code":error_code})) }
 }
 
+// Fixed destinations for the PC owner's help. No account or query supplied.
+#[tauri::command]
+pub async fn desktop_api_help(window: tauri::WebviewWindow, topic: String) -> Result<Value, Value> {
+    #[cfg(windows)]
+    if crate::desktop_channel::LOCAL_ONLY && window.label() == "main" {
+        let url = match topic.as_str() {
+            "keys" => "https://platform.openai.com/api-keys",
+            "billing" => "https://platform.openai.com/settings/organization/billing/overview",
+            "guide" => "https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform",
+            "usage" => "https://platform.openai.com/usage",
+            _ => return Err(json!({"code":"API_HELP_UNKNOWN"})),
+        };
+        open_in_default_browser(url, "API_HELP_OPEN_FAILED")?;
+        return Ok(json!({"state":"requested"}));
+    }
+    #[cfg(not(windows))]
+    let _ = (window, topic);
+    Err(json!({"code":"EDITION_ACTION_UNAVAILABLE"}))
+}
+
 // Public website only. Never accept a URL, command, account or customer payload.
 #[cfg(any(windows, test))]
 fn request_smartplace(label: &str, launch: impl FnOnce(&str) -> Result<(), Value>) -> Result<Value, Value> {

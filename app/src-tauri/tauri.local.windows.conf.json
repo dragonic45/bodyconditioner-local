@@ -2,7 +2,7 @@
   "productName": "바디컨디셔너 로컬 차팅",
   "identifier": "kr.co.bodyconditioner.charting.local",
   "mainBinaryName": "bodyconditioner-charting-local",
-  "version": "0.3.173",
+  "version": "0.3.177",
   "build": {
     "features": [
       "pc-local-only"

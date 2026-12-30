@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { advertiseWaitingPC } from "../server/local-hub/lanServiceAdvertisement.js";
-import { LOCAL_RUNTIME } from "../src/domain/localRuntime.js";
+import { LOCAL_RUNTIME, PC_STT_PREVIEW } from "../src/domain/localRuntime.js";
 import { DESKTOP_CHANNEL } from "../server/local-hub/desktopChannel.js";
 
 import { readFile } from "node:fs/promises";
@@ -38,6 +38,7 @@ const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 0;
 const READY_PREFIX = "READY ";
 const STOPPED_PREFIX = "STOPPED ";
+import { createPcApiController } from '../server/local-hub/pcApiController.js';
 import { createLiveCaptionEngine, createLiveCaptionService } from '../server/local-hub/liveCaptionService.js';
 
 // The native local-only launcher must never start an older online-capable helper.
@@ -511,7 +512,9 @@ async function main() {
     });
     const audioService = createAudioService({ audioStore, securityStore, hub });
     liveCaptionService = createLiveCaptionService({ audioStore, realmId: options.realmId,
-      engine: LOCAL_RUNTIME ? null : createLiveCaptionEngine(resolve(SCRIPT_DIR, '..', 'chart-speech')),
+      openAi: LOCAL_RUNTIME && !PC_STT_PREVIEW && !!options.securityDatabasePath
+        ? createPcApiController(options.securityDatabasePath + '.pc-budget.sqlite') : null,
+      engine: LOCAL_RUNTIME && !PC_STT_PREVIEW ? null : createLiveCaptionEngine(resolve(SCRIPT_DIR, '..', 'chart-speech')),
       readTabletReceipt: input => customerSignatureService?.readTabletRecordingReceipt(input) });
     benefitService = createBenefitSyncService({ hub, securityStore, databasePathPrefix: `${options.databasePath}.benefits` });
     customerSignatureService = createCustomerSignatureRuntime({ hub, securityStore, benefitService,

@@ -1,0 +1,17 @@
+.settings-page .pc-api-key { max-width: 820px; padding: 22px; display: grid; gap: 16px; }
+.pc-api-key .settings-card-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0; }
+.pc-api-key .settings-card-heading svg { color: var(--pc-accent, #155bd7); }
+.pc-api-key .pc-api-state { margin-left: auto; padding: 5px 12px; border-radius: 14px; font-size: 13px; color: #244a78; background: #eef4fb; }
+.pc-api-key p { margin: 0; line-height: 1.55; font-size: 14px; color: #475c76; }
+.pc-api-key .pc-api-info { padding: 12px 14px; border-radius: 8px; background: #eef6ff; color: #184c88; }
+.pc-api-key fieldset, .pc-api-key label { display: grid; min-width: 0; gap: 8px; padding: 0; border: 0; margin: 0; }
+.pc-api-key fieldset { gap: 14px; }
+.pc-api-key label { font-size: 14px; color: #203956; font-weight: 600; }
+.pc-api-key input[type=password] { width: 100%; min-width: 0; min-height: 44px; font: inherit; padding: 8px 12px; border: 1px solid #8da4c1; background: white; color: #172c49; border-radius: 8px; }
+.pc-api-key .pc-api-pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+.pc-api-key .pc-api-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.pc-api-key .pc-api-actions button { min-height: 44px; }
+.pc-api-key :is(button,input):focus-visible { outline: 3px solid #1d5cbe; outline-offset: 2px; }
+.pc-api-key [role=alert] { color: #aa2033; }
+.pc-api-key [role=status] { color: #105b46; }
+@media print { .settings-page .pc-api-key { display: none; } }

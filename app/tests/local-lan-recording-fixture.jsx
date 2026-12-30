@@ -45,7 +45,8 @@ const captionClient = {
   async desk(request) {
     state.calls.push(request);
     if (request.action === 'ready') return { available: true, transcriptionEnabled: false };
-    if (request.action === 'devices') return { devices: [{ kind: 'pc', id: 'pc', label: '이 PC' }] };
+    if (request.action === 'devices') return { devices: [{ kind: 'pc', id: 'pc', label: '이 PC' }, ...(state.tablets ?? [])] };
+    if (request.action === 'tablet-status') return { state: state.tabletState ?? 'waiting' };
     if (request.action === 'open') phase = 'offered';
     else if (request.id !== 'original') throw Error('Incorrect recording ID');
     else if (request.action === 'pause') phase = 'stopping';

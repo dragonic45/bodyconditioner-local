@@ -1,11 +1,33 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { LOCAL_RUNTIME } from '../../src/domain/localRuntime.js';
+import { LOCAL_RUNTIME, PC_STT_PREVIEW } from '../../src/domain/localRuntime.js';
 export { createLiveCaptionEngine } from './recordingBackend.js';
 import { AUDIO_MAX_CHUNK_BYTES } from './audioStore.js';
 
 const leaseMs = 9000, offerMs = 120_000, reviewMs = 30 * 60_000;
 const maxPcmBytes = 16_000 * 2;
+// Count only new, accepted 16 kHz PCM. A network stall is never a quiet period.
+// Short windows let even a brief word in a large packet restart the timer.
+const quietLimit = 120 * 16_000;
+function checkForSilence(session, buffer) {
+  for (let i = 0; i < buffer.length; i += 2) {
+    const sample = buffer.readInt16LE(i);
+    session.windowPower += sample * sample;
+    if (++session.windowSamples < 320) continue;
+    session.quietSamples = session.windowPower < 320 * 120 ** 2 ? session.quietSamples + 320 : 0;
+    session.windowPower = session.windowSamples = 0;
+  }
+  // Device packets need not end on a 20 ms boundary. Honour speech that
+  // resumed in a partial trailing window before returning the stop request.
+  if (session.quietSamples >= quietLimit && session.windowPower <= session.windowSamples * 120 ** 2) {
+    session.silencePaused = true;
+    session.pauseRequested = true;
+    session.phase = 'stopping';
+  }
+}
+// An encrypted five-minute flush can block the hub past the PC microphone's
+// 16-frame backlog. Persist shorter segments without resetting either recognizer.
 const segmentBytes = 300 * maxPcmBytes;
+const captionSegmentBytes = 30 * maxPcmBytes;
 const digest = bytes => `sha256:${createHash('sha256').update(bytes).digest('base64url')}`;
 const fail = (code, statusCode = 409) => { throw Object.assign(new Error(code), { code, statusCode }); };
 const stamp = ms => new Date(ms).toISOString();
@@ -23,7 +45,7 @@ function transcriptionOption(input, fields) {
   const specified = Object.hasOwn(input, 'transcriptionEnabled');
   requestParts(input, input.action, specified ? [...fields, 'transcriptionEnabled'] : fields);
   if (specified && typeof input.transcriptionEnabled !== 'boolean') fail('LIVE_CAPTION_INVALID', 400);
-  return !LOCAL_RUNTIME && (!specified || input.transcriptionEnabled);
+  return LOCAL_RUNTIME ? PC_STT_PREVIEW && specified && input.transcriptionEnabled : (!specified || input.transcriptionEnabled);
 }
 
 export function archiveLiveCaptionAudio(audioStore, session, final) {
@@ -75,9 +97,9 @@ function replayLine(audioStore, session, lineId) {
   return { sampleRate: 16_000, pcm: Buffer.concat(snippets).toString('base64') };
 }
 
-export function createLiveCaptionService({ engine, audioStore, realmId, now = Date.now, readTabletReceipt = () => null }) {
+export function createLiveCaptionService({ engine, openAi = null, audioStore, realmId, now = Date.now, readTabletReceipt = () => null }) {
   // A stored preference, older client or injected engine cannot enable speech in a LAN package.
-  engine = LOCAL_RUNTIME ? null : engine?.pipeline ?? engine;
+  engine = LOCAL_RUNTIME && !PC_STT_PREVIEW ? null : engine?.pipeline ?? engine;
   const streaming = typeof engine?.correct === 'function';
   let closed = false;
   let active = null;
@@ -270,6 +292,7 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
     if (session.pauseWork) return session.pauseWork;
     session.pauseWork = (async () => {
       archive(session, false);
+      session.api?.pause();
       await drain(session, 'flush');
       if (closed) return;
       if (session.pauseRequested) {
@@ -279,6 +302,12 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
       }
     })().finally(() => { session.pauseWork = null; });
     return session.pauseWork;
+  }
+
+  function saveReview(session) {
+    if (!LOCAL_RUNTIME || !session.api?.closed || session.phase!=='stopped' || session.historySaved) return;
+    try { audioStore.history?.saveLive(session); session.reviewSaveFailed=false; }
+    catch { session.reviewSaveFailed=true; }
   }
 
   function finish(session, interrupted = false) {
@@ -291,8 +320,11 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
       if (closed) return status(session);
       session.stoppedAt = Math.max(now(), session.startedAt + Math.ceil((session.archivedSamples + session.pcmBytes / 2) / 16));
       archive(session, true);
+      if (interrupted) session.api?.cancel();
+      else session.api?.end();
       await drain(session, 'finish');
       session.phase = 'stopped';
+      saveReview(session);
       if (active === session && session.audioState !== 'retry') active = null;
       return status(session);
     })();
@@ -309,7 +341,9 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
     for (const [key, expires] of retiredActivations) if (time >= expires) retiredActivations.delete(key);
     for (const [key, binding] of receiptVisits) if (time >= binding.expires) receiptVisits.delete(key);
     for (const [key, session] of reviews) {
+      if (!session.reviewSaveFailed) saveReview(session);
       if (session.phase === 'stopped' && session.audioState !== 'retry' && time - session.stoppedAt >= reviewMs) {
+        session.api?.cancel();
         reviews.delete(key);
         resumedCaptures.delete(session.resumeCaptureId);
       }
@@ -334,6 +368,7 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
     return { ...status(session), rows: session.rows.filter(row => row.id > since).slice(0, 50), lastRowId: session.rows.at(-1)?.id ?? 0, partial: session.partial,
       ...(streaming ? { correcting: Array.from(session.correcting.values(), entry => entry.provisional) } : {}),
       referenceStatus: session.referenceStatus, interrupted: session.interrupted === true, engineError: session.engineError === true,
+      ...(LOCAL_RUNTIME ? { silencePaused: session.silencePaused, quietWarning: session.phase === 'recording' && session.quietSamples >= quietLimit - 15 * 16_000 } : {}),
       ...(localPc(session) && session.resumeCaptureId ? { captureId: captureId(session) } : {}),
       ...(session.tablet ? { tablet: true, deviceStopped: session.deviceStopped, pausing: session.pauseRequested === true } : {}) };
   }
@@ -352,6 +387,14 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
   async function desk(input, context) {
     if (closed && input?.action !== 'read') fail('LIVE_CAPTION_STOPPED');
     sweep();
+    if (typeof input?.action==='string' && input.action.startsWith('history-')) {
+      if (!LOCAL_RUNTIME || PC_STT_PREVIEW || !audioStore.history) fail('LIVE_CAPTION_FORBIDDEN',403);
+      return audioStore.history.handle(input,context,openAi);
+    }
+    if (['api-status','api-budget','api-demo','api-demo-read','api-demo-stop'].includes(input?.action)) {
+      if (!openAi || !LOCAL_RUNTIME || PC_STT_PREVIEW) fail('LIVE_CAPTION_FORBIDDEN', 403);
+      return openAi.desk(input,context);
+    }
     if (input?.action === 'ready') {
       const transcriptionEnabled = transcriptionOption(input, []);
       if (!transcriptionEnabled) {
@@ -372,13 +415,16 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
     if (input?.action === 'open' || input?.action === 'open-tablet') {
       const tablet = input.action === 'open-tablet';
       const requiresConsent = LOCAL_RUNTIME || tablet;
+      const useApi = Object.hasOwn(input, 'api');
+      if (useApi && (!openAi || !LOCAL_RUNTIME || PC_STT_PREVIEW || input.transcriptionEnabled !== false)) fail('LIVE_CAPTION_FORBIDDEN', 403);
       const wantsReceipt = tablet && Object.hasOwn(input, 'receiptId');
       const transcriptionEnabled = transcriptionOption(input, ['customerId', 'visitId', 'targetDeviceId',
-        ...(requiresConsent ? ['consentConfirmed'] : []), ...(wantsReceipt ? ['receiptId'] : [])]);
+        ...(useApi ? ['api'] : []), ...(requiresConsent ? ['consentConfirmed'] : []), ...(wantsReceipt ? ['receiptId'] : [])]);
       if (!id(input.customerId) || !id(input.visitId) || !id(input.targetDeviceId)
         || requiresConsent && input.consentConfirmed !== true || wantsReceipt && !id(input.receiptId)) {
         fail('LIVE_CAPTION_INVALID', 400);
       }
+      if (LOCAL_RUNTIME && transcriptionEnabled && (tablet || input.targetDeviceId !== context.deviceId)) fail('LIVE_CAPTION_FORBIDDEN', 403);
       if (transcriptionEnabled && !engine?.available()) fail('LIVE_CAPTION_MODEL_REQUIRED', 503);
       const key = tabletKey(context.storeId, input.targetDeviceId);
       if (tabletCapturing.size) fail('LIVE_CAPTION_TABLET_BUSY');
@@ -400,10 +446,12 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
         transcriptionEnabled, referenceStatus: transcriptionEnabled ? 'waiting' : 'disabled',
         queueSize: 0, queueBytes: 0, frameWork: null, lastSegment: 0, correcting: new Map(), correctionWork: null,
         pcm: [], pcmBytes: 0, archivedSamples: 0, segments: [], audioState: 'empty',
+        quietSamples: 0, windowPower: 0, windowSamples: 0, silencePaused: false,
         tablet: tablet ? tabletWaiting.get(key) : null, deviceStopped: true,
       };
       active = session;
       try {
+        if (useApi) session.api = openAi.start(input.api, context);
         if (transcriptionEnabled) await engine.call('open', session.id);
         if (closed || active !== session) fail('LIVE_CAPTION_INVALID', 400);
         context.assertCurrent?.();
@@ -415,6 +463,7 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
         reviews.set(session.id, session);
         return draft(session, 0);
       } catch (error) {
+        session.api?.cancel();
         if (active === session) active = null;
         if (transcriptionEnabled && !closed) void engine.call('forget', session.id).catch(() => {});
         throw error;
@@ -422,6 +471,16 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
     }
     const session = reviews.get(input?.id);
     if (!owned(session, context)) fail('LIVE_CAPTION_FORBIDDEN', 403);
+    if (input.action === 'api-read' || input.action === 'api-stop') {
+      if (!session.api || context.role!=='director' || !Number.isSafeInteger(input.since) || input.since<0) fail('LIVE_CAPTION_FORBIDDEN',403);
+      const after = input.afterCheckpoint ?? 0;
+      if (!Number.isSafeInteger(after) || after<0) fail('LIVE_CAPTION_INVALID',400);
+      context.assertCurrent();
+      if (input.action === 'api-stop') session.api.cancel();
+      saveReview(session);
+      return {...session.api.view(input.since,after),...(session.historySaved?{archived:true}:{}),
+        ...(session.reviewSaveFailed?{archiveFailed:true}:{})};
+    }
     if (input.action === 'read') {
       requestParts(input, 'read', ['id', 'since']);
       if (!Number.isSafeInteger(input.since) || input.since < 0) fail('LIVE_CAPTION_INVALID', 400);
@@ -460,6 +519,8 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
       resumedCaptures.set(session.resumeCaptureId, session);
       session.tablet = waiting;
       session.sequence = 0;
+      session.silencePaused = false;
+      session.quietSamples = session.windowPower = session.windowSamples = 0;
       session.frameHash = null;
       session.phase = 'offered';
       session.expires = now() + leaseMs;
@@ -589,13 +650,16 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
       return captureStatus(session);
     }
     if (input.sequence !== session.sequence + 1 || !streaming && session.frameWork) fail('LIVE_CAPTION_SEQUENCE');
-    if (session.pcmBytes + buffer.length > segmentBytes) archive(session, false);
+    const archiveLimit = PC_STT_PREVIEW && session.transcriptionEnabled ? captionSegmentBytes : segmentBytes;
+    if (session.pcmBytes + buffer.length > archiveLimit) archive(session, false);
     if (session.phase !== 'recording') return captureStatus(session);
     session.pcm.push(buffer); session.pcmBytes += buffer.length;
     session.sequence = input.sequence; session.frameHash = hash; session.expires = now() + leaseMs;
     if (session.tablet && tabletWaiting.get(tabletKey(session.storeId, session.targetDeviceId)) === session.tablet) {
       session.tablet.expires = session.expires;
     }
+    session.api?.push(buffer);
+    if (LOCAL_RUNTIME && (session.tablet || localPc(session))) checkForSilence(session, buffer);
     if (!session.transcriptionEnabled) return captureStatus(session);
     if (streaming) enqueue(session, buffer);
     else {
@@ -622,6 +686,12 @@ export function createLiveCaptionService({ engine, audioStore, realmId, now = Da
       archive(active, true);
     }
     else if (active?.audioState === 'retry') archive(active, true);
+    for (const review of reviews.values()) {
+      review.api?.cancel();
+      if (review.stoppedAt!=null) { review.phase='stopped'; saveReview(review); }
+    }
+    audioStore.history?.close();
+    openAi?.close();
     active?.correcting.clear();
     engine?.close();
   } };

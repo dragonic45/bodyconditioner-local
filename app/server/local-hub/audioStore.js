@@ -10,6 +10,7 @@ import {
   randomUUID,
 } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { createRecordingHistory } from "./recordingHistory.js";
 
 export const AUDIO_SCHEMA_VERSION = 1;
 export const AUDIO_MAX_CHUNK_BYTES = 256 * 1024;
@@ -1026,7 +1027,9 @@ export function createAudioStore({
     });
   }
 
+  const history = createRecordingHistory({db, encrypt, decrypt});
   return Object.freeze({
+    history,
     realmId, databasePath: resolvedPath, begin, putChunk, commit, status, list, policy, policyAt,
     readSchemaVersion() {
       const version = db.prepare("SELECT value FROM audio_meta WHERE key='schema_version'").get()?.value;
@@ -1039,6 +1042,7 @@ export function createAudioStore({
     close: () => {
       if (closed) return;
       closed = true;
+      history.close();
       key.fill(0);
       db.close();
     },

@@ -1122,8 +1122,8 @@ export function StaffApp({
         </div>
       </ChartUtilityDialog>}
       {pcNavigation && !navigation.drawer && <PcGlobalNavigation edition={APP_EDITION} label={activeWorkspaceLabel} staffName={currentStaff.name}
-        directOffice={!pcChartLayout && directOffice}
-        items={navItems} active={navItemActive} onNavigate={openMainNav} inert={closeRequestOpen} planLabel={!pcChartLayout && planLabel} />}
+        directOffice={directOffice}
+        items={navItems} active={navItemActive} onNavigate={openMainNav} inert={closeRequestOpen} planLabel={planLabel} />}
       <header className="staff-mobile-bar" inert={closeRequestOpen}>
         <button
           className="staff-mobile-menu-button"
@@ -1210,11 +1210,9 @@ export function StaffApp({
         </div>
       </section>}
       <section inert={pausePaidPage || closeRequestOpen || (navigation.drawer && mobileNavOpen)} className={"staff-main" + (['chart', 'records'].includes(activeNav) ? ' has-customer-switch' : '') + (voice.recording && activeNav !== "chart" && activeNav !== "settings" ? " has-voice-banner" : "") + (pcIntakeTarget?.scope===signatureScope ? ' has-pc-intake' : '')}>
-        {(navigation.drawer || (pcChartLayout && !showCustomerWorkbar)) && planLabel}
-        {(navigation.drawer || (pcChartLayout && !showCustomerWorkbar)) && directOffice}
+        {navigation.drawer && planLabel}
+        {navigation.drawer && directOffice}
         {showCustomerWorkbar && <PcCustomerWorkspaceBar customer={selectedCustomer} customers={customers} storeId={actor?.storeId}
-          directOffice={pcChartLayout && directOffice}
-          planLabel={pcChartLayout && planLabel}
           pages={navItems.map(item => item.id)} lockedPages={lockedPublicPages} active={activeNav} disabled={!workspaceActive || !storageReady || !!pcIntakeTarget}
           onSelect={selectCustomer} onOpenSurveys={intakeInboxApi&&surveyReady||lockedPublicPages.includes('surveys')?openCustomerSurveys:null} onOpenVisitHistory={APP_EDITION === 'store' ? openVisitHistory : null} onNavigate={(customer, page) => openCustomerWorkflow(customer, page, selectedVisitId, { openReservationEditor: false })}
           visitGroupControl={visitGroupControl} />}

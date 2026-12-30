@@ -114,5 +114,46 @@ test('store-local exposes recording only and keeps prior caption preferences and
     action: 'open-tablet', customerId: 'customer', visitId: 'visit', targetDeviceId: 'tab',
     transcriptionEnabled: false, consentConfirmed: true, receiptId: 'receipt',
   });
+  // Exercise the actual chart and employee settings, including reloading on login.
+  const preferred = page.getByRole('combobox', { name: '기본 마이크' });
+  async function chooseTablet(count) {
+    await page.evaluate(n => {
+      recordingCheck.tablets = Array.from({length:n}, (_, i) => ({ kind:'tablet', id:'t'+i, label:'Tab '+i }));
+      recordingCheck.tabletState = 'permission';
+    }, count);
+    await button('마이크 다시 찾기').click();
+    await page.waitForFunction(n => document.querySelectorAll('.live-caption-controls option[value^="t"]').length === n, count);
+  }
+  await page.goto(base + '/recording-test.html');
+  await button('상담 녹음').click();
+  await devices.waitFor();
+  assert.equal(await preferred.inputValue(), 'auto');
+  await chooseTablet(1);
+  assert.equal(await devices.inputValue(), 't0');
+  await page.getByText(/태블릿 설정 → 애플리케이션/).waitFor();
+  assert.ok(await button('녹음 시작').isDisabled());
+  await page.evaluate(() => { recordingCheck.tabletState = 'ready'; });
+  await page.getByText('태블릿 마이크 준비됨').waitFor();
+  await consent.check();
+  assert.ok(await button('녹음 시작').isEnabled());
+  await page.evaluate(() => { recordingCheck.tabletState = 'different-survey'; });
+  await page.getByText(/태블릿이 다른 설문/).waitFor();
+  assert.ok(!await consent.isChecked() && await button('녹음 시작').isDisabled());
+  await chooseTablet(2);
+  assert.equal(await devices.inputValue(), '');
+  assert.ok(await button('녹음 시작').isDisabled());
+  await preferred.selectOption('pc');
+  await page.waitForFunction(() => document.querySelector('.live-caption-controls select')?.value==='pc');
+  await preferred.selectOption('tablet');
+  await page.reload();
+  await button('상담 녹음').click();
+  await devices.waitFor();
+  assert.equal(await preferred.inputValue(), 'tablet');
+  assert.equal(await devices.inputValue(), '');
+  assert.ok(await button('녹음 시작').isDisabled());
+  await chooseTablet(1);
+  await page.getByText(/태블릿 설정 → 애플리케이션/).waitFor();
+  assert.equal(await devices.inputValue(), 't0');
+  assert.ok(await page.evaluate(() => recordingCheck.calls.every(r => ['devices','ready','tablet-status'].includes(r.action))));
   assert.deepEqual(errors, []);
 });

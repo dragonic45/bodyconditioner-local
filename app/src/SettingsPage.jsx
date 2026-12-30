@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { APP_EDITION, LOCAL_DISTRIBUTION, STORE_DEVELOPMENT_DISTRIBUTION } from "./domain/appEdition.js";
+import { PcApiKeySettings } from "./PcApiKeySettings.jsx";
+import { pcKeyScope } from "./pcApiVault.js";
 import { ConsultationSettings } from "./ConsultationSettings.jsx";
 import { CentralSessionSettings } from "./CentralSessionSettings.jsx";
 import { CentralAccountClosurePanel, nativeAccountClosure } from './CentralAccountClosurePanel.jsx';
@@ -63,6 +65,7 @@ const sectionIcons = {
   appointments: CalendarDots,
   connection: DeviceMobile,
   voice: Microphone,
+  apiKey: LockKey,
   archive: Archive,
   "employee-documents": IdentificationCard,
   account: GearSix,
@@ -127,6 +130,9 @@ export function SettingsPage({
   const canConfigureAppointments = canManage && ["desktop_client", "windows_tablet"].includes(deviceKind) && appointmentApi;
   const consultationSettings = (LOCAL_DISTRIBUTION || STORE_DEVELOPMENT_DISTRIBUTION) && voice?.supported && voice.platform === "windows";
   const sections = [{ id: "display", label: "내 화면" }, ...(canManage ? [{ id: "staff", label: "직원·권한" }] : []), ...(canManageCentral ? [{ id: "operations", label: "운영 기준" }] : []), ...(canConfigureAppointments ? [{ id: "appointments", label: "예약·매장 색상" }] : []), { id: "connection", label: "기기 연결·설치" }, ...(voice ? [{ id: "voice", label: LOCAL_DISTRIBUTION ? "녹음·보관" : consultationSettings ? "녹음·AI" : "녹음·보관" }] : [])];
+  const canManageKey = LOCAL_DISTRIBUTION && isDesktopClient && role === 'director'
+    && pairedHubStatus?.platform === 'windows' && !!pcKeyScope(actor);
+  if (canManageKey) sections.push({ id: 'apiKey', label: 'API 키' });
   const canArchive = canManage && archiveApi && pairedHubStatus?.platform === "windows";
   if (canArchive) sections.push({ id: "archive", label: "자료 보관·복구" });
   const canReadEmployeeDocuments = isDesktopClient && pairedHubStatus?.platform === "windows" && typeof employeeDocumentsApi === "function";
@@ -176,6 +182,8 @@ export function SettingsPage({
           <span>{item.label}{item.id === "connection" && deviceOperationsError ? " · 확인 필요" : ""}</span>
         </button>;
       })}</nav>
+      {canManageKey && section === 'apiKey' && <PcApiKeySettings
+        key={JSON.stringify([actor.storeId, actor.id, actor.authGrantId])} actor={actor} />}
       {section === 'account' && canCloseOwnAccount && <CentralAccountClosurePanel api={accountClosureApi ?? nativeAccountClosure}
         sessionKey={JSON.stringify([actor?.id, actor?.authGrantId, pairedHubStatus?.realmId, pairedHubStatus?.deviceId, pairedHubStatus?.benefitSessionGeneration])}
         disabled={accountClosureDisabled || otherSettingsDirty} onDirtyChange={setAccountClosureDirty} onSessionChanged={onCheckConnection} />}

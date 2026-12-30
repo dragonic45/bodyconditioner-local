@@ -35,13 +35,15 @@ import { isManagementCaseRecordId, isManagementCaseSource, managementCaseCanOpen
 import { suggestedSurveyDrawing } from './chartSurveyReference.js';
 import { surveyWrittenLabel } from '../domain/surveyIntakeDates.js';
 import { shopDateKey } from '../shopDate.js';
+import { PC_STT_PREVIEW } from '../domain/localRuntime.js';
 import './pcChartReview.css';
 
 const showDate = (date) => date.replaceAll('-', '.');
 const EMPTY_RECORDS = Object.freeze([]);
 const RECENT_HISTORY = Object.freeze({ date: null, limit: CHART_HISTORY_PAGE_SIZE });
 const FIND_RESULT_LIMIT = 48;
-const ManagementCasePanel = STORE_DEVELOPMENT_DISTRIBUTION ? lazy(() => import('./ManagementCasePanel.jsx')) : null;
+const ManagementCasePanel = PC_STT_PREVIEW ? lazy(() => import('./PcConsultationAssist.jsx'))
+  : STORE_DEVELOPMENT_DISTRIBUTION ? lazy(() => import('./ManagementCasePanel.jsx')) : null;
 const openedManagementDrafts = new WeakMap();
 const managementRestricted = (source, ids) => Boolean(source
   && (ids.has(managementCaseRecordId(source.recordingId)) || ids.has(captionChartId(source.recordingId))));
@@ -232,6 +234,7 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
   const captionReviews = useRef(new Map());
   const captionWrites = useRef(Promise.resolve());
   const captionReviewsReadable = useRef(false);
+  const [cueFocus, setCueFocus] = useState(null);
   const [managementSnapshot, setManagementSnapshot] = useState(null);
   const managementReceived = useRef(null), managementLive = useRef(null), managementRequest = useRef(null);
   const currentCaptionVisit = useRef(visitId);
@@ -306,6 +309,9 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
     draft:{content:{blocks:row.blocks, drawings:{}}}}));
   const active = visibleState.records.find(record => record.id === activeId);
   const drafts = visibleState.records.filter(hasLocalDraft);
+  const sharingStatus = PC_STT_PREVIEW && (managementSource || drafts.some(row => isManagementCaseRecordId(row.id)))
+    ? '상담 자막·보조 초안은 공유 제외 · ' + (liveChart.state === 'live' ? '일반 차트 입력 공유 중' : liveChartMessage(liveChart.state))
+    : liveChartMessage(liveChart.state);
   const count = drafts.length;
   const reducedHistory = visibleState.records.length > CHART_HISTORY_PAGE_SIZE;
   const history = chartHistoryPage(visibleState.records, {
@@ -780,7 +786,7 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
     const opened = openedManagementDrafts.get(notebook) ?? new Set();
     const result = prepareManagementCaseDraft(latest.current, {
       source, entries, currentSource: snapshot.source, actor, customerId: owner.customerId, visit: owner.visit,
-      alreadyOpened: opened.has(id),
+      alreadyOpened: opened.has(id), reviewedPc: PC_STT_PREVIEW,
     });
     if (!result) return false;
 
@@ -1137,8 +1143,12 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
         <WorkspaceMenuBar label="차트 메뉴" groups={menuGroups} enabled={activeSession&&!surveyOpen} />
         {captionSupported && loaded && captionDock && <LiveCaptionPanel key={visitId ?? ''} customerId={customer.id} visitId={visitId} dockHost={captionDock} client={voice.captionClient}
           workspaceDock={workspaceSidebar ? { visible: sideVisible && visibleSideTab === 'caption', open: openCaptionDock, close: closeSide } : undefined}
-          recordingEnabled={consultation.recording} transcriptionEnabled={consultation.transcription}
+          {...(LOCAL_DISTRIBUTION && !PC_STT_PREVIEW && origin==='pc' && activeSession && actor.role==='director'
+            ? { apiActor:actor, historyVisits:visits, onUse:addCaptionDraft, onDraftChange:setCaptionDraftDirty } : {})}
+          recordingEnabled={consultation.recording} transcriptionEnabled={consultation.transcription} microphonePreference={consultation.microphone}
           {...(managementAvailable ? { storeId: actor.storeId, onManagementChange: receiveManagement } : {})}
+          {...(PC_STT_PREVIEW ? { onDraftChange: setCaptionDraftDirty, assistanceEnabled:managementTab,
+            cueFocus, onAssist:() => setSideTab('management') } : {})}
           visitLabel={captionVisitDate ? `${showDate(chartDay(captionVisitDate))} 방문` : null}
           receiptId={captionVisit?.selfIntakeSource?.id}
           {...(!LOCAL_DISTRIBUTION ? { recovery: readCaptionReview(captionReviews.current.get(visitId)),
@@ -1157,7 +1167,7 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
         <ChartToolButton icon={Trash} label="차트 휴지통" disabled={!loaded || saving || surveyOpen} onClick={() => setModal('trash')} />
         <button ref={pcToolsButton} type="button" aria-label="추가 차팅 도구" title="추가 차팅 도구" disabled={surveyOpen}
           aria-expanded={!surveyOpen && pcToolsOpen} aria-controls="pc-chart-tools" onClick={() => setPcToolsOpen(value => !value)}><DotsThree size={23} aria-hidden="true" /></button>
-        <button className={`dn-pc-status ${error || draftStorage === 'failed' ? 'is-error' : ''}`} aria-label="차트 저장·연결 상태" title={`${shortStatus} · ${liveChartMessage(liveChart.state)}`} onClick={() => setModal('status')}><span className="dn-status-full" aria-live="polite">{shortStatus}</span><span className="dn-status-short" aria-hidden="true">상태</span></button>
+        <button className={`dn-pc-status ${error || draftStorage === 'failed' ? 'is-error' : ''}`} aria-label="차트 저장·연결 상태" title={`${shortStatus} · ${sharingStatus}`} onClick={() => setModal('status')}><span className="dn-status-full" aria-live="polite">{shortStatus}</span><span className="dn-status-short" aria-hidden="true">상태</span></button>
         </div>
       </div>
       <div className="dn-pc-options-row" aria-label="차팅 편집 옵션">
@@ -1176,7 +1186,7 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
     </div>}
     <div ref={pcToolsPanel} id="pc-chart-tools" className={`dn-auxiliary-tools${pcToolsOpen ? ' is-open' : ''}`}>
     <header className="dc-header"><div className="dc-customer"><UserCircle size={36} /><div><h1>{customer.name}</h1><small>{laneName(ownLane)} 글 차트 · 날짜순으로 이어 보기</small></div></div><button className="dn-details" disabled={!loaded || saving || voice?.recording} onClick={() => openClassic(null)}>상세 입력·녹음</button><div className="dc-mode" role="group" aria-label="차트 표시 방식"><button aria-pressed={!surveyOpen && mode === 'text'} onClick={() => { showText(); }}>글 차트</button><button aria-pressed={!surveyOpen && mode === 'image'} onClick={() => { showDrawing(); }}>그림 차트</button>{!mobile && wide && <button aria-pressed={!surveyOpen && mode === 'both'} onClick={() => showDrawing(activeId, null, 'both')}>글·그림 함께</button>}</div><button type="button" disabled={!loaded || saving} aria-label="차트 휴지통" onClick={() => setModal('trash')}><Trash size={18} />휴지통 {trashRecords.length || ''}</button></header>
-    <div className={`dn-live-status is-${liveChart.state}`} role="status">{liveChartMessage(liveChart.state)}{liveChart.previews.length > 0 && !textComparison && <button onClick={() => setTextComparison(true)}>상대 기기 작성 중 {liveChart.previews.length}건 보기</button>}</div>
+    <div className={`dn-live-status is-${liveChart.state}`} role="status">{sharingStatus}{liveChart.previews.length > 0 && !textComparison && <button onClick={() => setTextComparison(true)}>상대 기기 작성 중 {liveChart.previews.length}건 보기</button>}</div>
     <div className="dn-navigation" hidden={mode === 'image'}><div className="dn-location"><CalendarBlank size={18} /><time aria-label="현재 읽는 날짜">{showDate(currentDate)}</time></div><button onClick={() => openFind('date')}><CalendarBlank size={18} />날짜 찾기</button><button onClick={() => openFind('find')}><MagnifyingGlass size={18} />내용 찾기</button><button className="dn-return" disabled={!returnTo} onClick={returnToWriting}>작성하던 곳으로</button>{!!search && <div className="dn-match-nav"><span>{search} · {matches.length ? hit + 1 : 0}/{matches.length}</span><button aria-label="이전 검색 결과" onClick={() => jump(hit - 1)} disabled={!matches.length}><CaretUp /></button><button aria-label="다음 검색 결과" onClick={() => jump(hit + 1)} disabled={!matches.length}><CaretDown /></button><button aria-label="검색 닫기" onClick={() => setSearch('')}><X /></button></div>}</div>
     <div className="dn-comparison-switch" hidden={mode === 'image'}><span>{textComparison ? 'PC · 휴대폰 원문 비교' : `${laneName(ownLane)} 기록에 집중`}</span><button aria-expanded={textComparison} onClick={toggleComparison}>{otherLane === 'pc' ? <Desktop size={18} /> : <DeviceMobile size={18} />}{textComparison ? `${laneName(otherLane)} 차트 닫기` : `${laneName(otherLane)} 차트 함께 보기`}</button></div>
     <div ref={setToolbarHost} className="dn-toolbar-host" hidden={mode === 'image'}>{!active && <div className="tl-format"><button className="dc-date-macro" disabled={!loaded} onClick={addToday}><CalendarPlus size={20} />오늘 날짜 · 새 기록<kbd>Ctrl+D</kbd></button></div>}</div>
@@ -1279,7 +1289,7 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
           </button>
           {managementTab && <button type="button" role="tab" data-tab="management" id={sideId + '-management-tab'} aria-controls={sideId + '-management'}
             aria-selected={visibleSideTab === 'management'} tabIndex={visibleSideTab === 'management' ? 0 : -1} onClick={() => setSideTab('management')}>
-            관리케이스
+            {PC_STT_PREVIEW ? '상담 보조' : '관리케이스'}
           </button>}
         </div>
         <div role="tabpanel" id={`${sideId}-caption`} aria-labelledby={`${sideId}-caption-tab`}
@@ -1296,7 +1306,13 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
             }
           }}>
           <Suspense fallback={<p role="status">관리케이스를 여는 중입니다.</p>}>
-            <ManagementCasePanel source={managementSource} enabled={managementTab} disabled={managementBlocked} onOpenDraft={openManagementDraft} onOpenTranscript={openCaptionDock} />
+            <ManagementCasePanel source={managementSource}
+              onFindLine={id => {
+                if (!managementSource?.lines.some(row=>row.id===id)) return;
+                setCueFocus({id,recordingId:managementSource.recordingId}); openCaptionDock();
+              }}
+              existing={PC_STT_PREVIEW && !!managementSource && state.records.some(r => r.id === managementCaseRecordId(managementSource.recordingId))}
+              enabled={managementTab} disabled={managementBlocked} onOpenDraft={openManagementDraft} onOpenTranscript={openCaptionDock} />
           </Suspense>
         </div>}
       </aside>
@@ -1315,7 +1331,7 @@ function Notebook({ customer, customerUseControls = EMPTY_RECORDS, actor, active
           {trashPreviewId === record.id && <><Read content={projectRecord(record.saved).draft.content} /><SavedImages content={projectRecord(record.saved).draft.content} /></>}
         </section>)}
       </div>}
-      {modal === 'status' && <div className="dn-status-details"><p>{error || (count ? `작성 중 ${count}건 · ${draftStorage === 'saving' ? '초안 보관 중' : '아직 차트 저장 전'}` : syncPresentation?.label ?? '저장할 변경 없음 · PC 확인 전')}</p>{message && <p>{message}</p>}{pendingDrawingCount > 0 && <p>그림에 아직 배치하지 않은 메모 {pendingDrawingCount}건이 있습니다. 기기 초안 보관이 완료되면 다시 열어 이어 쓸 수 있습니다. 그림에 배치한 뒤 차트를 저장해야 정식 기록에 포함됩니다.</p>}<p>{liveChartMessage(liveChart.state)}</p><p>{syncPresentation?.detail}</p>{liveChart.previews.length > 0 && <button onClick={() => { setModal(null); leaveWriting(); setTextComparison(true); }}>상대 기기 작성 중 {liveChart.previews.length}건 보기</button>}</div>}
+      {modal === 'status' && <div className="dn-status-details"><p>{error || (count ? `작성 중 ${count}건 · ${draftStorage === 'saving' ? '초안 보관 중' : '아직 차트 저장 전'}` : syncPresentation?.label ?? '저장할 변경 없음 · PC 확인 전')}</p>{message && <p>{message}</p>}{pendingDrawingCount > 0 && <p>그림에 아직 배치하지 않은 메모 {pendingDrawingCount}건이 있습니다. 기기 초안 보관이 완료되면 다시 열어 이어 쓸 수 있습니다. 그림에 배치한 뒤 차트를 저장해야 정식 기록에 포함됩니다.</p>}<p>{sharingStatus}</p><p>{syncPresentation?.detail}</p>{liveChart.previews.length > 0 && <button onClick={() => { setModal(null); leaveWriting(); setTextComparison(true); }}>상대 기기 작성 중 {liveChart.previews.length}건 보기</button>}</div>}
       {['date', 'find'].includes(modal) && <div className="dn-finder">
         <div className="dn-find-modes" role="group" aria-label="기록 찾는 방법">
           <button type="button" aria-pressed={modal === 'find'} onClick={() => openFind('find')}>내용</button>

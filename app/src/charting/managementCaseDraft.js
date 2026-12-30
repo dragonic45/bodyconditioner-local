@@ -1,4 +1,6 @@
 import { chartDay, validateChartBlocks } from '../domain/chartDocuments.js';
+import { PC_STT_PREVIEW } from '../domain/localRuntime.js';
+import { LOCAL_DISTRIBUTION } from '../domain/appEdition.js';
 import { canAccessStaffPage } from '../staffRoute.js';
 import { blank, newRecord } from './notebookModel.js';
 import { replaceRange } from './textTools.js';
@@ -42,19 +44,31 @@ export function managementCaseCanOpen(source) {
   return source?.phase === 'paused' || source?.phase === 'stopped';
 }
 
-function confirmedCaseText(entries, lines) {
+function confirmedCaseText(entries, lines, reviewedPc) {
   const byId = new Map(lines.map(line => [line.id, line]));
-  const selectedQuotes = new Set();
+  const selectedQuotes = new Set(), unique = new Set();
   const approved = [];
   for (const entry of entries) {
     if (!entry || Object.keys(entry).length !== 3 || !hasText(entry.text) || !Array.isArray(entry.sourceIds)
       || new Set(entry.sourceIds).size !== entry.sourceIds.length || [...entry.sourceIds].some(id => !byId.has(id))) return null;
 
+    if ((!LOCAL_DISTRIBUTION || PC_STT_PREVIEW) && reviewedPc) {
+      const key = JSON.stringify([entry.label, entry.text.trim()]);
+      if (unique.has(key) || entry.text.length > 4000 || /[\r\n\u0000]/.test(entry.text)) return null;
+      unique.add(key);
+      if (entry.sourceIds.some(id => {
+        const row = byId.get(id);
+        return !row.included || row.confirmed !== true || row.final !== true
+          || row.speaker !== 'other' || (row.needsReview && !row.edited);
+      })) return null;
+    }
     if (entry.label === customerLabel) {
       const id = entry.sourceIds[0], line = byId.get(id);
       if (entry.sourceIds.length !== 1 || selectedQuotes.has(id) || line?.speaker !== 'other'
         || !line.included || line.needsReview && !line.edited || entry.text !== line.text) return null;
       selectedQuotes.add(id);
+    } else if ((!LOCAL_DISTRIBUTION || PC_STT_PREVIEW) && reviewedPc && entry.label === '검토한 관리 방향') {
+      if (!entry.sourceIds.length) return null;
     } else if (entry.label !== answerLabel) return null;
     approved.push(entry.label + ': ' + entry.text);
   }
@@ -62,8 +76,9 @@ function confirmedCaseText(entries, lines) {
 }
 
 export function prepareManagementCaseDraft(state, {
-  source, entries, currentSource, actor, customerId, visit, restricted = false, alreadyOpened = false,
+  source, entries, currentSource, actor, customerId, visit, restricted = false, alreadyOpened = false, reviewedPc = false,
 }) {
+  if (LOCAL_DISTRIBUTION && !PC_STT_PREVIEW && reviewedPc) return null;
   if (source !== currentSource || !managementCaseCanOpen(source) || actor?.authenticated !== true || !actor?.id
     || !canAccessStaffPage('chart', actor.role)
     || !visit || visit.deletedAt || visit.customerId !== customerId || visit.storeId && visit.storeId !== actor.storeId
@@ -72,12 +87,14 @@ export function prepareManagementCaseDraft(state, {
 
   const visitTime = visit.visitedAt ?? visit.date;
   if (typeof visitTime !== 'string' || !Number.isFinite(Date.parse(visitTime))) return null;
-  const body = confirmedCaseText(entries, source.lines);
+  const body = confirmedCaseText(entries, source.lines, reviewedPc);
   if (body === null) return null;
 
   const id = managementCaseRecordId(source.recordingId);
   const record = state.records.find(row => row.id === id);
   if (record) {
+    // A re-open never reports that freshly selected items have been added.
+    if (reviewedPc && entries.length) return null;
     if (record.visitId !== visit.id || record.origin !== 'pc' || record.legacy || record.trashed || record.remoteDeleted
       || record.saved?.deletedAt || record.saved?.customerId && record.saved.customerId !== customerId
       || record.saved?.storeId && record.saved.storeId !== actor.storeId) return null;

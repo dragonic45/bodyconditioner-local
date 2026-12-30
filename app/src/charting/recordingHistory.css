@@ -1,0 +1,27 @@
+.rh,.rh-versions,.rh-editor,.rh-send,.rh-warn {
+  display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:10px;
+}
+.rh { font-size:14px; color:#173150; line-height:1.5; padding:2px; }
+.rh :is(header,.rh-actions,.rh-summary),.rh button,.rh-editor>strong,.rh-entry {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px;
+}
+.rh header,.rh-summary { justify-content:space-between; }
+.rh header strong { font-size:17px; }
+.rh button:not(.dc-primary),button.rh-entry { background:white; color:#164476; border:1px solid #afc6e1; }
+.rh button,.rh-entry { min-height:40px; padding:8px 10px; border-radius:8px; line-height:1.45; justify-content:center; white-space:normal; }
+.rh :is(button,input,select,textarea):focus-visible,.rh-entry:focus-visible {outline:3px solid #2166cb;outline-offset:1px;}
+.rh button:disabled {opacity:.62;}
+.rh :is(input[type=text],input[type=password],select) { box-sizing:border-box; width:100%; min-width:0; font:inherit; font-variant-numeric:tabular-nums; border:1px solid #91abc9; border-radius:6px; background:white; color:#163354; padding:8px; }
+.rh input[type=checkbox] { width:18px; height:18px; accent-color:#185bbc; vertical-align:middle; margin:0 4px 0 0; }
+.rh-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.rh .rh-item {display:grid;gap:3px;text-align:left;justify-content:start;}
+.rh .rh-item span,.rh small {font-size:13px;color:#465f7a;}
+.rh-editor,.rh-send {border-top:1px solid #c6d7ea;padding-top:12px;}
+.rh-list {max-height:190px;overflow:auto;border:1px solid #c7dbef;border-radius:8px;background:white;font-variant-numeric:tabular-nums;}
+.rh-list label {display:block;padding:10px 6px;border-bottom:1px solid #dfebf5;cursor:pointer;}
+.rh-list label:has(:checked) {background:#eaf3ff;}
+.rh-summary,.rh-date {background:#eaf3ff;color:#174d8a;border-radius:7px;padding:10px;}
+.rh-warn {border-left:3px solid #b87728;background:#fff7ea;padding:8px;}
+.rh [role=alert] {color:#962021;}
+.rh progress {width:100%;accent-color:#154dac;}
+@media print { .rh,.rh-entry {display:none!important;} }
